@@ -610,16 +610,20 @@
   var queenMusic = new Audio("assets/queen_music.mp3");
   queenMusic.loop = true;
   queenMusic.preload = "none";             // fetched once her forest loads
+  var lordMusic = new Audio("assets/lord_music.mp3");   // "The Final Confrontation": the Inferno Lord's fight
+  lordMusic.loop = true;
+  lordMusic.preload = "none";              // fetched once the Burning Library loads
   var STAGE_MUSIC = { village: new Audio("assets/village_music.mp3") };   // the Burning Village (prologue)
   STAGE_MUSIC.village.loop = true;
   STAGE_MUSIC.village.preload = "auto";
-  var EXTRA_TRACKS = [bossMusic, golemMusic, wyrmMusic, itayMusic, queenMusic, STAGE_MUSIC.village];
+  var EXTRA_TRACKS = [bossMusic, golemMusic, wyrmMusic, itayMusic, queenMusic, lordMusic, STAGE_MUSIC.village];
   function setTrackVolumes(){
     bossMusic.volume = 0.5 * musicVol;
     golemMusic.volume = 0.5 * musicVol;
     wyrmMusic.volume = 0.5 * musicVol;
     itayMusic.volume = 0.5 * musicVol;
     queenMusic.volume = 0.5 * musicVol;
+    lordMusic.volume = 0.5 * musicVol;
     STAGE_MUSIC.village.volume = 0.5 * musicVol;
   }
   setTrackVolumes();
@@ -647,6 +651,7 @@
     if (b.kind === "wyrm") return wyrmMusic;
     if (b.kind === "itay") return itayMusic;
     if (b.kind === "queen") return queenMusic;
+    if (b.kind === "lord") return lordMusic;
     if (!b.kind) return golemMusic;          // the Magma Golem
     return null;
   }
@@ -3461,6 +3466,7 @@
     var stage = STAGES[index];
     labBolts = []; labWaves = []; queenHearts = []; queenRollers = []; earthRocks = []; earthWaves = []; lordEmbers = []; lordWaves = [];
     if (stage.boss === "queen" && queenMusic.preload !== "auto"){ queenMusic.preload = "auto"; queenMusic.load(); }
+    if (stage.boss === "lord" && lordMusic.preload !== "auto"){ lordMusic.preload = "auto"; lordMusic.load(); }
     if (stage.boss === "itay" && itayMusic.preload !== "auto"){ itayMusic.preload = "auto"; itayMusic.load(); }
     if (stage.boss === "wraith" && bossMusic.preload !== "auto"){ bossMusic.preload = "auto"; bossMusic.load(); }
     if (stage.boss === true && golemMusic.preload !== "auto"){ golemMusic.preload = "auto"; golemMusic.load(); }
@@ -4528,7 +4534,7 @@
     var btrack = bossTrackFor(boss);
     if (btrack && !bossTrack && boss.state !== "dead" && !(boss.kind === "wraith" && endingPlayed) &&
         boss.x > camX - 120 && boss.x - 120 < camX + VW) setBossMusic(btrack);   // any part of it on screen
-    if ((bossTrack === golemMusic || bossTrack === wyrmMusic || (boss && (boss.kind === "itay" || boss.kind === "queen"))) && (!boss || boss.state === "dead")) setBossMusic(null);
+    if ((bossTrack === golemMusic || bossTrack === wyrmMusic || (boss && (boss.kind === "itay" || boss.kind === "queen" || boss.kind === "lord"))) && (!boss || boss.state === "dead")) setBossMusic(null);
     if (vortexExit){
       var vb = vortexExit.t;
       vortexExit.t += dt;
