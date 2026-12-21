@@ -2205,7 +2205,8 @@
         [860, 420, 105], [880, 385, 95], [895, 350, 85],   // stone stairs on the right
         [840, 315, 160]             // ledge before the barred gate
       ],
-      enemies: []
+      enemies: [],
+      beetles: [[[330, 250], [470, 200], [600, 250]], [[780, 230], [930, 170], [880, 290]]]      // storm beetles: lightning-charged flyers
     },
     {
       // Above the Infernal Forge: the courtyard of a burning citadel, its
@@ -2230,7 +2231,8 @@
         [830, 360, 42],             // broken pillar
         [880, 400, 110]             // rubble heap, right
       ],
-      enemies: []
+      enemies: [],
+      beetles: [[[260, 260], [420, 200], [560, 270]], [[700, 230], [860, 180], [960, 260]]]      // storm beetles: lightning-charged flyers
     },
     {
       // West of the Burning Citadel: its outer ramparts, towers carved with
@@ -2257,7 +2259,8 @@
         [870, 432, 70], [890, 395, 70],   // stone stairs, right
         [845, 352, 130]             // ledge at the top of the stairs
       ],
-      enemies: []
+      enemies: [],
+      beetles: [[[220, 240], [380, 180], [520, 250]], [[620, 220], [780, 160], [900, 240]], [[400, 320], [560, 290], [700, 330]]]      // storm beetles: lightning-charged flyers
     },
     {
       // West of the Rune Ramparts: a ruined harbour on a sea of lava, with
@@ -2284,7 +2287,8 @@
         [330, 391, 110],            // jetty, left
         [668, 411, 150]             // jetty, right
       ],
-      enemies: []
+      enemies: [],
+      beetles: [[[240, 250], [400, 190], [540, 260]], [[680, 220], [840, 170], [960, 250]], [[480, 320], [640, 290], [780, 330]]]      // storm beetles: lightning-charged flyers
     },
     {
       // West of the Molten Harbor: a burning cathedral library, stained glass
@@ -2728,6 +2732,118 @@
     }
     g.vx = g.facing;
     g.x = g.cx - g.w/2; g.y = g.cy - g.h/2;
+  }
+
+  // ---------- Storm beetles ----------
+  // A giant red beetle crackling with lightning. It flies like a flying imp
+  // (hovers along its route, swoops when you're close) but takes two hits,
+  // and from a distance it spits a ball of red lightning at you every few
+  // seconds. A strike swats a ball out of the air.
+  var BEETLE_IMG = loadArt("assets/storm_beetle.webp");
+  var BEETLE_BODY = [0.62, 0.66], BEETLE_W = 82, BEETLE_SIGHT = 340, BEETLE_ZAP_EVERY = 170, BEETLE_ZAP_SPEED = 3.6;
+  var BEETLE_RED = ["255,60,60", "255,140,140", "255,235,235"];
+  var beetleZaps = [];                                      // their red lightning balls in flight
+  function makeBeetle(route, i){
+    var f = makeFlyer(route, i);
+    f.beetle = true; f.hp = 2; f.hurtT = 0; f.w = 40; f.h = 34;
+    f.zapCd = 80 + i * 50;
+    f.x = f.cx - f.w / 2; f.y = f.cy - f.h / 2;
+    return f;
+  }
+  function updateBeetle(f, dt){
+    if (f.hurtT > 0) f.hurtT -= dt;
+    if (f.zapCd > 0){ f.zapCd -= dt; return; }
+    if (gameState !== "playing" || f.state !== "hover") return;
+    var pcx = player.x + player.w / 2, pcy = player.y + player.h / 2, dx = pcx - f.cx, dy = pcy - f.cy, d = Math.sqrt(dx * dx + dy * dy);
+    if (d > BEETLE_SIGHT || d < 60) return;
+    f.zapCd = BEETLE_ZAP_EVERY;
+    f.facing = dx > 0 ? 1 : -1;
+    var mx = f.cx + f.facing * 22, my = f.cy + 4;
+    beetleZaps.push({ x: mx, y: my, vx: dx / d * BEETLE_ZAP_SPEED, vy: dy / d * BEETLE_ZAP_SPEED, t: 0 });
+    SFX.play("fireball", near(f.cx, f.cy) * 0.5);
+  }
+  function updateBeetleZaps(dt, hitbox){
+    for (var i = beetleZaps.length - 1; i >= 0; i--){
+      var z = beetleZaps[i];
+      z.t += dt; z.x += z.vx * dt; z.y += z.vy * dt;
+      var box = rect(z.x - 8, z.y - 8, 16, 16);
+      if (hitbox && intersects(hitbox, box)){             // swatted
+        beetleZaps.splice(i, 1);
+        SFX.play("swat"); mineSparks(z.x, z.y, 12, 3, BEETLE_RED);
+        continue;
+      }
+      if (gameState === "playing" && !godMode && player.invuln <= 0 && !(player.dashT > 0) && !player.superMode && intersects(player, box)){
+        beetleZaps.splice(i, 1);
+        player.hp -= 1; player.invuln = 65; shake = 10;
+        SFX.play("hurt"); impact(6, player.hp <= 0 ? [120, 60, 220] : 90);
+        player.vx = (z.vx > 0 ? 1 : -1) * 3; player.vy = -5;
+        mineSparks(z.x, z.y, 16, 4, BEETLE_RED);
+        if (player.hp <= 0){
+          player.hp = 0;
+          gameState = "gameover"; SFX.play("gameover");
+          showOverlay("YOU DIED", "The storm beetles' lightning brought you down. Score: " + score + " · Time: " + Math.floor(timeAlive/60) + "s", "Try Again");
+        }
+        continue;
+      }
+      if (z.t > 170 || z.y > VH + 40 || z.x < camX - 100 || z.x > camX + VW + 100) beetleZaps.splice(i, 1);
+    }
+  }
+  function drawBeetleZaps(){
+    beetleZaps.forEach(function(z){
+      var sx = z.x - camX;
+      ctx.save();
+      var g = ctx.createRadialGradient(sx, z.y, 1, sx, z.y, 14);
+      g.addColorStop(0, "rgba(255,240,240,0.95)"); g.addColorStop(0.4, "rgba(255,70,70,0.75)"); g.addColorStop(1, "rgba(255,30,30,0)");
+      ctx.fillStyle = g; ctx.fillRect(sx - 14, z.y - 14, 28, 28);
+      ctx.restore();
+      if (Math.random() < 0.6) drawJag(sx, z.y, sx + (Math.random() - 0.5) * 30, z.y + (Math.random() - 0.5) * 30, 0.8, 0.8, BEETLE_RED);
+    });
+  }
+  function drawBeetle(f){
+    var life = 34;
+    if (f.dead_t > life) return;
+    var sx = f.cx - camX, sy = f.cy;
+    if (sx < -100 || sx > VW + 100 || sy - camY < -100 || sy - camY > VH + 100) return;
+    if (!BEETLE_IMG.ready) return;
+    var w = BEETLE_W, h = w * BEETLE_IMG.naturalHeight / BEETLE_IMG.naturalWidth;
+    var flap = 1 - 0.07 * (0.5 + 0.5 * Math.sin(f.anim * 1.4));   // a fast wing-buzz shimmer
+    ctx.save();
+    ctx.translate(sx, sy);
+    if (!f.alive){ ctx.globalAlpha = Math.max(0, 1 - f.dead_t / life); ctx.rotate(f.facing * f.dead_t * 0.12); }
+    if (f.state === "windup" && f.alive) ctx.translate((Math.random() - 0.5) * 3, 0);
+    ctx.scale(f.facing, flap);
+    if (f.hitFlash > 0 || !f.alive) ctx.filter = "brightness(2.2) saturate(0.4)";
+    else if (f.hurtT > 0) ctx.filter = "brightness(1.4)";
+    ctx.drawImage(BEETLE_IMG, -w * BEETLE_BODY[0], -h * BEETLE_BODY[1], w, h);
+    ctx.restore();
+    if (f.alive && Math.random() < 0.3)               // red lightning crawling over its shell
+      drawJag(sx + (Math.random() - 0.5) * 40, sy - 20 + Math.random() * 20, sx + (Math.random() - 0.5) * 50, sy + (Math.random() - 0.5) * 30, 0.7, 0.8, BEETLE_RED);
+  }
+  // a jagged streak of lightning, and a burst of sparks
+  function drawJag(x1, y1, x2, y2, alpha, width, col){
+    col = col || ["120,170,255", "190,220,255", "255,255,255"];
+    var n = Math.max(4, Math.round(Math.hypot(x2 - x1, y2 - y1) / 18)), pts = [[x1, y1]];
+    for (var i = 1; i < n; i++){
+      var f = i / n, off = (Math.random() - 0.5) * 18;
+      pts.push([x1 + (x2 - x1) * f + off, y1 + (y2 - y1) * f + (Math.random() - 0.5) * 6]);
+    }
+    pts.push([x2, y2]);
+    ctx.save();
+    ctx.lineJoin = "round"; ctx.lineCap = "round";
+    [[width * 6, "rgba(" + col[0] + "," + (0.35 * alpha).toFixed(2) + ")"], [width * 2.2, "rgba(" + col[1] + "," + (0.8 * alpha).toFixed(2) + ")"], [width, "rgba(" + col[2] + "," + alpha.toFixed(2) + ")"]].forEach(function(st){
+      ctx.strokeStyle = st[1]; ctx.lineWidth = st[0];
+      ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+      for (var k = 1; k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]);
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+  function mineSparks(x, y, n, power, cols){
+    for (var i = 0; i < n; i++){
+      var ang = Math.random() * Math.PI * 2, sp = 1 + Math.random() * power, life = 16 + Math.random() * 22;
+      explosionParticles.push({ x: x, y: y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 1,
+        life: life, maxLife: life, size: 1.6 + Math.random() * 3, color: (cols || ["255,210,120", "255,120,40", "110,100,95"])[i % 3] });
+    }
   }
 
   // Bloater (the sewers): drifts along its route. When it sees you it seals
@@ -4039,6 +4155,7 @@
       return {
         enemies: s.enemies.map(function(e){ return makeEnemy(e[0],e[1],e[2],e[3],e[4], frost); })
                    .concat((s.flyers || []).map(function(route, i){ var f = makeFlyer(route, i); f.frost = frost; return f; }))
+                   .concat((s.beetles || []).map(makeBeetle))
                    .concat((s.shades || []).map(makeShade))
                    .concat((s.ghosts || []).map(makeGhost))
                    .concat((s.burrowers || []).map(makeBurrower))
@@ -4089,7 +4206,7 @@
     stageIndex = index;
     player.visited[mapKey(index)] = true;
     var stage = STAGES[index];
-    labBolts = []; labWaves = []; queenHearts = []; queenRollers = []; earthRocks = []; earthWaves = []; lordEmbers = []; lordWaves = []; clearKingAttacks(); sludgeWaves = [];
+    labBolts = []; labWaves = []; queenHearts = []; queenRollers = []; earthRocks = []; earthWaves = []; lordEmbers = []; lordWaves = []; clearKingAttacks(); sludgeWaves = []; beetleZaps = [];
     if (stage.boss === "queen" && queenMusic.preload !== "auto"){ queenMusic.preload = "auto"; queenMusic.load(); }
     if (stage.boss === "lord" && lordMusic.preload !== "auto"){ lordMusic.preload = "auto"; lordMusic.load(); }
     if (stage.boss === "king" && kingMusic.preload !== "auto"){ kingMusic.preload = "auto"; kingMusic.load(); }
@@ -5353,6 +5470,7 @@
       }
       if (en.flyer){
         updateFlyer(en, dt);
+        if (en.beetle) updateBeetle(en, dt);
       } else if (en.ghost){
         updateGhost(en, dt);
       } else if (en.bloater){
@@ -5429,7 +5547,7 @@
         if (player.hp <= 0){
           player.hp = 0;
           gameState = "gameover"; SFX.play("gameover");
-          showOverlay("YOU DIED", (en.golem ? "The frost golems crushed you." : en.burrower ? "A burrower dragged you under." : en.shade ? "The scythe wraiths reaped you." : en.ghost ? "The wailing ghosts dragged you under." : en.bloater ? "A bloater bit you in half." : en.oozer ? "The goo swallowed you whole." : en.brute ? "A pipe brute crushed you." : en.stalker ? "A crawler tore you open." : "The imps got the better of you.") + " Score: " + score + " · Time: " + Math.floor(timeAlive/60) + "s", "Try Again");
+          showOverlay("YOU DIED", (en.golem ? "The frost golems crushed you." : en.burrower ? "A burrower dragged you under." : en.shade ? "The scythe wraiths reaped you." : en.ghost ? "The wailing ghosts dragged you under." : en.beetle ? "The storm beetles stung you down." : en.bloater ? "A bloater bit you in half." : en.oozer ? "The goo swallowed you whole." : en.brute ? "A pipe brute crushed you." : en.stalker ? "A crawler tore you open." : "The imps got the better of you.") + " Score: " + score + " · Time: " + Math.floor(timeAlive/60) + "s", "Try Again");
         }
       }
     }
@@ -5439,6 +5557,7 @@
     if (gameState === "playing") shockBoss(dt);
     if (ghostBolts.length) updateGhostBolts(dt, hitbox);
     if (sludgeWaves.length) updateSludgeWaves(dt);
+    if (beetleZaps.length) updateBeetleZaps(dt, hitbox);
     updateHeart(dt);
     updateHealPops(dt);
     updateIceHeart(dt);
@@ -5834,6 +5953,7 @@
     drawLordAttacks();
     drawKingAttacks();
     drawSludgeWaves();
+    drawBeetleZaps();
     drawIcicles();
     drawSouls();
     drawGhostBolts();
@@ -8912,6 +9032,7 @@
     if (en.oozer){ drawOozer(en); return; }
     if (en.brute || en.stalker){ drawWalker(en); return; }
     if (en.shade){ drawShade(en); return; }
+    if (en.beetle){ drawBeetle(en); return; }
     if (en.flyer){ drawFlyer(en); return; }
     if (en.golem){ drawGolem(en); return; }
     if (en.dead_t > 18) return;
