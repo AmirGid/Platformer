@@ -4468,20 +4468,20 @@
     "15":   { x: 260, y: 104, w: 112, h: 56, name: "Glacier Falls", color: "#3f7898" },
     "16":   { x: 260, y: 174, w: 112, h: 56, name: "Sunken River", color: "#5a3a22" },
     "17":   { x: 260, y: 244, w: 112, h: 56, name: "Root Hollow",   color: "#3e2a1c" },
-    "18":   { x: 260, y: 314, w: 112, h: 56, name: "Dark Burrow",   color: "#2a1e18" },
-    "19":   { x: 390, y: 314, w: 112, h: 56, name: "Deep Tunnels",  color: "#33241a" },
+    "18":   { x: 390, y: 244, w: 112, h: 56, name: "Dark Burrow",   color: "#2a1e18" },
+    "19":   { x: 520, y: 244, w: 112, h: 56, name: "Deep Tunnels",  color: "#33241a" },
     "20":   { x: 390, y: 174, w: 56,  h: 56, name: "Hidden Grotto", color: "#120c0a" },
     "21":   { x: 0,   y: -70, w: 112, h: 56, name: "Infernal Forge", color: "#6a2a12" },
     "22":   { x: 0,   y: -140, w: 112, h: 56, name: "Burning Citadel", color: "#3a2420" },
     "23":   { x: -130, y: -140, w: 112, h: 56, name: "Rune Ramparts", color: "#4a2418" },
     "24":   { x: -260, y: -140, w: 112, h: 56, name: "Molten Harbor", color: "#5a2a14" },
     "25":   { x: -390, y: -140, w: 112, h: 56, name: "Burning Library", color: "#4e2410" },
-    // the sewers, running east from under the Root Hollow
-    "26":   { x: 390, y: 244, w: 112, h: 56, name: "Sewer Shaft",   color: "#2f4420" },
-    "27":   { x: 520, y: 244, w: 112, h: 56, name: "Toxic Sewers",  color: "#3f5c1e" },
-    "28":   { x: 650, y: 244, w: 112, h: 56, name: "Sludge Works",  color: "#3f5c1e" },
-    "29":   { x: 780, y: 244, w: 112, h: 56, name: "Pump Room",     color: "#2f4420" },
-    "30":   { x: 460, y: 174, w: 112, h: 56, name: "Drain Tunnel",  color: "#26361c" },
+    // the sewers, under the Root Hollow and running east
+    "26":   { x: 260, y: 314, w: 112, h: 56, name: "Sewer Shaft",   color: "#2f4420" },
+    "27":   { x: 390, y: 314, w: 112, h: 56, name: "Toxic Sewers",  color: "#3f5c1e" },
+    "28":   { x: 520, y: 314, w: 112, h: 56, name: "Sludge Works",  color: "#3f5c1e" },
+    "29":   { x: 650, y: 314, w: 112, h: 56, name: "Pump Room",     color: "#2f4420" },
+    "30":   { x: 260, y: 384, w: 112, h: 56, name: "Drain Tunnel",  color: "#26361c" },
     "6":    { x: 429, y: 64,  w: 34,  h: 32, name: "",              color: "#6a2616" },
     "7":    { x: 390, y: 104, w: 112, h: 56, name: "Obsidian Gate", color: "#2f5a7a" },
     // the shadow realm, reached only through the Frozen Den's portal:
@@ -4493,8 +4493,8 @@
   // doors between rooms: [roomA, roomB, x, y, vertical]
   var MAP_DOORS = [
     ["12", "0", -9, 28, false], ["0", "1", 121, 28, false], ["1", "4", 251, 28, false], ["4", "5", 381, 28, false],
-    ["1", "boss", 186, 60, true], ["8", "boss", 121, 132, false], ["13", "8", -9, 132, false], ["5", "14", 511, 14, false], ["15", "7", 381, 132, false], ["boss", "15", 251, 120, false], ["15", "16", 316, 170, true], ["16", "17", 316, 240, true], ["17", "18", 316, 310, true], ["18", "19", 381, 342, false], ["16", "20", 381, 202, false], ["0", "21", 56, -7, true], ["21", "22", 56, -77, true], ["23", "22", -9, -112, false], ["24", "23", -139, -126, false], ["25", "24", -269, -112, false],
-    ["17", "26", 381, 272, false], ["26", "27", 511, 272, false], ["27", "28", 641, 272, false], ["28", "29", 771, 272, false], ["26", "30", 481, 237, true],
+    ["1", "boss", 186, 60, true], ["8", "boss", 121, 132, false], ["13", "8", -9, 132, false], ["5", "14", 511, 14, false], ["15", "7", 381, 132, false], ["boss", "15", 251, 120, false], ["15", "16", 316, 170, true], ["16", "17", 316, 240, true], ["17", "18", 381, 272, false], ["18", "19", 511, 272, false], ["16", "20", 381, 202, false], ["0", "21", 56, -7, true], ["21", "22", 56, -77, true], ["23", "22", -9, -112, false], ["24", "23", -139, -126, false], ["25", "24", -269, -112, false],
+    ["17", "26", 316, 310, true], ["26", "27", 381, 342, false], ["27", "28", 511, 342, false], ["28", "29", 641, 342, false], ["26", "30", 316, 380, true],
     ["5", "6", 446, 60, true], ["6", "7", 446, 100, true],
     ["9", "10", 816, -172, true], ["10", "11", 881, -222, false]
   ];
