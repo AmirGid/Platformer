@@ -613,10 +613,16 @@
   var lordMusic = new Audio("assets/lord_music.mp3");   // "The Final Confrontation": the Inferno Lord's fight
   lordMusic.loop = true;
   lordMusic.preload = "none";              // fetched once the Burning Library loads
+  var kingMusic = new Audio("assets/king_music.mp3");   // "Swamp Leviathan": the Sludge King's fight
+  kingMusic.loop = true;
+  kingMusic.preload = "none";              // fetched once the Pump Room loads
+  var earthMusic = new Audio("assets/earth_music.mp3"); // "Boulders Buckling": the Earth Golem's fight
+  earthMusic.loop = true;
+  earthMusic.preload = "none";             // fetched once the Deep Tunnels load
   var STAGE_MUSIC = { village: new Audio("assets/village_music.mp3") };   // the Burning Village (prologue)
   STAGE_MUSIC.village.loop = true;
   STAGE_MUSIC.village.preload = "auto";
-  var EXTRA_TRACKS = [bossMusic, golemMusic, wyrmMusic, itayMusic, queenMusic, lordMusic, STAGE_MUSIC.village];
+  var EXTRA_TRACKS = [bossMusic, golemMusic, wyrmMusic, itayMusic, queenMusic, lordMusic, kingMusic, earthMusic, STAGE_MUSIC.village];
   function setTrackVolumes(){
     bossMusic.volume = 0.5 * musicVol;
     golemMusic.volume = 0.5 * musicVol;
@@ -624,6 +630,8 @@
     itayMusic.volume = 0.5 * musicVol;
     queenMusic.volume = 0.5 * musicVol;
     lordMusic.volume = 0.5 * musicVol;
+    kingMusic.volume = 0.5 * musicVol;
+    earthMusic.volume = 0.5 * musicVol;
     STAGE_MUSIC.village.volume = 0.5 * musicVol;
   }
   setTrackVolumes();
@@ -652,6 +660,8 @@
     if (b.kind === "itay") return itayMusic;
     if (b.kind === "queen") return queenMusic;
     if (b.kind === "lord") return lordMusic;
+    if (b.kind === "king") return kingMusic;
+    if (b.kind === "earth") return b.state === "waiting" ? null : earthMusic;   // not while he's buried: it would give him away
     if (!b.kind) return golemMusic;          // the Magma Golem
     return null;
   }
@@ -4082,6 +4092,8 @@
     labBolts = []; labWaves = []; queenHearts = []; queenRollers = []; earthRocks = []; earthWaves = []; lordEmbers = []; lordWaves = []; clearKingAttacks(); sludgeWaves = [];
     if (stage.boss === "queen" && queenMusic.preload !== "auto"){ queenMusic.preload = "auto"; queenMusic.load(); }
     if (stage.boss === "lord" && lordMusic.preload !== "auto"){ lordMusic.preload = "auto"; lordMusic.load(); }
+    if (stage.boss === "king" && kingMusic.preload !== "auto"){ kingMusic.preload = "auto"; kingMusic.load(); }
+    if (stage.boss === "earth" && earthMusic.preload !== "auto"){ earthMusic.preload = "auto"; earthMusic.load(); }
     if (stage.boss === "itay" && itayMusic.preload !== "auto"){ itayMusic.preload = "auto"; itayMusic.load(); }
     if (stage.boss === "wraith" && bossMusic.preload !== "auto"){ bossMusic.preload = "auto"; bossMusic.load(); }
     if (stage.boss === true && golemMusic.preload !== "auto"){ golemMusic.preload = "auto"; golemMusic.load(); }
@@ -5162,7 +5174,7 @@
     var btrack = bossTrackFor(boss);
     if (btrack && !bossTrack && boss.state !== "dead" && !(boss.kind === "wraith" && endingPlayed) &&
         boss.x > camX - 120 && boss.x - 120 < camX + VW) setBossMusic(btrack);   // any part of it on screen
-    if ((bossTrack === golemMusic || bossTrack === wyrmMusic || (boss && (boss.kind === "itay" || boss.kind === "queen" || boss.kind === "lord"))) && (!boss || boss.state === "dead")) setBossMusic(null);
+    if ((bossTrack === golemMusic || bossTrack === wyrmMusic || (boss && (boss.kind === "itay" || boss.kind === "queen" || boss.kind === "lord" || boss.kind === "king" || boss.kind === "earth"))) && (!boss || boss.state === "dead")) setBossMusic(null);
     if (vortexExit){
       var vb = vortexExit.t;
       vortexExit.t += dt;
