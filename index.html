@@ -1061,7 +1061,13 @@
    // the Molten Harbor west of the ramparts: drawn 1:1 with the world too
    ["harbor", "assets/harbor_background.jpg", 580 / 540, 0, "14,6,4"],
    // the Burning Library west of the harbour: drawn 1:1 with the world too
-   ["library", "assets/library_background.jpg", 580 / 540, 0, "14,6,4"]].forEach(function(d){
+   ["library", "assets/library_background.jpg", 580 / 540, 0, "14,6,4"],
+   // the sewers under the Root Hollow, all drawn 1:1 with the world (the
+   // shaft is a tall painting, over three screens high)
+   ["sewer_shaft", "assets/sewer_shaft_background.jpg", 1833 / 540, 0, "6,10,4"],
+   ["sewer_bridge", "assets/sewer_bridge_background.jpg", 580 / 540, 0, "6,10,4"],
+   ["sewer_hall", "assets/sewer_hall_background.jpg", 580 / 540, 0, "6,10,4"],
+   ["sewer_pump", "assets/sewer_pump_background.jpg", 580 / 540, 0, "6,10,4"]].forEach(function(d){
     var im = new Image();
     var entry = { img: im, ready: false, w: 0, h: 0, dim: d[3], frost: !d[4], dimRGB: d[4] };
     im.onload = function(){
@@ -2048,7 +2054,8 @@
       // curved slope, the stone stairs in the middle step down to the right,
       // and rocks float over the chasm up to a ledge on the far right. You
       // drop in onto the big floating rock; jump straight up off it to climb
-      // back into the Sunken River. The chasm is a fall (one hit, back on that rock).
+      // back into the Sunken River. Dropping into the chasm on the right is a
+      // way on: a long fall down the Sewer Shaft.
       name: "Root Hollow",
       exits: {},
       backdrop: "hollow",
@@ -2058,12 +2065,12 @@
       entryTopX: 545,               // falls in onto the big floating rock
       exitTop: { y: 40, to: 16, x0: 500, x1: 625 },
       summit: [509, 155, 109],      // beam of light over the way back up
-      respawn: { x: 545, y: 155 },
+      dropPit: { pit: 0, to: 26, painted: true },   // the chasm
+      entryBelowX: 385,             // climbing back up out of the sewers: pop up on the tunnel floor by the edge
       door: { x0: 160, x1: 285, to: 18 },   // the black cave mouth on the tunnel floor: press Down to go in
       doorIn: 225,
-      fallTitle: "YOU FELL", fallText: "The chasm swallowed you.",
       width: 1039,
-      ground: [[0, 430]],           // the tunnel floor with the mushrooms
+      ground: [[0, 430], [1038, 1039]],   // the tunnel floor with the mushrooms (the sliver at the far right just closes the chasm)
       slope: [[30, 300], [100, 285], [150, 270], [200, 255], [260, 237], [320, 230], [400, 227], [470, 230]],   // the mossy arch
       platforms: [
         [494, 235, 47], [457, 266, 110], [447, 303, 141], [432, 334, 192],   // stone stairs
@@ -2263,6 +2270,113 @@
         [710, 378, 70],             // railed landing under the lava spill
         [760, 388, 279],            // bookshelf floor
         [790, 250, 249]             // wooden gallery above the shelves
+      ],
+      enemies: []
+    },
+    {
+      // Under the Root Hollow's chasm: a sewer shaft over three screens tall.
+      // You fall in from the grating at the top, all the way down between
+      // the broken catwalks onto the crumbling arch, then hop off either end
+      // of it to the grates over the slime. Walk east to go on. To climb back
+      // out: up the ledges to the hanging tray at the top right, then double
+      // jump up through the grating above it.
+      name: "Sewer Shaft",
+      exits: { right: 27 },
+      backdrop: "sewer_shaft",
+      paintedLevel: true,
+      paintOffsetY: -1170,          // the bottom grates sit on the ground line; the rest of the painting is above
+      topY: -1170,
+      oneWay: true,
+      entryTop: { x: 545, y: -1250 },   // straight down the middle, clear of every catwalk
+      exitTop: { y: -1060, to: 17, x0: 590, x1: 770 },
+      summit: [612, -880, 130],
+      respawn: { x: 330, y: 470 },
+      fallTitle: "YOU DISSOLVED", fallText: "The toxic slime took you.",
+      width: 1031,
+      ground: [[0, 505], [615, 1031]],
+      slopes: [
+        [[88, -798], [210, -798], [300, -720], [512, -720]],      // top catwalk, left
+        [[608, -718], [768, -718], [855, -825], [980, -825]],     // top catwalk, right
+        [[92, -488], [205, -488], [350, -434]],                   // second catwalk, left
+        [[738, -425], [858, -495], [978, -495]],                  // second catwalk, right
+        [[222, -220], [330, -220], [402, -195]],                  // third ledge, left
+        [[100, -150], [350, -115]],                               // the fat pipe under it
+        [[745, -90], [865, -105], [980, -105]],                   // third ledge, right
+        [[380, -90], [420, -55], [490, -47], [560, -37], [640, -37], [720, -48], [795, -48]],   // the crumbling arch
+        [[100, 142], [200, 142], [305, 130], [385, 118]],         // low catwalk, left
+        [[670, 122], [800, 122], [860, 148], [970, 148]]          // low catwalk, right
+      ],
+      platforms: [
+        [612, -880, 130],           // hanging tray under the top right grating
+        [340, -525, 95],            // hanging tray on the left
+        [385, 318, 190]             // stone block behind the slime
+      ],
+      enemies: []
+    },
+    {
+      // East of the Sewer Shaft: a vaulted sewer with a broken bridge over
+      // the slime (jump the gap; falling in is one hit). Catwalks run along
+      // both walls. East to the Sludge Works.
+      name: "Toxic Sewers",
+      exits: { left: 26, right: 28 },
+      backdrop: "sewer_bridge",
+      paintedLevel: true,
+      oneWay: true,
+      fallTitle: "YOU DISSOLVED", fallText: "The toxic slime took you.",
+      width: 1031,
+      ground: [[0, 490], [610, 1031]],
+      slopes: [
+        [[108, 240], [195, 240], [300, 262], [445, 275]],         // catwalk, left
+        [[685, 255], [800, 255], [865, 238], [968, 250]]          // catwalk, right
+      ],
+      platforms: [
+        [410, 362, 165]             // stone block by the turbine
+      ],
+      enemies: []
+    },
+    {
+      // East of the Toxic Sewers: a great hall of walkways, gantries and
+      // hanging trays over the slime, with a short gap in the bridge. East to
+      // the Pump Room.
+      name: "Sludge Works",
+      exits: { left: 27, right: 29 },
+      backdrop: "sewer_hall",
+      paintedLevel: true,
+      oneWay: true,
+      fallTitle: "YOU DISSOLVED", fallText: "The toxic slime took you.",
+      width: 1031,
+      ground: [[0, 488], [548, 1031]],
+      slopes: [
+        [[20, 182], [100, 182], [188, 212]],                      // top balcony, left
+        [[842, 212], [930, 182], [1012, 182]]                     // top balcony, right
+      ],
+      platforms: [
+        [18, 336, 212], [802, 336, 212],                          // lower balconies
+        [288, 334, 230], [286, 260, 172],                         // walkways round the left pipe
+        [530, 380, 170], [545, 259, 206],                         // stone landing and the walkway over it
+        [296, 108, 150],                                          // gantry hanging from the roof
+        [617, 175, 55], [665, 97, 64]                             // hanging trays
+      ],
+      enemies: []
+    },
+    {
+      // East of the Sludge Works, the end of the sewers: the pump room, with
+      // an unbroken floor in front of the great turbine. This is a boss room;
+      // its boss is still to come.
+      name: "Pump Room",
+      exits: { left: 28 },
+      backdrop: "sewer_pump",
+      paintedLevel: true,
+      paintOffsetY: -5,
+      oneWay: true,
+      width: 1031,
+      ground: [[0, 1031]],
+      slopes: [
+        [[20, 177], [100, 177], [188, 207]],                      // top balcony, left
+        [[842, 207], [930, 177], [1012, 177]]                     // top balcony, right
+      ],
+      platforms: [
+        [18, 331, 212], [802, 331, 212]                           // lower balconies
       ],
       enemies: []
     }
@@ -3860,6 +3974,11 @@
     "23":   { x: -130, y: -140, w: 112, h: 56, name: "Rune Ramparts", color: "#4a2418" },
     "24":   { x: -260, y: -140, w: 112, h: 56, name: "Molten Harbor", color: "#5a2a14" },
     "25":   { x: -390, y: -140, w: 112, h: 56, name: "Burning Library", color: "#4e2410" },
+    // the sewers, running east from under the Root Hollow
+    "26":   { x: 390, y: 244, w: 112, h: 56, name: "Sewer Shaft",   color: "#2f4420" },
+    "27":   { x: 520, y: 244, w: 112, h: 56, name: "Toxic Sewers",  color: "#3f5c1e" },
+    "28":   { x: 650, y: 244, w: 112, h: 56, name: "Sludge Works",  color: "#3f5c1e" },
+    "29":   { x: 780, y: 244, w: 112, h: 56, name: "Pump Room",     color: "#2f4420" },
     "6":    { x: 429, y: 64,  w: 34,  h: 32, name: "",              color: "#6a2616" },
     "7":    { x: 390, y: 104, w: 112, h: 56, name: "Obsidian Gate", color: "#2f5a7a" },
     // the shadow realm, reached only through the Frozen Den's portal:
@@ -3872,6 +3991,7 @@
   var MAP_DOORS = [
     ["12", "0", -9, 28, false], ["0", "1", 121, 28, false], ["1", "4", 251, 28, false], ["4", "5", 381, 28, false],
     ["1", "boss", 186, 60, true], ["8", "boss", 121, 132, false], ["13", "8", -9, 132, false], ["5", "14", 511, 14, false], ["15", "7", 381, 132, false], ["boss", "15", 251, 120, false], ["15", "16", 316, 170, true], ["16", "17", 316, 240, true], ["17", "18", 316, 310, true], ["18", "19", 381, 342, false], ["16", "20", 381, 202, false], ["0", "21", 56, -7, true], ["21", "22", 56, -77, true], ["23", "22", -9, -112, false], ["24", "23", -139, -126, false], ["25", "24", -269, -112, false],
+    ["17", "26", 381, 272, false], ["26", "27", 511, 272, false], ["27", "28", 641, 272, false], ["28", "29", 771, 272, false],
     ["5", "6", 446, 60, true], ["6", "7", 446, 100, true],
     ["9", "10", 816, -172, true], ["10", "11", 881, -222, false]
   ];
@@ -4455,8 +4575,8 @@
   // A curved walkable surface (stage.slope: [x, top] points, left to right):
   // anything falling onto it lands on the line, and walking keeps you
   // stuck to it uphill and down.
-  function slopeTopAt(x){
-    var sl = STAGES[stageIndex].slope;
+  // A stage with several of them (slanted catwalks) lists them in stage.slopes.
+  function slopeTopAt(x, sl){
     if (!sl || x < sl[0][0] || x > sl[sl.length - 1][0]) return null;
     for (var i = 1; i < sl.length; i++){
       if (x <= sl[i][0]){ var a = sl[i - 1], b = sl[i], k = (x - a[0]) / (b[0] - a[0]); return a[1] + (b[1] - a[1]) * k; }
@@ -4464,12 +4584,16 @@
     return null;
   }
   function landOnSlope(e){
-    var sy = slopeTopAt(e.x + e.w / 2);
-    if (sy === null){ e.onSlope = false; return; }
-    var feet = e.y + e.h;
-    if (e.vy >= 0 && feet >= sy - (e.onSlope ? 12 : 1) && feet <= sy + 28){
+    var st = STAGES[stageIndex], list = st.slopes || (st.slope ? [st.slope] : []);
+    var feet = e.y + e.h, was = e.onSlope;
+    e.onSlope = false;
+    if (e.vy < 0) return;
+    for (var i = 0; i < list.length; i++){
+      var sy = slopeTopAt(e.x + e.w / 2, list[i]);
+      if (sy === null || feet < sy - (was ? 12 : 1) || feet > sy + 28) continue;
       e.y = sy - e.h; e.vy = 0; e.onGround = true; e.onSlope = true;
-    } else e.onSlope = false;
+      return;
+    }
   }
 
   // Doorways: stand in front of one (stage.door: { x0, x1, to }) and press
