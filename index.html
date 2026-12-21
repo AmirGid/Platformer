@@ -1067,7 +1067,8 @@
    ["sewer_shaft", "assets/sewer_shaft_background.jpg", 1833 / 540, 0, "6,10,4"],
    ["sewer_bridge", "assets/sewer_bridge_background.jpg", 580 / 540, 0, "6,10,4"],
    ["sewer_hall", "assets/sewer_hall_background.jpg", 580 / 540, 0, "6,10,4"],
-   ["sewer_pump", "assets/sewer_pump_background.jpg", 580 / 540, 0, "6,10,4"]].forEach(function(d){
+   ["sewer_pump", "assets/sewer_pump_background.jpg", 580 / 540, 0, "6,10,4"],
+   ["sewer_drain", "assets/sewer_drain_background.jpg", 580 / 540, 0, "6,10,4"]].forEach(function(d){
     var im = new Image();
     var entry = { img: im, ready: false, w: 0, h: 0, dim: d[3], frost: !d[4], dimRGB: d[4] };
     im.onload = function(){
@@ -1300,6 +1301,26 @@
    ["die0", 0.545], ["die1", 0.51], ["die2", 0.5]].forEach(function(f){
     BURROWER_SPRITES[f[0]] = loadArt("assets/burrower_" + f[0] + ".webp", { ax: f[1] });
   });
+
+  // Bloater: a floating sewer thing. a = the middle of its round body (for
+  // die2, the heap it leaves, the middle of its foot). All face RIGHT.
+  var BLOATER_S = 0.46;
+  var BLOATER_SPRITES = {};
+  (function(){
+    var mid = { hover0: [83,96], hover1: [86,73], hover2: [84,73], hover3: [86,72], swell0: [80,76], swell1: [97,90],
+                spit: [73,74], open: [74,73], ball: [36,27], die0: [90,81], die1: [74,75], die2: [97,113] };
+    Object.keys(mid).forEach(function(k){ BLOATER_SPRITES[k] = loadArt("assets/bloater_" + k + ".webp", { a: mid[k] }); });
+  })();
+
+  // Oozer: a goo monster of the flooded Drain Tunnel. a = the middle of its
+  // foot (the puddle it stands in). All face RIGHT.
+  var OOZER_S = 0.47;
+  var OOZER_SPRITES = {};
+  (function(){
+    var foot = { idle0: [101,166], idle1: [101,143], idle2: [99,175], hop0: [99,144], hop1: [128,158], hop2: [110,116],
+                 raise: [100,188], swing: [103,165], splash: [112,158], die0: [134,148], die1: [139,91], die2: [129,116] };
+    Object.keys(foot).forEach(function(k){ OOZER_SPRITES[k] = loadArt("assets/oozer_" + k + ".webp", { a: foot[k] }); });
+  })();
 
   // Flying imp sprites (native art faces RIGHT). anchor = the glowing eyes,
   // which stay put between wing flaps, in source pixels.
@@ -2290,6 +2311,8 @@
       entryTop: { x: 545, y: -1250 },   // straight down the middle, clear of every catwalk
       exitTop: { y: -1060, to: 17, x0: 590, x1: 770 },
       summit: [612, -880, 130],
+      door: { x0: 868, x1: 972, y: -105, to: 30 },   // the big round tunnel on the right, up by the arch: press Down to go in
+      doorIn: 920,
       respawn: { x: 330, y: 470 },
       fallTitle: "YOU DISSOLVED", fallText: "The toxic slime took you.",
       width: 1031,
@@ -2311,7 +2334,14 @@
         [340, -525, 95],            // hanging tray on the left
         [385, 318, 190]             // stone block behind the slime
       ],
-      enemies: []
+      enemies: [],
+      // each drifts between its points; all keep out of the middle, where you fall
+      bloaters: [
+        [[250, -610], [430, -650]], [[840, -610], [680, -570]],     // between the top two catwalks
+        [[130, -330], [440, -330]], [[900, -300], [680, -260]],     // over the arch, either side
+        [[180, 20], [330, 10]],                                     // under the fat pipe
+        [[860, 280], [680, 250]]                                    // over the bottom grates
+      ]
     },
     {
       // East of the Sewer Shaft: a vaulted sewer with a broken bridge over
@@ -2381,6 +2411,39 @@
         [18, 331, 212], [802, 331, 212]                           // lower balconies
       ],
       enemies: []
+    },
+    {
+      // Through the round tunnel on the right of the Sewer Shaft: a flooded
+      // vault, goo from wall to wall. It's shallow: you wade in it up to the
+      // waist (stage.pool). You come out of the big tunnel on the right; press
+      // Down in its mouth to go back. Two oozers live in the goo.
+      name: "Drain Tunnel",
+      exits: {},
+      backdrop: "sewer_drain",
+      paintedLevel: true,
+      oneWay: true,
+      entryLeft: { x: 765, y: 458 },
+      width: 1031,
+      ground: [],
+      door: { x0: 880, x1: 968, y: 480, to: 26 },
+      doorIn: 922,
+      slopes: [
+        [[0, 396], [150, 392], [230, 386], [385, 384]],           // long catwalk, left
+        [[160, 228], [208, 224], [302, 246]],                     // balcony over it
+        [[0, 172], [135, 203]],                                   // top balcony, left
+        [[750, 280], [818, 280], [870, 246], [908, 246]],         // catwalk, right
+        [[902, 236], [1031, 162]],                                // top balcony, right
+        [[848, 458], [876, 480], [1031, 480]]                     // down off the dock into the tunnel mouth
+      ],
+      platforms: [
+        [0, 544, 1031],             // the bed of the pool
+        [714, 458, 136],            // the dock
+        [295, 424, 263],            // stone block by the turbine
+        [362, 277, 55], [448, 290, 66]                            // little balconies under the arches
+      ],
+      enemies: [],
+      pool: { x0: 180, x1: 820, y: 504 },     // the goo's surface, and how far the oozers swim in it
+      oozers: [[600, 504], [400, 504]]
     }
   ];
 
@@ -2640,6 +2703,288 @@
     g.x = g.cx - g.w/2; g.y = g.cy - g.h/2;
   }
 
+  // Bloater (the sewers): drifts along its route. When it sees you it seals
+  // its mouth and swells up (the tell), then spits a ball of acid at you
+  // (swat it away). Two hits; the first lets the air out of a spit. Beaten,
+  // it drops out of the air and bursts into a heap on whatever it lands on.
+  var BLOATER_SIGHT = 300, BLOATER_SWELL = 44;
+  function makeBloater(route, i){
+    var f = { bloater: true, route: route, leg: 0, state: "hover", t: -i * 25, cx: route[0][0], cy: route[0][1], w: 54, h: 54,
+      facing: i % 2 ? -1 : 1, anim: i * 17, atkCd: 60 + i * 20, alive: true, hitFlash: 0, dead_t: 0, hp: 2, hurtT: 0, atkT: 0,
+      walkCycle: 0, vx: 0, vy: 0, landed: false };
+    f.x = f.cx - f.w/2; f.y = f.cy - f.h/2;
+    return f;
+  }
+  function updateBloater(f, dt){
+    f.anim += dt; f.t += dt;
+    if (f.atkCd > 0) f.atkCd -= dt;
+    if (f.hurtT > 0) f.hurtT -= dt;
+    var pdx = player.x + player.w/2 - f.cx, pdy = player.y + player.h/2 - f.cy;
+    var spotted = pdx*pdx + pdy*pdy < BLOATER_SIGHT * BLOATER_SIGHT;
+    if (f.hurtT > 0 && f.state === "swell"){ f.state = "hover"; f.t = 0; f.atkCd = 80; }
+    if (f.state === "hover"){
+      if (f.hurtT <= 0 && moveFlyerToward(f, f.route[f.leg][0], f.route[f.leg][1], 1.1, dt)) f.leg = (f.leg + 1) % f.route.length;
+      if (spotted) f.facing = pdx > 0 ? 1 : -1;
+      if (spotted && f.atkCd <= 0 && f.hurtT <= 0 && f.t >= 0 && gameState === "playing"){
+        f.state = "swell"; f.t = 0;
+        SFX.play("breath", near(f.cx, f.cy) * 0.4);
+      }
+    } else if (f.state === "swell"){
+      f.facing = pdx > 0 ? 1 : -1;
+      if (f.t > BLOATER_SWELL){
+        f.state = "spit"; f.t = 0;
+        var mx = f.cx + f.facing * 26, my = f.cy + 6, dx = player.x + player.w/2 - mx, dy = player.y + player.h/2 - my, d = Math.hypot(dx, dy) || 1;
+        ghostBolts.push({ x: mx, y: my, vx: dx / d * 4, vy: dy / d * 4, t: 0, state: "fly", anim: 0, acid: true });
+        SFX.play("splat", near(mx, my));
+      }
+    } else if (f.t > 26){ f.state = "hover"; f.t = 0; f.atkCd = 130; }
+    f.vx = f.facing;
+    f.x = f.cx - f.w/2; f.y = f.cy - f.h/2 + Math.sin(f.anim * 0.06) * 7;
+  }
+  function fallBloater(f, dt){
+    if (f.landed || f.y > VH + 80) return;
+    if (!f.falling){ f.falling = true; f.vy = -3; f.onSlope = false; }
+    f.vx = 0; f.vy = Math.min(MAX_FALL, f.vy + 0.5 * dt);
+    moveAndCollide(f, allPlatforms);
+    landOnSlope(f);
+    if (!f.onGround){ f.dead_t = Math.min(f.dead_t, 40); return; }      // the fade waits for the landing
+    f.landed = true; f.dead_t = 41;
+    SFX.play("splat", near(f.x, f.y));
+    acidSplash(f.x + f.w/2, f.y + f.h - 6, 18, 4);
+  }
+  function acidSplash(x, y, n, power){
+    for (var i = 0; i < n; i++){
+      var ang = -Math.PI * Math.random(), life = 16 + Math.random() * 20, sp = 1 + Math.random() * power;
+      explosionParticles.push({ x: x, y: y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, life: life, maxLife: life,
+        size: 1.5 + Math.random() * 2.5, color: i % 2 ? "170,255,70" : "100,180,40" });
+    }
+  }
+  function drawBloater(f){
+    var life = 190;
+    if (!f.alive && f.dead_t > life) return;
+    var cx = f.x + f.w/2, cy = f.y + f.h/2, sx = cx - camX;
+    if (sx < -110 || sx > VW + 110 || cy - camY < -110 || cy - camY > VH + 110) return;
+    var key = !f.alive ? (f.landed ? "die2" : f.dead_t < 12 ? "die0" : "die1") : f.hurtT > 0 ? "die0"
+      : f.state === "swell" ? (f.t < 10 ? "open" : f.t < 26 ? "swell0" : "swell1") : f.state === "spit" ? (f.t < 9 ? "spit" : "open")
+      : "hover" + (Math.floor(f.anim * 0.1) % 4);
+    var img = BLOATER_SPRITES[key], S = BLOATER_S;
+    if (!img.ready) return;
+    var swell = f.alive && f.state === "swell" ? f.t / BLOATER_SWELL : 0;
+    ctx.save();
+    if (!f.alive) ctx.globalAlpha = Math.max(0, Math.min(1, (life - f.dead_t) / 40));
+    // a sickly glow, brighter as it swells, so it reads against the brick
+    if (f.alive){
+      var g = ctx.createRadialGradient(sx, cy, 10, sx, cy, 58);
+      g.addColorStop(0, "rgba(170,255,70," + (0.2 + 0.3 * swell).toFixed(2) + ")");
+      g.addColorStop(1, "rgba(120,220,40,0)");
+      ctx.fillStyle = g; ctx.fillRect(sx - 58, cy - 58, 116, 116);
+    }
+    ctx.translate(sx + (swell > 0.5 ? (Math.random() - 0.5) * 3 : 0), key === "die2" ? f.y + f.h + 5 : cy);
+    if (f.facing < 0) ctx.scale(-1, 1);
+    if (key !== "die2") S *= 1 + swell * 0.16;
+    ctx.filter = f.hitFlash > 0 && (f.alive || f.dead_t < 8) ? "brightness(2) saturate(0.6)" : "brightness(1.2)";
+    ctx.drawImage(img, -img.a[0] * S, -img.a[1] * S, img.naturalWidth * S, img.naturalHeight * S);
+    ctx.restore();
+  }
+  function drawAcidBolt(b){
+    var img = BLOATER_SPRITES.ball, sx = b.x - camX, a = b.state === "pop" ? Math.max(0, 1 - b.t / 14) : 1;
+    var g = ctx.createRadialGradient(sx, b.y, 2, sx, b.y, 28);
+    g.addColorStop(0, "rgba(190,255,90," + (0.55 * a).toFixed(2) + ")"); g.addColorStop(1, "rgba(120,220,40,0)");
+    ctx.fillStyle = g; ctx.fillRect(sx - 28, b.y - 28, 56, 56);
+    if (b.state === "pop" || !img.ready) return;
+    ctx.save(); ctx.translate(sx, b.y); ctx.rotate(Math.atan2(b.vy, b.vx));     // its tail trails behind
+    ctx.drawImage(img, -img.a[0] * 0.9, -img.a[1] * 0.9, img.naturalWidth * 0.9, img.naturalHeight * 0.9);
+    ctx.restore();
+  }
+
+  // Wading: a stage with a pool lets you walk about on its bed, up to your
+  // waist in goo. A splash going in and out, and a wake as you move.
+  var wading = false;
+  function updateWading(dt){
+    var pool = STAGES[stageIndex].pool, foot = player.y + player.h, was = wading, cx = player.x + player.w/2;
+    wading = !!pool && foot > pool.y + 12;
+    if (!pool) return;
+    if (wading !== was){ SFX.play("splat", 0.6); acidSplash(cx, pool.y, wading ? 20 : 10, wading ? 5 : 3); }
+    else if (wading && Math.abs(player.vx) > 0.5 && Math.random() < 0.25 * dt) acidSplash(cx - (player.vx > 0 ? 1 : -1) * 8, pool.y + 2, 1, 2);
+  }
+  // the painted goo drawn again over whatever part of you is under it
+  function drawWading(){
+    var st = STAGES[stageIndex], pool = st.pool;
+    if (!pool || player.y + player.h <= pool.y) return;
+    var bd = BACKDROPS[st.backdrop], cx = player.x + player.w/2 - camX;
+    if (bd && bd.ready){
+      ctx.save();
+      ctx.beginPath(); ctx.rect(cx - 80, pool.y, 160, VH - pool.y); ctx.clip();
+      ctx.drawImage(bd.img, -camX, st.paintOffsetY || 0, bd.w, bd.h);
+      ctx.restore();
+    }
+    // the ring where you break the surface
+    ctx.save();
+    for (var r = 0; r < 3; r++){
+      var k = (timeAlive * 0.012 + r / 3) % 1;
+      ctx.lineWidth = 2.5 - k * 1.5;
+      ctx.strokeStyle = "rgba(225,255,130," + ((1 - k) * 0.85).toFixed(2) + ")";
+      ctx.beginPath(); ctx.ellipse(cx, pool.y + 1, 15 + k * 30, 3.5 + k * 7, 0, 0, Math.PI); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Oozer (the Drain Tunnel): lives in the slime (stage.pool: { x0, x1, y },
+  // y = the surface). Sunk, it's just ripples and a pair of glowing eyes that
+  // follow you about, and it can't be hit. Near you it boils (the tell),
+  // rises, then leaps onto the ledge you're on. There it oozes after you,
+  // and up close raises its arms (the tell) and slams down, splashing goo to
+  // both sides. After a while, or if you get away, it hops back in. If you're
+  // wading in the goo yourself it swims at you instead, then slams. Only one
+  // is ever out of the slime at a time. Three hits.
+  var OOZER_G = 0.5, OOZER_OUT = 420;
+  function makeOozer(e, i){
+    return { oozer: true, x: e[0] - 28, y: e[1] - 74, w: 56, h: 74, vx: 0, vy: 0, facing: 1, state: "lurk", t: 0, anim: i * 40,
+      wait: 40 + i * 90, out: 0, buried: true, alive: true, hitFlash: 0, walkCycle: 0, dead_t: 0, hp: 3, hurtT: 0, atkT: 0 };
+  }
+  function oozerState(o, st){ o.state = st; o.t = 0; o.did = false; }
+  function oozerSink(o, pool){
+    oozerState(o, "lurk"); o.buried = true; o.vx = o.vy = 0; o.wait = 90 + Math.random() * 60; o.out = 0;
+    o.x = Math.max(pool.x0, Math.min(pool.x1, o.x + 28)) - 28; o.y = pool.y - o.h;
+    SFX.play("splat", near(o.x, o.y)); acidSplash(o.x + 28, pool.y, 16, 5);
+  }
+  // jumps so that its foot comes down at (tx, footY) t frames later
+  function oozerLeap(o, tx, footY){
+    var T = 52, foot = o.y + o.h;
+    o.vx = (tx - (o.x + o.w/2)) / T; o.vy = (footY - 6 - foot - 0.5 * OOZER_G * T * T) / T;
+    o.facing = o.vx < 0 ? -1 : 1; o.onSlope = false;
+    oozerState(o, "air");
+    SFX.play("leap", near(o.x, o.y)); acidSplash(o.x + 28, foot, 14, 4);
+  }
+  function updateOozer(o, dt){
+    var pool = STAGES[stageIndex].pool, ocx = o.x + o.w/2, pcx = player.x + player.w/2, dx = pcx - ocx, dist = Math.abs(dx);
+    o.t += dt; o.anim += dt;
+    if (o.hurtT > 0) o.hurtT -= dt;
+    var feetGap = Math.abs(player.y + player.h - (o.y + o.h));
+    switch (o.state){
+      case "lurk":
+        var tx = Math.max(pool.x0, Math.min(pool.x1, pcx)), step = tx - ocx;
+        o.wait -= dt;
+        // swims under you, unless another one is already there
+        var crowd = enemies.some(function(e){ return e !== o && e.oozer && e.alive && e.buried && Math.abs(e.x - o.x) < 90 && e.x * (step > 0 ? 1 : -1) > o.x * (step > 0 ? 1 : -1); });
+        if (Math.abs(step) > 6 && !crowd) o.x += Math.max(-1.9, Math.min(1.9, step)) * dt;
+        if (Math.abs(dx) > 8) o.facing = dx > 0 ? 1 : -1;
+        if (o.wait <= 0 && dist < 330 && player.onGround && gameState === "playing" &&
+            !enemies.some(function(e){ return e !== o && e.oozer && e.alive && e.state !== "lurk"; })) oozerState(o, "boil");
+        break;
+      case "boil":
+        if (Math.random() < 0.5 * dt) acidSplash(ocx + (Math.random() - 0.5) * 50, pool.y, 1, 3);
+        if (o.t > 42){ oozerState(o, "rise"); o.buried = false; o.out = 0; SFX.play("roar", near(ocx, o.y) * 0.4); }
+        break;
+      case "rise":
+        o.facing = dx > 0 ? 1 : -1;
+        if (o.t > 58 && o.hurtT <= 0){
+          var foot = player.y + player.h;
+          // up to a ledge it can reach; otherwise it slams where it stands
+          if (foot > pool.y) oozerState(o, "swim");
+          else if (player.onGround && pool.y - foot < 270) oozerLeap(o, pcx, foot);
+          else oozerState(o, "raise");
+        }
+        break;
+      case "swim":
+        o.out += dt;
+        if (dist > 8) o.facing = dx > 0 ? 1 : -1;
+        if (o.hurtT <= 0){
+          if (dist < 78 && feetGap < 60){ oozerState(o, "raise"); SFX.play("roar", near(ocx, o.y) * 0.35); }
+          else if (player.onGround && player.y + player.h <= pool.y || o.out > OOZER_OUT) oozerSink(o, pool);   // you climbed out
+          else {
+            o.x = Math.max(pool.x0, Math.min(pool.x1, ocx + o.facing * 1.5 * dt)) - o.w/2;
+            if (Math.random() < 0.2 * dt) acidSplash(ocx, pool.y, 1, 2);
+          }
+        }
+        break;
+      case "air":
+        o.vy = Math.min(MAX_FALL, o.vy + OOZER_G);
+        moveAndCollide(o, allPlatforms); landOnSlope(o);
+        o.x = Math.max(0, Math.min(WORLD_W - o.w, o.x));
+        if (o.onGround){ o.vx = 0; oozerState(o, "land"); SFX.play("splat", near(ocx, o.y)); acidSplash(ocx, o.y + o.h, 14, 4); }
+        else if (o.vy > 0 && o.y + o.h > pool.y) oozerSink(o, pool);
+        break;
+      case "land":
+        if (o.t > 22) oozerState(o, "ooze");
+        break;
+      case "ooze":
+        o.out += dt;
+        if (dist > 8) o.facing = dx > 0 ? 1 : -1;
+        if (o.hurtT <= 0 && dist < 78 && feetGap < 60){ o.vx = 0; oozerState(o, "raise"); SFX.play("roar", near(ocx, o.y) * 0.35); break; }
+        o.vx = o.hurtT > 0 || dist < 20 ? 0 : o.facing * 1.1;
+        o.vy = Math.min(MAX_FALL, o.vy + GRAVITY);
+        moveAndCollide(o, allPlatforms); landOnSlope(o);
+        if (o.y + o.h > pool.y + 4){ oozerSink(o, pool); break; }      // oozed off the edge
+        if (o.onGround && (o.out > OOZER_OUT || (o.out > 90 && (feetGap > 110 || dist > 330))))
+          oozerLeap(o, Math.max(pool.x0 + 60, Math.min(pool.x1 - 60, ocx)), pool.y + 30);
+        break;
+      case "raise":             // arms up, then down
+        if (o.t > 34 && !o.did){
+          o.did = true;
+          SFX.play("slam", near(ocx, o.y)); SFX.play("splat", near(ocx, o.y)); shake = Math.max(shake, 8 * near(ocx, o.y));
+          acidSplash(ocx, o.y + o.h - 8, 26, 6);
+          if (dist < 88 && feetGap < 70) hurtPlayer(ocx, "The goo swallowed you whole.");
+          [-4.6, -2.6, 2.6, 4.6].forEach(function(v){
+            ghostBolts.push({ x: ocx + v * 6, y: o.y + 20, vx: v, vy: -6.5 - Math.random(), t: 0, state: "fly", anim: 0, acid: true, goo: true });
+          });
+        }
+        if (o.t > 66){ if (o.y + o.h >= pool.y - 1) oozerSink(o, pool); else { o.out += 66; oozerState(o, "ooze"); } }
+        break;
+    }
+  }
+  function fallOozer(o, dt){
+    var pool = STAGES[stageIndex].pool;
+    o.buried = false;
+    if (o.settled) return;
+    o.vx = 0; o.vy = Math.min(MAX_FALL, Math.max(0, o.vy) + OOZER_G);
+    if (o.y + o.h >= pool.y){ o.y = pool.y - o.h; o.settled = true; return; }
+    moveAndCollide(o, allPlatforms); landOnSlope(o);
+    if (o.onGround) o.settled = true;
+  }
+  function drawOozer(o){
+    var life = 170, pool = STAGES[stageIndex].pool, cx = o.x + o.w/2, sx = cx - camX, foot = o.y + o.h;
+    if ((!o.alive && o.dead_t > life) || sx < -130 || sx > VW + 130) return;
+    if (o.alive && o.buried){
+      // ripples and a pair of eyes just over the surface
+      var boil = o.state === "boil" ? Math.min(1, o.t / 42) : 0;
+      ctx.save();
+      ctx.lineWidth = 2;
+      for (var r = 0; r < 3; r++){
+        var k = ((o.anim * (0.012 + boil * 0.02)) + r / 3) % 1;
+        ctx.strokeStyle = "rgba(225,255,130," + ((1 - k) * (0.6 + 0.4 * boil)).toFixed(2) + ")";
+        ctx.beginPath(); ctx.ellipse(sx, pool.y, 14 + k * (34 + boil * 16), 4 + k * 9, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.fillStyle = "rgba(70,130,20,0.95)";
+      ctx.beginPath(); ctx.ellipse(sx, pool.y + 1, 19 + boil * 9, 10 + boil * 12, 0, Math.PI, 0); ctx.fill();
+      ctx.shadowColor = "rgba(220,255,120,1)"; ctx.shadowBlur = 8; ctx.fillStyle = "#f2ffb0";
+      var ey = pool.y - 4 - boil * 6;
+      [-6, 6].forEach(function(e){ ctx.beginPath(); ctx.ellipse(sx + e + o.facing * 3, ey, 3.4, 2.4, e < 0 ? 0.4 : -0.4, 0, Math.PI * 2); ctx.fill(); });
+      ctx.restore();
+      return;
+    }
+    var key = !o.alive ? (o.dead_t < 22 ? "die0" : o.dead_t < 44 ? "die1" : "die2")
+      : o.state === "rise" ? (o.t > 44 ? "hop0" : "idle1") : o.state === "air" ? "hop1" : o.state === "land" ? "hop2"
+      : o.state === "raise" ? (o.t < 26 ? "raise" : o.t < 35 ? "swing" : o.t < 54 ? "splash" : "hop2")
+      : "idle" + [0, 1, 0, 2][Math.floor(o.anim * 0.07) % 4];
+    var img = OOZER_SPRITES[key], S = OOZER_S;
+    if (!img.ready) return;
+    ctx.save();
+    if (!o.alive) ctx.globalAlpha = Math.max(0, Math.min(1, (life - o.dead_t) / 40));
+    var under = 0;
+    if (o.alive && o.state === "rise" && o.t < 24){       // comes up through the surface
+      under = (1 - o.t / 24) * 80;
+      ctx.beginPath(); ctx.rect(0, foot - 200, VW, 206); ctx.clip();
+    }
+    ctx.translate(sx, foot + 4 + under);
+    if (o.facing < 0) ctx.scale(-1, 1);
+    if (o.state === "air") ctx.rotate(Math.max(-0.5, Math.min(0.6, o.vy * 0.04)));
+    ctx.shadowColor = "rgba(10,25,5,0.9)"; ctx.shadowBlur = 7;   // a dark rim: green goo on green goo
+    ctx.filter = o.hitFlash > 0 && (o.alive || o.dead_t < 8) ? "brightness(1.7) saturate(0.6)" : "none";
+    ctx.drawImage(img, -img.a[0] * S, -img.a[1] * S, img.naturalWidth * S, img.naturalHeight * S);
+    ctx.restore();
+  }
+
   // The ghosts' cursed souls: slow, aimed where you were. Swat them away.
   var ghostBolts = [];
   function spitBolt(g){
@@ -2653,6 +2998,7 @@
       var b = ghostBolts[i];
       b.t += dt; b.anim += dt;
       if (b.state === "pop"){ if (b.t > 22) ghostBolts.splice(i, 1); continue; }
+      if (b.goo){ b.vy += 0.32 * dt; if (b.y > VH + 20){ ghostBolts.splice(i, 1); continue; } }      // an oozer's splash: lobbed
       b.x += b.vx * dt; b.y += b.vy * dt;
       var box = rect(b.x - 11, b.y - 11, 22, 22);
       if (hitbox && intersects(hitbox, box)){
@@ -2660,7 +3006,7 @@
         continue;
       }
       if (intersects(player, box)){
-        hurtPlayer(b.x, "A wailing ghost's curse struck you.");
+        hurtPlayer(b.x, b.goo ? "The goo splashed all over you." : b.acid ? "A bloater's acid dissolved you." : "A wailing ghost's curse struck you.");
         b.state = "pop"; b.t = 0;
         continue;
       }
@@ -2669,6 +3015,7 @@
   }
   function drawGhostBolts(){
     for (var i = 0; i < ghostBolts.length; i++){
+      if (ghostBolts[i].acid){ drawAcidBolt(ghostBolts[i]); continue; }
       var b = ghostBolts[i], sx = b.x - camX, alpha = b.state === "pop" ? Math.max(0, 1 - b.t / 22) : 1;
       var gg = ctx.createRadialGradient(sx, b.y, 2, sx, b.y, 26);
       gg.addColorStop(0, "rgba(210,170,255," + (0.4 * alpha).toFixed(2) + ")");
@@ -3536,7 +3883,9 @@
                    .concat((s.flyers || []).map(function(route, i){ var f = makeFlyer(route, i); f.frost = frost; return f; }))
                    .concat((s.shades || []).map(makeShade))
                    .concat((s.ghosts || []).map(makeGhost))
-                   .concat((s.burrowers || []).map(makeBurrower)),
+                   .concat((s.burrowers || []).map(makeBurrower))
+                   .concat((s.bloaters || []).map(makeBloater))
+                   .concat((s.oozers || []).map(makeOozer)),
         boss: s.boss === "wyrm" ? makeWyrm(s) : s.boss === "wraith" ? makeWraith(s) : s.boss === "itay" ? makeItay(s) : s.boss === "queen" ? makeQueen(s) : s.boss === "earth" ? makeEarth(s) : s.boss === "lord" ? makeLord(s) : s.boss === "king" ? makeKing(s) : s.boss ? makeBoss(s.width) : null
       };
     });
@@ -3617,6 +3966,7 @@
       explosionFlash = { x: player.x + player.w/2, y: GROUND_Y - 80, t: 0, maxT: 26 };
     } else if (from === "door"){
       player.x = (stage.doorIn || 120) - player.w / 2;
+      if (stage.door && stage.door.y !== undefined) player.y = stage.door.y - player.h;
       player.facing = 1;
     } else if (from === "below"){
       // climbed up out of the stage below: hop up out of the drop pit
@@ -3981,6 +4331,7 @@
     "27":   { x: 520, y: 244, w: 112, h: 56, name: "Toxic Sewers",  color: "#3f5c1e" },
     "28":   { x: 650, y: 244, w: 112, h: 56, name: "Sludge Works",  color: "#3f5c1e" },
     "29":   { x: 780, y: 244, w: 112, h: 56, name: "Pump Room",     color: "#2f4420" },
+    "30":   { x: 460, y: 174, w: 112, h: 56, name: "Drain Tunnel",  color: "#26361c" },
     "6":    { x: 429, y: 64,  w: 34,  h: 32, name: "",              color: "#6a2616" },
     "7":    { x: 390, y: 104, w: 112, h: 56, name: "Obsidian Gate", color: "#2f5a7a" },
     // the shadow realm, reached only through the Frozen Den's portal:
@@ -3993,7 +4344,7 @@
   var MAP_DOORS = [
     ["12", "0", -9, 28, false], ["0", "1", 121, 28, false], ["1", "4", 251, 28, false], ["4", "5", 381, 28, false],
     ["1", "boss", 186, 60, true], ["8", "boss", 121, 132, false], ["13", "8", -9, 132, false], ["5", "14", 511, 14, false], ["15", "7", 381, 132, false], ["boss", "15", 251, 120, false], ["15", "16", 316, 170, true], ["16", "17", 316, 240, true], ["17", "18", 316, 310, true], ["18", "19", 381, 342, false], ["16", "20", 381, 202, false], ["0", "21", 56, -7, true], ["21", "22", 56, -77, true], ["23", "22", -9, -112, false], ["24", "23", -139, -126, false], ["25", "24", -269, -112, false],
-    ["17", "26", 381, 272, false], ["26", "27", 511, 272, false], ["27", "28", 641, 272, false], ["28", "29", 771, 272, false],
+    ["17", "26", 381, 272, false], ["26", "27", 511, 272, false], ["27", "28", 641, 272, false], ["28", "29", 771, 272, false], ["26", "30", 481, 237, true],
     ["5", "6", 446, 60, true], ["6", "7", 446, 100, true],
     ["9", "10", 816, -172, true], ["10", "11", 881, -222, false]
   ];
@@ -4601,19 +4952,20 @@
   // Doorways: stand in front of one (stage.door: { x0, x1, to }) and press
   // Down (or S, or the ▼ button on touch screens) to go through to stage "to",
   // arriving at its doorIn x. A pulsing ▼ marks the spot.
+  // A door up on a ledge gives the ledge's top as its y.
   function atDoor(){
     var d = STAGES[stageIndex].door;
     if (!d || !player || !player.onGround) return null;
     var cx = player.x + player.w / 2;
-    return cx >= d.x0 && cx <= d.x1 && player.y + player.h >= GROUND_Y - 4 ? d : null;
+    return cx >= d.x0 && cx <= d.x1 && Math.abs(player.y + player.h - (d.y === undefined ? GROUND_Y : d.y)) <= 4 ? d : null;
   }
   function drawDoorHint(){
     var d = STAGES[stageIndex].door;
     if (!d || gameState === "start") return;
-    var cx = (d.x0 + d.x1) / 2 - camX, here = !!atDoor(), t = timeAlive;
+    var cx = (d.x0 + d.x1) / 2 - camX, here = !!atDoor(), t = timeAlive, floorY = d.y === undefined ? GROUND_Y : d.y;
     var pulse = 0.5 + 0.5 * Math.sin(t * 0.08);
     // a faint glow in the doorway, always, so it reads as a way in
-    var gy = GROUND_Y - 70;
+    var gy = floorY - 70;
     var g = ctx.createRadialGradient(cx, gy, 4, cx, gy, 70);
     g.addColorStop(0, "rgba(150,220,255," + ((here ? 0.28 : 0.12) + 0.08 * pulse).toFixed(2) + ")");
     g.addColorStop(1, "rgba(120,200,255,0)");
@@ -4624,7 +4976,7 @@
     ctx.strokeStyle = "rgba(200,240,255," + ((here ? 0.9 : 0.45) * (0.6 + 0.4 * pulse)).toFixed(2) + ")";
     ctx.lineWidth = 3; ctx.lineCap = "round";
     for (var c = 0; c < 2; c++){
-      var y = GROUND_Y - 92 + c * 13 + bob;
+      var y = floorY - 92 + c * 13 + bob;
       ctx.beginPath(); ctx.moveTo(cx - 11, y); ctx.lineTo(cx, y + 9); ctx.lineTo(cx + 11, y); ctx.stroke();
     }
     ctx.restore();
@@ -4715,6 +5067,7 @@
 
     moveAndCollide(player, allPlatforms);
     landOnSlope(player);
+    updateWading(dt);
     var downNow = !!(keys.ArrowDown || keys.KeyS), dr = atDoor(), tapped = downTapped;
     downTapped = false;
     if (dr && (tapped || (downNow && !player.downHeld)) && gameState === "playing"){
@@ -4818,6 +5171,7 @@
       hitbox = player.facing === 1
         ? rect(player.x + player.w, player.y + 6, reach, player.h - 12)
         : rect(player.x - reach, player.y + 6, reach, player.h - 12);
+      if (wading){ hitbox.y -= 40; hitbox.h += 20; }        // you swing over the goo, not under it
     }
 
     updateIceWall(dt, hitbox);
@@ -4829,6 +5183,8 @@
         en.dead_t += dt;
         if (en.shockT > 0) en.shockT -= dt;
         if (en.flyer){ en.vy += 0.5 * dt; en.cy += en.vy * dt; en.y = en.cy - en.h/2; }   // tumbles out of the air
+        if (en.bloater) fallBloater(en, dt);
+        if (en.oozer) fallOozer(en, dt);
         if (en.burrower && !en.onGround){ en.vx = 0; en.vy += GRAVITY * dt; moveAndCollide(en, allPlatforms); }   // drops if killed mid-leap
         continue;
       }
@@ -4836,6 +5192,11 @@
         updateFlyer(en, dt);
       } else if (en.ghost){
         updateGhost(en, dt);
+      } else if (en.bloater){
+        updateBloater(en, dt);
+      } else if (en.oozer){
+        updateOozer(en, dt);
+        if (en.buried) continue;                          // sunk in the slime: nothing to hit, nothing to touch
       } else if (en.shade){
         updateShade(en, dt);
       } else if (en.burrower){
@@ -4901,7 +5262,7 @@
         if (player.hp <= 0){
           player.hp = 0;
           gameState = "gameover"; SFX.play("gameover");
-          showOverlay("YOU DIED", (en.golem ? "The frost golems crushed you." : en.burrower ? "A burrower dragged you under." : en.shade ? "The scythe wraiths reaped you." : en.ghost ? "The wailing ghosts dragged you under." : "The imps got the better of you.") + " Score: " + score + " · Time: " + Math.floor(timeAlive/60) + "s", "Try Again");
+          showOverlay("YOU DIED", (en.golem ? "The frost golems crushed you." : en.burrower ? "A burrower dragged you under." : en.shade ? "The scythe wraiths reaped you." : en.ghost ? "The wailing ghosts dragged you under." : en.bloater ? "A bloater bit you in half." : en.oozer ? "The goo swallowed you whole." : "The imps got the better of you.") + " Score: " + score + " · Time: " + Math.floor(timeAlive/60) + "s", "Try Again");
         }
       }
     }
@@ -8378,6 +8739,8 @@
   function drawEnemy(en){
     if (en.burrower){ drawBurrower(en); return; }
     if (en.ghost){ drawGhost(en); return; }
+    if (en.bloater){ drawBloater(en); return; }
+    if (en.oozer){ drawOozer(en); return; }
     if (en.shade){ drawShade(en); return; }
     if (en.flyer){ drawFlyer(en); return; }
     if (en.golem){ drawGolem(en); return; }
@@ -8932,7 +9295,7 @@
     drawHeart();
     drawIceHeart();
     drawDoorHint();
-    if (gameState !== "start") drawPlayer();
+    if (gameState !== "start"){ drawPlayer(); drawWading(); }
     if (gameState !== "start") drawForceField();
     if (gameState !== "start") drawFireTimer();
     drawZaps();
