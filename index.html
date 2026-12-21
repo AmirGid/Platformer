@@ -1322,6 +1322,19 @@
     Object.keys(foot).forEach(function(k){ OOZER_SPRITES[k] = loadArt("assets/oozer_" + k + ".webp", { a: foot[k] }); });
   })();
 
+  // The sewers' walkers: the pipe brute and the crawler (stalker_*.webp).
+  // a = the middle of the feet. All face RIGHT.
+  var BRUTE_S = 0.5, STALKER_S = 0.52;
+  var BRUTE_SPRITES = {}, STALKER_SPRITES = {};
+  (function(){
+    var b = { idle0: [127,256], idle1: [122,251], walk0: [102,226], walk1: [96,227], walk2: [104,223], walk3: [106,226],
+              slam0: [109,230], slam1: [116,208], slam2: [110,202], slam3: [104,190], die0: [106,230], die1: [135,182], die2: [149,124] };
+    var c = { idle0: [106,182], idle1: [106,167], crawl0: [100,157], crawl1: [107,163], crawl2: [100,161], crawl3: [109,158],
+              lunge0: [106,175], lunge1: [115,178], lunge2: [104,172], die0: [116,193], die1: [145,133], die2: [130,110] };
+    Object.keys(b).forEach(function(k){ BRUTE_SPRITES[k] = loadArt("assets/brute_" + k + ".webp", { a: b[k] }); });
+    Object.keys(c).forEach(function(k){ STALKER_SPRITES[k] = loadArt("assets/stalker_" + k + ".webp", { a: c[k] }); });
+  })();
+
   // Flying imp sprites (native art faces RIGHT). anchor = the glowing eyes,
   // which stay put between wing flaps, in source pixels.
   var FLYER_SCALE = 0.5;
@@ -2362,7 +2375,9 @@
       platforms: [
         [410, 362, 165]             // stone block by the turbine
       ],
-      enemies: []
+      enemies: [],
+      brutes: [[800, 640, 930, 470]],                             // [x, lo, hi, feet]: the far side of the bridge
+      stalkers: [[330, 190, 480, 470], [800, 690, 960, 255]]      // the near side, and the right catwalk
     },
     {
       // East of the Toxic Sewers: a great hall of walkways, gantries and
@@ -2387,7 +2402,9 @@
         [296, 108, 150],                                          // gantry hanging from the roof
         [617, 175, 55], [665, 97, 64]                             // hanging trays
       ],
-      enemies: []
+      enemies: [],
+      brutes: [[360, 210, 480, 470], [650, 552, 745, 259]],       // the bridge, and the walkway over the stone landing
+      stalkers: [[760, 560, 920, 470], [400, 292, 514, 334]]      // the far side of the bridge, and the left walkway
     },
     {
       // East of the Sludge Works, the end of the sewers: the pump room, with
@@ -2981,6 +2998,137 @@
     if (o.state === "air") ctx.rotate(Math.max(-0.5, Math.min(0.6, o.vy * 0.04)));
     ctx.shadowColor = "rgba(10,25,5,0.9)"; ctx.shadowBlur = 7;   // a dark rim: green goo on green goo
     ctx.filter = o.hitFlash > 0 && (o.alive || o.dead_t < 8) ? "brightness(1.7) saturate(0.6)" : "none";
+    ctx.drawImage(img, -img.a[0] * S, -img.a[1] * S, img.naturalWidth * S, img.naturalHeight * S);
+    ctx.restore();
+  }
+
+  // The sewers' walkers. Both patrol a stretch of floor or catwalk ([x, lo,
+  // hi, feetY]) and never leave it.
+  // Pipe brute: slow and tough (four hits). When you're on its level it
+  // plods after you; up close it heaves its arm up (the tell), then slams the
+  // floor: that flattens anyone in front of it and sends a wave of sludge
+  // running on ahead (jump it). It's bent over afterwards: your chance.
+  // Crawler: quick, two hits. It scuttles at you, crouches (the tell), then
+  // lunges low, claws and acid first. Jump over it, or hit it as it crouches.
+  var BRUTE_SIGHT = 330, BRUTE_WIND = 42, STALKER_SIGHT = 300, STALKER_WIND = 26;
+  var sludgeWaves = [];
+  function makeWalker(kind){
+    return function(e, i){
+      var w = kind === "brute" ? 58 : 72, h = kind === "brute" ? 104 : 48;
+      var o = { x: e[0] - w/2, y: e[3] - h, w: w, h: h, vx: 0, vy: 0, lo: e[1], hi: e[2], home: e[3], dir: i % 2 ? 1 : -1, facing: i % 2 ? 1 : -1,
+        state: "patrol", t: 0, anim: Math.random() * 60, atkCd: 30, alive: true, hitFlash: 0, walkCycle: 0, dead_t: 0,
+        hp: kind === "brute" ? 4 : 2, hurtT: 0, atkT: 0 };
+      o[kind] = true;
+      return o;
+    };
+  }
+  // gravity, floors and slopes, and the ends of its stretch; true if it's at one
+  function walkerMove(o, vx, dt){
+    o.vx = vx * dt; o.vy = Math.min(MAX_FALL, o.vy + GRAVITY * dt);
+    moveAndCollide(o, allPlatforms); landOnSlope(o);
+    var x = o.x;
+    o.x = Math.max(o.lo, Math.min(o.hi - o.w, o.x));
+    return x !== o.x;
+  }
+  // you're where it could get at you: on its floor, and not far past its ends
+  function walkerSees(o, sight){
+    var pcx = player.x + player.w/2;
+    return gameState === "playing" && Math.abs(pcx - (o.x + o.w/2)) < sight && pcx > o.lo - 90 && pcx < o.hi + 90 &&
+           Math.abs(player.y + player.h - (o.y + o.h)) < 100;
+  }
+  function updateBrute(o, dt){
+    o.t += dt; o.anim += dt;
+    if (o.hurtT > 0) o.hurtT -= dt;
+    if (o.atkCd > 0) o.atkCd -= dt;
+    var ocx = o.x + o.w/2, foot = o.y + o.h, dx = player.x + player.w/2 - ocx, dist = Math.abs(dx), v = 0;
+    if (o.state === "patrol"){
+      if (walkerSees(o, BRUTE_SIGHT)){
+        if (dist > 10) o.dir = dx > 0 ? 1 : -1;
+        if (dist < 125 && o.atkCd <= 0){ o.state = "slam"; o.t = 0; o.did = false; SFX.play("roar", near(ocx, o.y) * 0.4); }
+        else if (dist > 70) v = o.dir * 1.15;
+      } else v = o.dir * 0.7;
+      o.facing = o.dir; o.moving = v !== 0;
+      if (walkerMove(o, o.hurtT > 0 ? 0 : v, dt)){ if (!walkerSees(o, BRUTE_SIGHT)) o.dir = -o.dir; else o.moving = false; }
+      return;
+    }
+    walkerMove(o, 0, dt);                                 // slam: hits don't stop it
+    if (o.t >= BRUTE_WIND && !o.did){
+      o.did = true;
+      SFX.play("slam", near(ocx, o.y)); shake = Math.max(shake, 12 * near(ocx, o.y));
+      acidSplash(ocx + o.facing * 40, foot - 6, 26, 6);
+      if (intersects(player, rect(o.facing > 0 ? ocx : ocx - 112, foot - 100, 112, 100))) hurtPlayer(ocx, "A pipe brute pounded you into the sewer floor.");
+      sludgeWaves.push({ x: ocx + o.facing * 90, dir: o.facing, t: 0, lo: o.lo - 20, hi: o.hi + 20, foot: foot });
+    }
+    if (o.t > BRUTE_WIND + 58){ o.state = "patrol"; o.t = 0; o.atkCd = 70; }
+  }
+  function updateStalker(o, dt){
+    o.t += dt; o.anim += dt;
+    if (o.hurtT > 0) o.hurtT -= dt;
+    if (o.atkCd > 0) o.atkCd -= dt;
+    var ocx = o.x + o.w/2, dx = player.x + player.w/2 - ocx, dist = Math.abs(dx);
+    if (o.hurtT > 0 && o.state === "crouch"){ o.state = "patrol"; o.t = 0; o.atkCd = 60; }     // knocked out of its lunge
+    if (o.state === "patrol"){
+      var sees = walkerSees(o, STALKER_SIGHT), v;
+      if (sees && dist > 10) o.dir = dx > 0 ? 1 : -1;
+      if (sees && dist < 175 && o.atkCd <= 0 && o.onGround && o.hurtT <= 0){ o.state = "crouch"; o.t = 0; SFX.play("screech", near(ocx, o.y) * 0.5); }
+      v = o.dir * (sees ? (o.atkCd > 0 ? (dist < 130 ? -0.9 : 0) : 2.5) : 1.2);     // after a lunge it backs off a little
+      o.facing = o.dir; o.moving = v !== 0;
+      if (walkerMove(o, o.hurtT > 0 ? 0 : v, dt)){ if (!sees) o.dir = -o.dir; else o.moving = false; }
+    } else if (o.state === "crouch"){
+      walkerMove(o, 0, dt);
+      if (o.t > STALKER_WIND){ o.state = "lunge"; o.t = 0; o.vy = -5.6; o.onSlope = false; SFX.play("leap", near(ocx, o.y) * 0.7); }
+    } else if (o.state === "lunge"){
+      walkerMove(o, o.facing * 6.4, dt);
+      // its claws and spit reach out ahead of it
+      if (intersects(player, rect(o.facing > 0 ? o.x + o.w : o.x - 26, o.y - 6, 26, 40))) hurtPlayer(ocx, "A crawler tore you open.");
+      if (o.t > 6 && o.onGround){ o.state = "rest"; o.t = 0; acidSplash(ocx + o.facing * 30, o.y + o.h - 4, 8, 3); }
+    } else {
+      walkerMove(o, 0, dt);
+      if (o.t > 34){ o.state = "patrol"; o.t = 0; o.atkCd = 110; }
+    }
+  }
+  function fallWalker(o, dt){
+    if (o.settled || o.y > VH + 80) return;
+    o.vx = 0; o.vy = Math.min(MAX_FALL, o.vy + GRAVITY * dt);
+    moveAndCollide(o, allPlatforms); landOnSlope(o);
+    if (o.onGround) o.settled = true;
+  }
+  function updateSludgeWaves(dt){
+    for (var i = sludgeWaves.length - 1; i >= 0; i--){
+      var w = sludgeWaves[i];
+      w.t += dt; w.x += w.dir * 5 * dt;
+      if (Math.random() < 0.4 * dt) acidSplash(w.x, w.foot - 6, 1, 2);
+      if (intersects(player, rect(w.x - 14, w.foot - 30, 28, 30))) hurtPlayer(w.x, "A wave of sludge swept you off your feet.");
+      if (w.t > 60 || w.x < w.lo || w.x > w.hi){ acidSplash(w.x, w.foot - 6, 8, 3); sludgeWaves.splice(i, 1); }
+    }
+  }
+  function drawSludgeWaves(){
+    sludgeWaves.forEach(function(w){
+      var x = w.x - camX, h = 40 * Math.min(1, w.t / 6) * Math.min(1, (64 - w.t) / 14) * (0.88 + 0.12 * Math.sin(w.t * 0.8)), d = w.dir;
+      var g = ctx.createLinearGradient(0, w.foot - 40, 0, w.foot);
+      g.addColorStop(0, "rgba(220,255,130,0.95)"); g.addColorStop(0.5, "rgba(140,220,50,0.92)"); g.addColorStop(1, "rgba(70,130,30,0.95)");
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.moveTo(x - 24 * d, w.foot); ctx.quadraticCurveTo(x - 4 * d, w.foot - h * 0.7, x + 4 * d, w.foot - h);
+      ctx.quadraticCurveTo(x + 22 * d, w.foot - h * 0.8, x + 16 * d, w.foot); ctx.closePath(); ctx.fill();
+    });
+  }
+  function drawWalker(o){
+    var life = 170, cx = o.x + o.w/2, sx = cx - camX, foot = o.y + o.h, key;
+    if ((!o.alive && o.dead_t > life) || sx < -140 || sx > VW + 140) return;
+    if (!o.alive) key = o.dead_t < 20 ? "die0" : o.dead_t < 42 ? "die1" : "die2";
+    else if (o.brute) key = o.state === "slam" ? (o.t < BRUTE_WIND - 10 ? "slam0" : o.t < BRUTE_WIND ? "slam1" : o.t < BRUTE_WIND + 26 ? "slam2" : "slam3")
+      : o.moving && o.hurtT <= 0 ? "walk" + (Math.floor(o.anim * 0.085) % 4) : "idle" + (Math.floor(o.anim * 0.04) % 2);
+    else key = o.state === "crouch" ? "lunge0" : o.state === "lunge" ? (o.t < 12 ? "lunge1" : "lunge2") : o.state === "rest" ? "idle1"
+      : o.moving && o.hurtT <= 0 ? "crawl" + (Math.floor(o.anim * 0.15) % 4) : "idle0";
+    var img = (o.brute ? BRUTE_SPRITES : STALKER_SPRITES)[key], S = o.brute ? BRUTE_S : STALKER_S;
+    if (!img.ready) return;
+    var tell = o.alive && ((o.brute && o.state === "slam" && o.t < BRUTE_WIND) || o.state === "crouch");
+    ctx.save();
+    if (!o.alive) ctx.globalAlpha = Math.max(0, Math.min(1, (life - o.dead_t) / 40));
+    ctx.translate(sx + (tell ? (Math.random() - 0.5) * 3 : 0), foot + 3);
+    if (o.facing < 0) ctx.scale(-1, 1);
+    ctx.shadowColor = tell ? "rgba(200,255,90,0.95)" : "rgba(150,230,70,0.45)"; ctx.shadowBlur = tell ? 14 : 7;   // a rim of slime light, so brown reads on brown brick
+    ctx.filter = o.hitFlash > 0 && (o.alive || o.dead_t < 8) ? "brightness(2) saturate(0.6)" : "brightness(1.2)";
     ctx.drawImage(img, -img.a[0] * S, -img.a[1] * S, img.naturalWidth * S, img.naturalHeight * S);
     ctx.restore();
   }
@@ -3885,7 +4033,9 @@
                    .concat((s.ghosts || []).map(makeGhost))
                    .concat((s.burrowers || []).map(makeBurrower))
                    .concat((s.bloaters || []).map(makeBloater))
-                   .concat((s.oozers || []).map(makeOozer)),
+                   .concat((s.oozers || []).map(makeOozer))
+                   .concat((s.brutes || []).map(makeWalker("brute")))
+                   .concat((s.stalkers || []).map(makeWalker("stalker"))),
         boss: s.boss === "wyrm" ? makeWyrm(s) : s.boss === "wraith" ? makeWraith(s) : s.boss === "itay" ? makeItay(s) : s.boss === "queen" ? makeQueen(s) : s.boss === "earth" ? makeEarth(s) : s.boss === "lord" ? makeLord(s) : s.boss === "king" ? makeKing(s) : s.boss ? makeBoss(s.width) : null
       };
     });
@@ -3929,7 +4079,7 @@
     stageIndex = index;
     player.visited[mapKey(index)] = true;
     var stage = STAGES[index];
-    labBolts = []; labWaves = []; queenHearts = []; queenRollers = []; earthRocks = []; earthWaves = []; lordEmbers = []; lordWaves = []; clearKingAttacks();
+    labBolts = []; labWaves = []; queenHearts = []; queenRollers = []; earthRocks = []; earthWaves = []; lordEmbers = []; lordWaves = []; clearKingAttacks(); sludgeWaves = [];
     if (stage.boss === "queen" && queenMusic.preload !== "auto"){ queenMusic.preload = "auto"; queenMusic.load(); }
     if (stage.boss === "lord" && lordMusic.preload !== "auto"){ lordMusic.preload = "auto"; lordMusic.load(); }
     if (stage.boss === "itay" && itayMusic.preload !== "auto"){ itayMusic.preload = "auto"; itayMusic.load(); }
@@ -5185,6 +5335,7 @@
         if (en.flyer){ en.vy += 0.5 * dt; en.cy += en.vy * dt; en.y = en.cy - en.h/2; }   // tumbles out of the air
         if (en.bloater) fallBloater(en, dt);
         if (en.oozer) fallOozer(en, dt);
+        if (en.brute || en.stalker) fallWalker(en, dt);
         if (en.burrower && !en.onGround){ en.vx = 0; en.vy += GRAVITY * dt; moveAndCollide(en, allPlatforms); }   // drops if killed mid-leap
         continue;
       }
@@ -5194,6 +5345,10 @@
         updateGhost(en, dt);
       } else if (en.bloater){
         updateBloater(en, dt);
+      } else if (en.brute){
+        updateBrute(en, dt);
+      } else if (en.stalker){
+        updateStalker(en, dt);
       } else if (en.oozer){
         updateOozer(en, dt);
         if (en.buried) continue;                          // sunk in the slime: nothing to hit, nothing to touch
@@ -5251,7 +5406,7 @@
         SFX.play("impDie");
         hitSparks(en.x + en.w/2, en.y + en.h/2, 0, 10);
         impact(2, 20);
-      } else if (!godMode && player.invuln <= 0 && !(player.dashT > 0) && intersects(player, en)){
+      } else if (!godMode && player.invuln <= 0 && !(player.dashT > 0) && !(en.stalker && en.state === "rest") && intersects(player, en)){
         player.hp -= 1;
         player.invuln = 65;
         shake = 10;
@@ -5262,7 +5417,7 @@
         if (player.hp <= 0){
           player.hp = 0;
           gameState = "gameover"; SFX.play("gameover");
-          showOverlay("YOU DIED", (en.golem ? "The frost golems crushed you." : en.burrower ? "A burrower dragged you under." : en.shade ? "The scythe wraiths reaped you." : en.ghost ? "The wailing ghosts dragged you under." : en.bloater ? "A bloater bit you in half." : en.oozer ? "The goo swallowed you whole." : "The imps got the better of you.") + " Score: " + score + " · Time: " + Math.floor(timeAlive/60) + "s", "Try Again");
+          showOverlay("YOU DIED", (en.golem ? "The frost golems crushed you." : en.burrower ? "A burrower dragged you under." : en.shade ? "The scythe wraiths reaped you." : en.ghost ? "The wailing ghosts dragged you under." : en.bloater ? "A bloater bit you in half." : en.oozer ? "The goo swallowed you whole." : en.brute ? "A pipe brute crushed you." : en.stalker ? "A crawler tore you open." : "The imps got the better of you.") + " Score: " + score + " · Time: " + Math.floor(timeAlive/60) + "s", "Try Again");
         }
       }
     }
@@ -5271,6 +5426,7 @@
     updateForceField(dt);
     if (gameState === "playing") shockBoss(dt);
     if (ghostBolts.length) updateGhostBolts(dt, hitbox);
+    if (sludgeWaves.length) updateSludgeWaves(dt);
     updateHeart(dt);
     updateHealPops(dt);
     updateIceHeart(dt);
@@ -5665,6 +5821,7 @@
     drawEarthAttacks();
     drawLordAttacks();
     drawKingAttacks();
+    drawSludgeWaves();
     drawIcicles();
     drawSouls();
     drawGhostBolts();
@@ -8741,6 +8898,7 @@
     if (en.ghost){ drawGhost(en); return; }
     if (en.bloater){ drawBloater(en); return; }
     if (en.oozer){ drawOozer(en); return; }
+    if (en.brute || en.stalker){ drawWalker(en); return; }
     if (en.shade){ drawShade(en); return; }
     if (en.flyer){ drawFlyer(en); return; }
     if (en.golem){ drawGolem(en); return; }
