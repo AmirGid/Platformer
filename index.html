@@ -4146,6 +4146,7 @@
       hasHeal:false, healHits:0, heals:0,                     // Agam's heart: heal 1 for every 5 sword hits
       crystalHits:0, crystalCd:0, crystalT:-1, crystalGone:false   // Glacier Falls' breakable crystals
     };
+    checkpoint = null; checkpointDue = 0; checkpointNoteT = 0;
     mapOpen = false;
     itemCard = null;
     syncMapBtn();
@@ -4185,6 +4186,194 @@
     iceHeart = null;
     loadStage(PROLOGUE_STAGE, "left");
     gameState = "playing";
+  }
+
+  // ---------- Checkpoints ----------
+  // Beating a boss saves a copy of the whole run: you (flask, abilities,
+  // map, imp count) and every stage as you left it. A soul altar rises out of
+  // the floor to mark the spot, and dying brings you back there. It's saved again once you've taken the boss's
+  // heart, so what the heart gave you is kept. "Restart game" clears it.
+  var checkpoint = null, checkpointDue = 0, checkpointNoteT = 0;
+  var CHECKPOINT_NOTE_TIME = 170;
+  // Copies plain objects and lists; anything else (pictures, functions) is
+  // shared. Things that were one object stay one object in the copy.
+  function deepCopy(v, seen){
+    if (!v || typeof v !== "object") return v;
+    var pr = Object.getPrototypeOf(v);
+    if (pr !== Object.prototype && pr !== Array.prototype) return v;
+    if (seen.has(v)) return seen.get(v);
+    var c = Array.isArray(v) ? [] : {};
+    seen.set(v, c);
+    Object.keys(v).forEach(function(k){ c[k] = deepCopy(v[k], seen); });
+    return c;
+  }
+  function bossTitle(b){
+    return { wyrm: WYRM_NAME, wraith: WRAITH_NAME, itay: ITAY_NAME, queen: QUEEN_NAME, earth: EARTH_NAME, lord: LORD_NAME, king: KING_NAME }[b.kind] || BOSS_NAME;
+  }
+  // The soul altar: art drawn at twice its size in the game, base at the bottom
+  var ALTAR_S = 0.48, ALTAR_WAIT = 40, ALTAR_RISE = 90, ALTAR_LIT = ALTAR_WAIT + ALTAR_RISE + 12, ALTAR_BOWL = 122;
+  var ALTAR_OFF = loadArt("assets/altar_off.webp"), ALTAR_ON = [0, 1, 2].map(function(i){ return loadArt("assets/altar_lit" + i + ".webp"); });
+  // Where it rises: solid floor as near you as it can be, clear of the boss,
+  // the ledges, the ends of the floor and any way out.
+  function altarSpot(b){
+    var st = STAGES[stageIndex], pcx = player.x + player.w / 2, best = b.x, low = 1e9;
+    var ledges = allPlatforms.concat(stageIndex === 2 ? buildPlatforms(STAGES[FROST_STAGE]) : []).filter(function(p){ return !p.ground && p.y > GROUND_Y - 150; });
+    st.ground.forEach(function(g){
+      for (var x = g[0] + 110; x <= g[1] - 110; x += 10){
+        var cost = Math.abs(x - pcx);
+        if (Math.abs(x - b.x) < (b.kind === "king" ? 250 : 200)) cost += 3000;
+        if (st.finish && Math.abs(x - st.finish) < 170) cost += 3000;
+        if (st.portal && Math.abs(x - st.portal.x) < 170) cost += 3000;
+        if (ledges.some(function(p){ return p.x < x + 70 && p.x + p.w > x - 70; })) cost += 1500;
+        if (cost < low){ low = cost; best = x; }
+      }
+    });
+    return best;
+  }
+  function altarSparks(x, y, n, power, cols){
+    for (var i = 0; i < n; i++){
+      var ang = -Math.PI * Math.random(), sp = 0.6 + Math.random() * power, life = 20 + Math.random() * 28;
+      explosionParticles.push({ x: x + (Math.random() - 0.5) * 110, y: y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+        life: life, maxLife: life, size: 1.5 + Math.random() * 3, color: cols[i % cols.length] });
+    }
+  }
+  var ALTAR_DUST = ["95,85,105", "60,52,70", "170,110,235"], ALTAR_SOUL = ["200,130,255", "150,80,240", "240,215,255"];
+  function updateAltar(b, dt){
+    var a = b.altar, was = a.t;
+    if (was >= ALTAR_LIT + 60 || (b.kind === "wraith" && !endingPlayed)) return;      // the knight's waits for the ending video
+    a.t += dt;
+    if (was < ALTAR_WAIT && a.t >= ALTAR_WAIT) SFX.play("slam", 0.5);
+    if (a.t > ALTAR_WAIT && a.t < ALTAR_WAIT + ALTAR_RISE){                            // grinding up out of the floor
+      shake = Math.max(shake, 3);
+      if (Math.random() < 0.6 * dt) altarSparks(a.x, GROUND_Y - 3, 2, 2, ALTAR_DUST);
+      if (Math.floor(was / 22) !== Math.floor(a.t / 22)) SFX.play("slam", 0.22);
+    }
+    if (was < ALTAR_LIT && a.t >= ALTAR_LIT){                                           // the souls catch: runes and flame
+      SFX.play("ignite", 0.7); shake = Math.max(shake, 7); buzz(60);
+      altarSparks(a.x, GROUND_Y - ALTAR_BOWL, 34, 5, ALTAR_SOUL);
+      checkpointNoteT = CHECKPOINT_NOTE_TIME;
+    }
+  }
+  function drawAltar(){
+    var b = boss, a = b && b.altar;
+    if (!a || a.t < 1 || gameState === "start") return;
+    var sx = a.x - camX;
+    if (sx < -400 || sx > VW + 400) return;
+    var k = Math.max(0, Math.min(1, (a.t - ALTAR_WAIT) / ALTAR_RISE)), up = 1 - Math.pow(1 - k, 1.6);
+    var lit = a.t >= ALTAR_LIT && checkpoint && checkpoint.name === bossTitle(b);      // only your latest one burns
+    var t = timeAlive;
+    ctx.save();
+    if (k > 0 && ALTAR_OFF.ready){
+      var w = ALTAR_OFF.naturalWidth * ALTAR_S, hh = ALTAR_OFF.naturalHeight * ALTAR_S;
+      ctx.fillStyle = "rgba(0,0,0," + (0.4 * up).toFixed(2) + ")";
+      ctx.beginPath(); ctx.ellipse(sx, GROUND_Y + 3, 74, 7, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.save();
+      ctx.beginPath(); ctx.rect(sx - 200, GROUND_Y - 400, 400, 403); ctx.clip();       // the part still under the floor is hidden
+      var y = GROUND_Y + 3 - hh + (1 - up) * 150, jit = k < 1 ? (Math.random() - 0.5) * 2 : 0;
+      if (!lit) ctx.drawImage(ALTAR_OFF, sx - w / 2 + jit, y, w, hh);
+      else {
+        var f = t / 8, i = Math.floor(f) % 3, m = f - Math.floor(f), A = ALTAR_ON[i], B = ALTAR_ON[(i + 1) % 3];
+        if (A.ready) ctx.drawImage(A, sx - w / 2, y, w, hh);
+        else ctx.drawImage(ALTAR_OFF, sx - w / 2, y, w, hh);
+        if (B.ready && m > 0.5){ ctx.globalAlpha = (m - 0.5) * 2; ctx.drawImage(B, sx - w / 2, y, w, hh); ctx.globalAlpha = 1; }
+      }
+      ctx.restore();
+    }
+    ctx.globalCompositeOperation = "lighter";
+    if (lit){                                                                           // violet light, breathing; a flash as it catches
+      var age = a.t - ALTAR_LIT, fl = Math.max(0, 1 - age / 30), R = 120 + 10 * Math.sin(t * 0.07) + fl * 120;
+      var g = ctx.createRadialGradient(sx, GROUND_Y - 165, 8, sx, GROUND_Y - 165, R);
+      g.addColorStop(0, "rgba(170,90,255," + (0.3 + 0.05 * Math.sin(t * 0.13) + fl * 0.5).toFixed(2) + ")"); g.addColorStop(1, "rgba(110,40,220,0)");
+      ctx.fillStyle = g; ctx.fillRect(sx - R, GROUND_Y - 165 - R, R * 2, R * 2);
+      for (var s = 0; s < 6; s++){                                                      // embers of souls drifting up off the flame
+        var q = (t * 0.009 + s / 6) % 1, ex = sx + Math.sin(q * 7 + s * 2.1) * (10 + q * 16);
+        ctx.fillStyle = "rgba(205,150,255," + (0.8 * (1 - q)).toFixed(2) + ")";
+        ctx.beginPath(); ctx.arc(ex, GROUND_Y - 150 - q * 130, 2.6 * (1 - q * 0.6), 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (a.t < ALTAR_LIT){                                                        // the boss's captured souls stream over to the bowl
+      for (var j = 0; j < 9; j++){
+        var u = (a.t - 8 - j * 9) / 52;
+        if (u <= 0 || u >= 1) continue;
+        for (var c = 0; c < 7; c++){                                                    // each with a fading tail
+          var v = Math.max(0, u - c * 0.022), e = v * v * (3 - 2 * v), side = j % 2 ? 1 : -1;
+          var wx = b.x + (a.x - b.x) * e + Math.sin(v * 6 + j) * 16 * (1 - v);
+          var wy = (GROUND_Y - 70) + (70 - ALTAR_BOWL) * e - Math.sin(v * Math.PI) * (70 + j * 13) + side * 6;
+          ctx.fillStyle = "rgba(" + (c ? "160,85,250," : "235,205,255,") + (0.75 * (1 - c / 7) * Math.min(1, (1 - u) * 6)).toFixed(2) + ")";
+          ctx.beginPath(); ctx.arc(wx - camX, wy, 5.5 - c * 0.6, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
+  }
+  function saveCheckpoint(name, stage, x){
+    checkpoint = deepCopy({
+      name: name, stage: stage, x: x,
+      player: player, stageState: stageState, score: score,
+      arenaFrozen: arenaFrozen, freezeT: freezeT, heart: heart, iceHeart: iceHeart,
+      portalShut: portalShut, endingPlayed: endingPlayed, cathedralDawn: cathedralDawn
+    }, new Map());
+  }
+  function updateCheckpoint(dt){
+    if (checkpointNoteT > 0 && !noteCovered()) checkpointNoteT -= dt;
+    var b = boss, dead = b && b.state === "dead";
+    if (dead && !b.saved){                                // just beaten
+      b.saved = true;
+      b.altar = { x: altarSpot(b), t: 0 };
+      saveCheckpoint(bossTitle(b), stageIndex, b.altar.x);
+      return;
+    }
+    if (dead && b.altar) updateAltar(b, dt);
+    if ((heart && heart.state === "taken") || (iceHeart && iceHeart.state === "taken") || (dead && b.heart && b.heart.state === "taken")) checkpointDue = 45;
+    if (dead && b.kind === "wraith" && !b.savedHuman && endingPlayed && player.human && transformT < 0){ b.savedHuman = true; checkpointDue = 1; }
+    // wait until you're standing somewhere, and not while the golem's room is freezing over
+    if (checkpointDue > 0 && checkpoint){
+      checkpointDue = Math.max(0.01, checkpointDue - dt);
+      if (checkpointDue <= 0.01 && player.onGround && !(dead && stageIndex === 2)){ checkpointDue = 0; saveCheckpoint(checkpoint.name, checkpoint.stage, checkpoint.x); }
+    }
+  }
+  function loadCheckpoint(){
+    var c = deepCopy(checkpoint, new Map());              // a fresh copy, so it can be used again
+    transformT = -1; transformParts = [];
+    stageState = c.stageState; score = c.score;
+    arenaFrozen = c.arenaFrozen; freezeT = c.freezeT; heart = c.heart; iceHeart = c.iceHeart;
+    portalShut = c.portalShut; endingPlayed = c.endingPlayed; cathedralDawn = c.cathedralDawn;
+    arrivalT = -1; checkpointDue = 0; checkpointNoteT = 0;
+    abilityCard = null; itemCard = null; mapOpen = false; shake = 0;
+    player = c.player;
+    gameState = "playing";
+    loadStage(c.stage, "left");
+    player.x = player.entryX = c.x - player.w / 2; player.y = GROUND_Y - player.h; player.vx = 0; player.vy = 0;
+    player.attackT = 0; player.dashT = 0; player.dashTrail = []; player.invuln = 90;
+    if (boss){
+      player.facing = boss.x > player.x ? 1 : -1;
+      if (boss.altar){ boss.altar.t = ALTAR_LIT + 1; SFX.play("ignite", 0.5); altarSparks(boss.altar.x, GROUND_Y - ALTAR_BOWL, 24, 4, ALTAR_SOUL); }   // the altar flares as you step out of it
+    }
+    camX = clampCam(player.x + player.w / 2 - VW / 2);
+    camY = Math.max(STAGES[stageIndex].topY || 0, Math.min(0, player.y + player.h / 2 - VH * 0.6));
+    syncMapBtn();
+    releaseAllKeys();
+    overlay.hidden = true;
+    root.classList.remove("menu");
+    canvas.focus();
+    goFullscreenOnTouch();
+    startMusic();
+  }
+  // "Try Again" and R: back to the last boss you beat, or the very start
+  function tryAgain(){
+    if (gameState === "gameover" && checkpoint) loadCheckpoint(); else startGame();
+  }
+  // the note waits its turn: never over a stage name or an ability card
+  function noteCovered(){ return stageBannerT > 0 || (abilityCard && abilityCard.state !== "pending"); }
+  function drawCheckpointNote(){
+    if (checkpointNoteT <= 0 || noteCovered()) return;
+    var t = checkpointNoteT / CHECKPOINT_NOTE_TIME;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, t * 4, (1 - t) * 8));
+    ctx.textAlign = "center";
+    ctx.font = "12px 'Press Start 2P', monospace";
+    ctx.fillStyle = "#ecd9ff"; ctx.shadowColor = "rgba(150,70,255,0.95)"; ctx.shadowBlur = 12;
+    ctx.fillText("CHECKPOINT SAVED", VW / 2, 92);
+    ctx.restore();
   }
 
   // Switch to a stage. "from" is the edge the player walks in from.
@@ -4770,7 +4959,7 @@
     keys[code] = true;
     if (code === "ArrowDown" || code === "KeyS") downTapped = true;   // caught even if released before the next frame
     if (code === "KeyR" && (gameState === "gameover" || gameState === "win")) {
-      startGame();
+      tryAgain();
     }
     if (gameState === "start" && (code === "ArrowUp" || code === "Enter")) {
       enterTheVoid();
@@ -4977,7 +5166,7 @@
   // "Enter the Void" from the title screen plays the intro first. Test links
   // (?stage=) skip it.
   function enterTheVoid(){
-    if (gameState !== "start" || TEST_STAGE !== null){ startGame(); return; }
+    if (gameState !== "start" || TEST_STAGE !== null){ tryAgain(); return; }
     if (storyActive || cutscene) return;
     overlay.hidden = true;
     root.classList.remove("menu");
@@ -5139,7 +5328,7 @@
     if (i >= 8){                                                   // frost wyrm beaten
       p.canDash = true;
       var w = stageState[7].boss;
-      if (w){ w.state = "dead"; w.dead_t = 999; w.hp = 0; }
+      if (w){ w.state = "dead"; w.dead_t = 999; w.hp = 0; w.saved = true; }
     }
     if (i >= 8) p.potions[0] = true;                               // first-screen flask
     if (i >= 9) p.potions[8] = true;                               // Frozen Den flask
@@ -5562,6 +5751,7 @@
     updateHealPops(dt);
     updateIceHeart(dt);
     updateFlask(dt);
+    if (gameState === "playing") updateCheckpoint(dt);
 
     var targetCam = player.x + player.w/2 - VW/2;
     targetCam = clampCam(targetCam);
@@ -6847,7 +7037,7 @@
       b.dead_t += dt;
       b.lift = Math.max(0, b.lift - 6 * dt);
       if (lBefore < 64 && b.dead_t >= 64){                // as he hits the floor, his crowned heart breaks out of the armour
-        b.heart = dropHeart(b, 90, 3.6, "lord");
+        b.heart = flingHeart(b, 90, 3.6, "lord");
         lordSparks(b.heart.x, b.y - 90, 16, 3, ["255,190,90", "255,110,40", "120,60,50"]);
       }
       if (b.heart) updateTechHeart(b, dt);
@@ -7118,7 +7308,7 @@
       b.dead_t += dt;
       if (was < 55 && b.dead_t >= 55){ shake = Math.max(shake, 10); SFX.play("slam"); kingSplat(b.x, b.y - 30, 30, 4); }
       if (was < 75 && b.dead_t >= 75){                    // slumped on his throne, he coughs up his heart
-        b.heart = dropHeart(b, 150, 5, "king");
+        b.heart = flingHeart(b, 150, 5, "king");
         kingSplat(b.heart.x, b.y - 150, 16, 3);
       }
       if (b.heart) updateTechHeart(b, dt);
@@ -7660,7 +7850,7 @@
   }
   // A heart thrown clear of a beaten boss, towards the roomier side. It stays on
   // the piece of floor it lands on, so it can't roll into a pit.
-  function dropHeart(b, up, speed, kind){
+  function flingHeart(b, up, speed, kind){
     var x = b.x, best = null, far = 1e9;
     STAGES[stageIndex].ground.forEach(function(g){
       var off = Math.max(g[0] - x, x - g[1], 0);
@@ -8377,8 +8567,9 @@
 
   function showOverlay(title, text, btnLabel){
     overlayTitle.textContent = title;
-    overlayText.textContent = text;
-    overlayBtn.textContent = btnLabel;
+    var back = gameState === "gameover" && checkpoint;
+    overlayText.textContent = text + (back ? ". Your last checkpoint: beating " + (checkpoint.name === ITAY_NAME ? "" : "the ") + checkpoint.name.toLowerCase().replace(/\b[a-z]/g, function(c){ return c.toUpperCase(); }) + "." : "");
+    overlayBtn.textContent = back ? "Back to checkpoint" : btnLabel;
     overlay.classList.remove("title");     // the poster is only for the title screen
     overlay.hidden = false;
     root.classList.add("menu");
@@ -9590,6 +9781,7 @@
     drawFinishGate();
     drawMapItem();
     drawPotion();
+    drawAltar();
     drawExitHints();
     enemies.forEach(function(en){ drawShocked(en, drawEnemy); });
     drawShocked(boss, function(){ drawBoss(); });
@@ -9617,7 +9809,7 @@
       drawHealPips();
       drawBossBar();
     }
-    if (gameState === "playing"){ drawStageBanner(); drawAbilityCard(); drawItemCard(); }
+    if (gameState === "playing"){ drawStageBanner(); drawCheckpointNote(); drawAbilityCard(); drawItemCard(); }
     if (mapOpen && gameState === "playing") drawWorldMap();
   }
 

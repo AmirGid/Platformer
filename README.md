@@ -86,7 +86,8 @@ No build step — it's a static page. Either:
 - **Arrow Up** — jump
 - **Space** — attack
 - **X** — once you've defeated 4+ imps, ignite into the fire-elemental form for 8 seconds (runs much faster on the ground, though in mid-air you move at normal speed unless you dash; simply touching an enemy kills it instantly with no damage taken). A flame bar over your head burns down as it goes; in the last 2 seconds it turns red and blinks, you flicker and it sizzles, faster in the final second. When the timer runs out you revert to normal and the imp counter resets to 0.
-- **R** — restart after game over or a win
+- **R** — after game over, go back to your last checkpoint (or the start if you haven't beaten a boss yet); after a win, play again
+- **Checkpoints** — beating any boss saves your run there. Souls stream out of him and a **soul altar** grinds up out of the floor nearby; when they reach its bowl the runes and a violet flame light up and "CHECKPOINT SAVED" shows. (The Wraith Knight's altar waits for the ending video.) Die later and you come back at the altar with the flask, abilities, map and imp count you had, and every stage as you left it. It's saved again when you take the boss's heart, so you keep what it gave you. Only your latest altar burns; earlier ones go dark. Anything you found after the checkpoint has to be found again. **Restart game** in the pause menu starts over from the beginning, and so does closing or reloading the page.
 - **Arrow Down / S** (or the ▼ button that appears on touch screens) — go through a doorway, like the cave mouth in the Root Hollow; a pulsing ▼ and a "↓ ENTER" prompt show where you can
 - **F** (or the corner button at the top right) — full screen on a computer: just the game fills the screen, keeping its shape with black bars if needed; F or Esc goes back. Phones go full screen by themselves when the game starts.
 - **Phones / tablets** — on-screen buttons appear automatically on touch screens
@@ -156,6 +157,7 @@ assets/          all sprite sheets, art, and audio referenced by index.html
 | `ending.mp4` | Ending cinematic, played once the Wraith Knight finishes dying |
 | `iceheart_0.png`–`iceheart_7.png` | The Frost Wyrm's frozen heart, 8 pulsing frames |
 | `earth_heart_*.webp` | The Earth Golem's heart: five beating and six rolling frames |
+| `altar_off.webp`, `altar_lit0-2.webp` | The soul altar that marks a checkpoint: unlit, and three frames of its flame |
 | `lord_heart_*.webp`, `king_heart_*.webp` | The Inferno Lord's and the Sludge King's hearts: five beating and six rolling frames each |
 | `burrower_*.webp` | Burrower enemy of the underground stages: idle, bury, ambush (burst and leap) and defeated frames |
 | `reaper_*.png`, `ghost_*.png` | Scythe wraith (float, raise, slash, strike, hurt, burst) and wailing ghost (float, scream, spit, hurt, burst) enemies of stages H and J |
