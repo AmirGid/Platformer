@@ -7039,16 +7039,15 @@
   // ---------- Boss: the Sludge King (Pump Room) ----------
   // A huge, rotting king who never leaves his throne. He sits in the middle
   // of the room and covers both sides of it:
-  //   throw  - reaches out (the tell), then flings garbage off his heap at
-  //            you in arcs: three pieces, five below half health. Swat them
-  //            or keep moving.
-  //   bounce - shudders (the tell), heaves himself up and drops: anyone right
-  //            beside him is flattened, and a wave of slime runs each way
-  //            along the floor (jump them). Below half health slime also
-  //            drips off the pipes: a drip marks each spot before it falls.
-  //   stench - slumps over his heap and lets off stink ghosts that drift
-  //            after you. One swing pops them.
-  // Stand and swing at him and he soon bounces, whatever he had in mind.
+  //   throw  - his main attack: reaches out (the tell), then flings garbage
+  //            off his heap at you in arcs: three pieces, five below half
+  //            health. Swat them or keep moving.
+  //   stench - now and then, never twice running: slumps over his heap and
+  //            lets off stink ghosts that drift after you. One swing pops
+  //            them. Below half health the slump also shakes slime off the
+  //            pipes: a drip marks each spot before it falls.
+  // Stand and swing at him and he throws at once, over your head and down
+  // onto your back.
   // Beaten, his crown flies off and he slumps dazed on his throne.
   var KING_HP = 26;
   var KING_NAME = "SLUDGE KING";
@@ -7061,22 +7060,21 @@
     KING_SPRITES[f[0]] = loadArt("assets/king_" + f[0] + ".webp", { ax: f[1], ay: f[2] });
   });
   var KING_JUNK = ["junk", "bone", "fish", "bone2"];
-  var kingJunk = [], kingWaves = [], kingGhosts = [], kingDrips = [];
-  function clearKingAttacks(){ kingJunk = []; kingWaves = []; kingGhosts = []; kingDrips = []; }
+  var kingJunk = [], kingGhosts = [], kingDrips = [];
+  function clearKingAttacks(){ kingJunk = []; kingGhosts = []; kingDrips = []; }
 
   function makeKing(stage){
     return {
-      kind: "king", x: stage.kingX || 515, y: GROUND_Y, facing: -1, hop: 0,
+      kind: "king", x: stage.kingX || 515, y: GROUND_Y, facing: -1,
       hp: KING_HP, maxHp: KING_HP, phase2: false,
       state: "waiting", t: 0, anim: 0, nextAttackIn: 50, fired: 0, pestered: 0, last: "",
       hitFlash: 0, invuln: 0, dead_t: 0
     };
   }
-  function kingBox(b){ return rect(b.x - 78, b.y - 222 - b.hop, 156, 222); }
+  function kingBox(b){ return rect(b.x - 78, b.y - 222, 156, 222); }
   function kingState(b, s){
     b.state = s; b.t = 0; b.fired = 0;
     if (s === "intro") SFX.play("roar");
-    if (s === "bounce") SFX.play("roar", 0.5);
     if (s === "stench") SFX.play("splat", 0.7);
   }
   function kingSplat(x, y, n, power){
@@ -7117,7 +7115,7 @@
     updateKingAttacks(dt, hitbox);
     if (b.state === "dead"){
       var was = b.dead_t;
-      b.dead_t += dt; b.hop = 0;
+      b.dead_t += dt;
       if (was < 55 && b.dead_t >= 55){ shake = Math.max(shake, 10); SFX.play("slam"); kingSplat(b.x, b.y - 30, 30, 4); }
       if (was < 75 && b.dead_t >= 75){                    // slumped on his throne, he coughs up his heart
         b.heart = dropHeart(b, 150, 5, "king");
@@ -7139,42 +7137,31 @@
         break;
       case "sit":               // the only time he turns: this pose looks the same from both sides
         b.facing = pcx > b.x ? 1 : -1;
-        if (b.pestered >= (b.phase2 ? 3 : 4)) kingState(b, "bounce");
+        if (b.pestered >= (b.phase2 ? 3 : 4)) kingState(b, "wind");
         else if (b.t > b.nextAttackIn){
-          var r = Math.random(), close = dist < 200;
-          var pick = r < (close ? 0.55 : 0.25) ? "bounce" : r < (close ? 0.8 : 0.5) ? "stench" : "wind";
-          if (pick === "stench" && (kingGhosts.length > 1 || b.last === "stench")) pick = "wind";   // not a room full of ghosts
+          var pick = Math.random() < 0.25 && b.last !== "stench" && kingGhosts.length < 2 ? "stench" : "wind";
           b.last = pick;
           kingState(b, pick);
         }
         break;
       case "wind":
-        if (b.t > (b.phase2 ? 22 : 32)) kingState(b, "throw");
+        if (b.t > (b.phase2 ? 22 : 32)){ b.pestered = 0; kingState(b, "throw"); }
         break;
       case "throw":
         var n = b.phase2 ? 5 : 3;
         while (b.fired < n && b.t >= b.fired * 6){ kingThrow(b, b.fired, n); b.fired++; }
         if (b.t > n * 6 + 26) kingRest(b);
         break;
-      case "bounce":
-        var tell = b.phase2 ? 28 : 38, up = 24, k = (b.t - tell) / up;
-        b.hop = k > 0 && k < 1 ? Math.sin(k * Math.PI) * 46 : 0;
-        if (k >= 1 && !b.fired){
-          b.fired = 1; b.pestered = 0;
-          SFX.play("slam"); SFX.play("splat"); shake = Math.max(shake, 18); buzz([60, 30, 90]);
-          kingSplat(b.x - 120, GROUND_Y - 8, 18, 5); kingSplat(b.x + 120, GROUND_Y - 8, 18, 5);
-          kingWaves.push({ x: b.x - 120, dir: -1, t: 0 }, { x: b.x + 120, dir: 1, t: 0 });
-          if (dist < 165 && player.y + player.h > GROUND_Y - 60) hurtPlayer(b.x, "The Sludge King flattened you.");
-          if (b.phase2) for (var i = 0; i < 4; i++)
-            kingDrips.push({ x: i ? 40 + Math.random() * (WORLD_W - 80) : pcx, y: 70, vy: 0, t: -i * 9 });
-        }
-        if (k > 2.4) kingRest(b);
-        break;
       case "stench":
         if (b.t >= 34 && !b.fired){
           b.fired = 1; SFX.play("screech", 0.6);
           for (var g = 0; g < (b.phase2 ? 3 : 2); g++)
             kingGhosts.push({ k: "ghost" + (g % 2), x: b.x + (g - 1) * 60, y: b.y - 235, t: -g * 14, life: 330 });
+          if (b.phase2){
+            shake = Math.max(shake, 8); SFX.play("slam", 0.5);
+            for (var i = 0; i < 3; i++)
+              kingDrips.push({ x: i ? 40 + Math.random() * (WORLD_W - 80) : pcx, y: 70, vy: 0, t: -i * 9 });
+          }
         }
         if (b.t > 84) kingRest(b);
         break;
@@ -7190,7 +7177,7 @@
     }
     if (b.state !== "dead" && intersects(player, box)) hurtPlayer(b.x, "The Sludge King squashed you.");
   }
-  function kingRest(b){ b.hop = 0; kingState(b, "sit"); b.nextAttackIn = (b.phase2 ? 26 : 46) + Math.random() * 30; }
+  function kingRest(b){ kingState(b, "sit"); b.nextAttackIn = (b.phase2 ? 26 : 46) + Math.random() * 30; }
 
   function updateKingAttacks(dt, hitbox){
     var i, a, box;
@@ -7203,13 +7190,6 @@
       else if (hitbox && intersects(hitbox, box)){ gone = true; SFX.play("swat"); }
       else if (intersects(player, box)){ gone = true; hurtPlayer(a.x, "The Sludge King's garbage knocked you flat."); }
       if (gone){ kingSplat(a.x, Math.min(a.y, GROUND_Y - 8), 10, 3); kingJunk.splice(i, 1); }
-    }
-    for (i = kingWaves.length - 1; i >= 0; i--){
-      a = kingWaves[i];
-      a.t += dt; a.x += a.dir * (boss && boss.phase2 ? 7 : 5.8) * dt;
-      if (Math.random() < 0.4 * dt) kingSplat(a.x, GROUND_Y - 6, 1, 2);
-      if (intersects(player, rect(a.x - 16, GROUND_Y - 34, 32, 34))) hurtPlayer(a.x, "The Sludge King's slime wave got you.");
-      if (a.x < -40 || a.x > WORLD_W + 40) kingWaves.splice(i, 1);
     }
     for (i = kingGhosts.length - 1; i >= 0; i--){
       a = kingGhosts[i];
@@ -7248,25 +7228,22 @@
   function drawKing(b){
     var img = KING_SPRITES[kingPose(b)], sx = b.x - camX;
     if (!img.ready || sx < -320 || sx > VW + 320) return;
-    var S = KING_S, tell = b.state === "bounce" && !b.fired && b.hop === 0;
-    // breathing; and he squashes down before and after a bounce
-    var sq = 1 + Math.sin(b.anim * 0.06) * 0.008;
-    if (tell) sq = 1 - Math.min(0.06, b.t * 0.002);
-    else if (b.state === "bounce" && b.fired) sq = 1 - 0.07 * Math.max(0, 1 - (b.t - (b.phase2 ? 52 : 62)) / 14);
-    var jit = tell || b.state === "intro" || b.state === "wind" ? (Math.random() - 0.5) * (tell ? 5 : 2) : 0;
+    var S = KING_S;
+    var sq = 1 + Math.sin(b.anim * 0.06) * 0.008;            // breathing
+    var jit = b.state === "intro" || b.state === "wind" ? (Math.random() - 0.5) * 2 : 0;
     ctx.save();
     ctx.fillStyle = "rgba(0,0,0,0.4)";
-    ctx.beginPath(); ctx.ellipse(sx, GROUND_Y + 3, 165 - b.hop, 9, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.translate(sx + jit, b.y + 4 - b.hop);
+    ctx.beginPath(); ctx.ellipse(sx, GROUND_Y + 3, 165, 9, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.translate(sx + jit, b.y + 4);
     if (b.facing < 0) ctx.scale(-1, 1);
     ctx.scale(S, S * sq);
     ctx.filter = b.hitFlash > 0 ? "brightness(1.9) saturate(0.6)" : b.state === "dead" && b.dead_t > 55 ? "brightness(0.8)" : "brightness(1.12)";
     ctx.drawImage(img, -img.ax, -img.ay - KING_SEAT / S);
     ctx.restore();
     if (b.phase2 && b.state !== "dead"){
-      var g = ctx.createRadialGradient(sx, b.y - 130 - b.hop, 10, sx, b.y - 130 - b.hop, 150);
+      var g = ctx.createRadialGradient(sx, b.y - 130, 10, sx, b.y - 130, 150);
       g.addColorStop(0, "rgba(170,255,60,0.16)"); g.addColorStop(1, "rgba(120,220,40,0)");
-      ctx.fillStyle = g; ctx.fillRect(sx - 150, b.y - 280 - b.hop, 300, 300);
+      ctx.fillStyle = g; ctx.fillRect(sx - 150, b.y - 280, 300, 300);
     }
   }
   function drawKingAttacks(){
@@ -7279,16 +7256,6 @@
       ctx.shadowColor = "rgba(190,255,90,0.9)"; ctx.shadowBlur = 8;
       ctx.drawImage(img, -img.naturalWidth * js / 2, -img.naturalHeight * js / 2, img.naturalWidth * js, img.naturalHeight * js);
       ctx.restore();
-    }
-    for (i = 0; i < kingWaves.length; i++){
-      a = kingWaves[i]; x = a.x - camX;
-      var flick = 0.85 + 0.15 * Math.sin(a.t * 0.8), g = ctx.createLinearGradient(0, GROUND_Y - 46, 0, GROUND_Y);
-      g.addColorStop(0, "rgba(220,255,130,0.9)"); g.addColorStop(0.5, "rgba(140,220,50,0.9)"); g.addColorStop(1, "rgba(70,130,30,0.95)");
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.moveTo(x - 26 * a.dir, GROUND_Y);
-      ctx.quadraticCurveTo(x - 4 * a.dir, GROUND_Y - 30 * flick, x + 4 * a.dir, GROUND_Y - 44 * flick);
-      ctx.quadraticCurveTo(x + 24 * a.dir, GROUND_Y - 34 * flick, x + 18 * a.dir, GROUND_Y);
-      ctx.closePath(); ctx.fill();
     }
     for (i = 0; i < kingGhosts.length; i++){
       a = kingGhosts[i]; img = KING_SPRITES[a.k];
