@@ -1076,6 +1076,11 @@
    ["mine", "assets/mine_background.jpg", 580 / 540, 0, "14,8,6"],
    // the tunnel that joins the two: drawn 1:1 with the world too
    ["mine_tunnel", "assets/mine_tunnel_background.jpg", 580 / 540, 0, "14,8,6"],
+   // the desert west of the mine, and the inside of the town's saloon
+   ["crossroads", "assets/crossroads_background.jpg", 580 / 540, 0, "14,8,6"],
+   ["waterfall", "assets/waterfall_background.jpg", 580 / 540, 0, "14,8,6"],
+   ["ghost_town", "assets/ghost_town_background.jpg", 580 / 540, 0, "14,8,6"],
+   ["saloon", "assets/saloon_background.jpg", 580 / 540, 0, "12,8,6"],
    // the sewers under the Root Hollow, all drawn 1:1 with the world (the
    // shaft is a tall painting, over three screens high)
    ["sewer_shaft", "assets/sewer_shaft_background.jpg", 1833 / 540, 0, "6,10,4"],
@@ -2491,9 +2496,9 @@
       // rock shelves and a timber stand on the left, the road and plateau
       // above them, a trestle bridge across the middle, and the scaffolds up
       // to the high mine on the right. Press Down at the mine's mouth to go
-      // back. Empty for now.
+      // back, or walk off the left side for the Crossroads. Empty for now.
       name: "Gold Gulch Mine",
-      exits: {},
+      exits: { left: 33 },         // out onto the desert road
       backdrop: "mine",
       paintedLevel: true,
       paintOffsetY: -40,            // lifts the art so the track sits on the ground line
@@ -2544,6 +2549,163 @@
         [250, 222, 352],            // the long rock shelf
         [366, 118, 188],            // plank stand over it
         [725, 114, 220]             // planks hung from the library's arch
+      ],
+      enemies: []
+    },
+    {
+      // West of the Gold Gulch Mine: a signpost where the desert roads meet.
+      // The painting is the level: the road along the front, stone steps up
+      // to the signpost's mesa, a plank ramp, the wagon's ledge and the
+      // watchtower's rock on the right, and a broken wall, a pillar and the
+      // cliff with its timber stand on the left. Empty for now.
+      name: "Crossroads",
+      exits: { left: 34, right: 31 },
+      backdrop: "crossroads",
+      paintedLevel: true,
+      paintOffsetY: -40,
+      oneWay: true,
+      width: 1031,
+      ground: [[0, 1031]],
+      slopes: [
+        [[466, 446], [500, 422], [534, 396], [566, 372]]          // stone steps to the signpost
+      ],
+      platforms: [
+        [364, 398, 62],             // foot of the broken wall
+        [313, 296, 88],             // rock ledge
+        [401, 306, 86],             // top of the broken wall
+        [346, 164, 56],             // pillar
+        [0, 318, 220],              // fenced ledge, far left
+        [60, 266, 82],              // stone steps
+        [145, 240, 90],             // timber stand
+        [60, 190, 255],             // clifftop
+        [534, 366, 168],            // the signpost's mesa
+        [660, 330, 97],             // plank ramp
+        [840, 394, 76],             // stone steps, right
+        [815, 354, 82],
+        [672, 314, 178],            // the wagon's ledge
+        [742, 270, 82],             // the wagon
+        [925, 330, 106],            // rock by the cactus
+        [778, 214, 180],            // the watchtower's rock
+        [820, 144, 64]              // watchtower
+      ],
+      enemies: []
+    },
+    {
+      // West of the Crossroads: a river running down from a waterfall. The
+      // painting is the level: the river cuts the front path, so cross by
+      // the rocks and the rope bridge (falling in costs a hit), or take the
+      // high road over the long hanging bridge. Empty for now.
+      name: "Dead Man's Falls",
+      exits: { left: 35, right: 33 },
+      backdrop: "waterfall",
+      paintedLevel: true,
+      paintOffsetY: -40,
+      oneWay: true,
+      width: 1031,
+      ground: [[0, 562], [848, 1031]],   // the gap is the river
+      fallTitle: "YOU DROWNED",
+      fallText: "The river swept you away.",
+      slopes: [
+        [[528, 444], [600, 428], [690, 410]],                     // rope bridge over the river
+        [[212, 406], [246, 372], [284, 354]],                     // stone steps, left
+        [[240, 354], [264, 328], [298, 308]],
+        [[165, 292], [196, 268], [226, 250]],
+        [[402, 246], [440, 251], [490, 259], [550, 259], [600, 252], [634, 246]],   // the hanging bridge
+        [[700, 384], [735, 352], [768, 322]]                      // stone steps, right
+      ],
+      platforms: [
+        [690, 424, 78],             // rocks at the bridge's end
+        [585, 384, 178],            // the river's right bank
+        [768, 318, 263],            // the water race's yard
+        [625, 296, 88],             // timber stand
+        [678, 266, 82],
+        [890, 236, 70],             // timber stand, far right
+        [634, 250, 175],            // clifftop at the bridge's right end
+        [757, 184, 82],             // scaffold
+        [845, 190, 186],            // the crane's plateau
+        [245, 354, 140],            // fenced ledge
+        [0, 314, 295],              // ledge with the barrel
+        [205, 250, 215],            // clifftop at the bridge's left end
+        [302, 162, 64],             // watchtower
+        [0, 188, 198]               // plateau, far left
+      ],
+      enemies: []
+    },
+    {
+      // West of the falls, where the road ends: a ghost town. The painting is
+      // the level: the street, the porches and roofs of the saloon and the
+      // house across from it, a water tower, a goods shed and two hanging
+      // scales. The saloon's batwing doors lead inside, from the porch or
+      // from the street in front of them. Empty for now.
+      name: "Ghost Town",
+      exits: { right: 34 },
+      backdrop: "ghost_town",
+      paintedLevel: true,
+      paintOffsetY: -40,
+      oneWay: true,
+      width: 1031,
+      ground: [[0, 1031]],
+      door: { x0: 312, x1: 374, y: 400, to: 36, street: true, sign: true },
+      doorIn: 343,
+      slopes: [
+        [[145, 236], [188, 206], [254, 194]]                      // the saloon's side roof
+      ],
+      platforms: [
+        [124, 400, 290],            // the saloon's porch
+        [110, 316, 346],            // its porch roof
+        [254, 180, 158],            // its roof
+        [105, 168, 96],             // lookout, far left
+        [0, 262, 150],              // walkway, far left
+        [480, 380, 54],             // crates
+        [448, 306, 108],            // goods shed
+        [500, 264, 44],             // hanging scale
+        [610, 258, 46],             // the other one
+        [413, 232, 74],             // water tower
+        [424, 182, 52],
+        [727, 398, 168],            // the house's porch
+        [730, 316, 252],            // its porch roof
+        [765, 296, 95],
+        [770, 184, 88],             // its roof
+        [945, 280, 86]              // walkway, far right
+      ],
+      enemies: []
+    },
+    {
+      // Inside the Ghost Town's saloon: in by the batwing doors on the left
+      // (Down to leave). The painting is the level: the floorboards, the bar,
+      // card tables, the staircase, the gallery all the way round, and the
+      // chandeliers above it. Empty for now.
+      name: "Saloon",
+      exits: {},
+      backdrop: "saloon",
+      paintedLevel: true,
+      paintOffsetY: -40,
+      oneWay: true,
+      width: 1031,
+      ground: [[0, 1031]],
+      door: { x0: 30, x1: 105, to: 35 },
+      doorIn: 68,
+      slopes: [
+        [[314, 402], [396, 374]],                                 // the bar's far end
+        [[660, 424], [722, 380], [788, 336]],                     // staircase
+        [[788, 336], [812, 286], [836, 236]],
+        [[128, 216], [204, 236], [282, 250]],                     // gallery, left
+        [[832, 236], [925, 216]]                                  // gallery, right
+      ],
+      platforms: [
+        [124, 404, 192],            // the bar
+        [158, 292, 146],            // bottle shelves
+        [392, 452, 86],             // card tables
+        [583, 448, 88],
+        [748, 428, 98],
+        [785, 338, 66],             // the stairs' landing
+        [880, 358, 124],            // mantelpiece
+        [0, 216, 130],              // gallery, left
+        [280, 250, 446],            // gallery, middle
+        [922, 216, 109],            // gallery, right
+        [226, 88, 76],              // chandeliers
+        [486, 154, 60],
+        [718, 172, 86]              // hanging platform
       ],
       enemies: []
     }
@@ -4951,6 +5113,10 @@
     "25":   { x: -390, y: -140, w: 112, h: 56, name: "Burning Library", color: "#4e2410" },
     "32":   { x: -520, y: -140, w: 112, h: 56, name: "Mine Tunnel", color: "#5a3420" },
     "31":   { x: -650, y: -140, w: 112, h: 56, name: "Gold Gulch Mine", color: "#7a4a1e" },
+    "33":   { x: -780, y: -140, w: 112, h: 56, name: "Crossroads", color: "#7a3e22" },
+    "34":   { x: -910, y: -140, w: 112, h: 56, name: "Dead Man's Falls", color: "#3a5a62" },
+    "35":   { x: -1040, y: -140, w: 112, h: 56, name: "Ghost Town", color: "#5c3a24" },
+    "36":   { x: -1040, y: -70, w: 112, h: 56, name: "Saloon", color: "#6a4018" },
     // the sewers, under the Root Hollow and running east
     "26":   { x: 260, y: 314, w: 112, h: 56, name: "Sewer Shaft",   color: "#2f4420" },
     "27":   { x: 390, y: 314, w: 112, h: 56, name: "Toxic Sewers",  color: "#3f5c1e" },
@@ -4968,7 +5134,7 @@
   // doors between rooms: [roomA, roomB, x, y, vertical]
   var MAP_DOORS = [
     ["12", "0", -9, 28, false], ["0", "1", 121, 28, false], ["1", "4", 251, 28, false], ["4", "5", 381, 28, false],
-    ["1", "boss", 186, 60, true], ["8", "boss", 121, 132, false], ["13", "8", -9, 132, false], ["5", "14", 511, 14, false], ["15", "7", 381, 132, false], ["boss", "15", 251, 120, false], ["15", "16", 316, 170, true], ["16", "17", 316, 240, true], ["17", "18", 381, 272, false], ["18", "19", 511, 272, false], ["16", "20", 381, 202, false], ["0", "21", 56, -7, true], ["21", "22", 56, -77, true], ["23", "22", -9, -112, false], ["24", "23", -139, -126, false], ["25", "24", -269, -112, false], ["32", "25", -399, -112, false], ["31", "32", -529, -112, false],
+    ["1", "boss", 186, 60, true], ["8", "boss", 121, 132, false], ["13", "8", -9, 132, false], ["5", "14", 511, 14, false], ["15", "7", 381, 132, false], ["boss", "15", 251, 120, false], ["15", "16", 316, 170, true], ["16", "17", 316, 240, true], ["17", "18", 381, 272, false], ["18", "19", 511, 272, false], ["16", "20", 381, 202, false], ["0", "21", 56, -7, true], ["21", "22", 56, -77, true], ["23", "22", -9, -112, false], ["24", "23", -139, -126, false], ["25", "24", -269, -112, false], ["32", "25", -399, -112, false], ["31", "32", -529, -112, false], ["33", "31", -659, -112, false], ["34", "33", -789, -112, false], ["35", "34", -919, -112, false], ["35", "36", -984, -77, true],
     ["17", "26", 316, 310, true], ["26", "27", 381, 342, false], ["27", "28", 511, 342, false], ["28", "29", 641, 342, false], ["26", "30", 316, 380, true],
     ["5", "6", 446, 60, true], ["6", "7", 446, 100, true],
     ["9", "10", 816, -172, true], ["10", "11", 881, -222, false]
@@ -5053,7 +5219,7 @@
         ctx.font = nameFont + "px 'Press Start 2P', monospace";
         // wrap the name word by word to fit its box ("AGAM'S" / "SQUISHY" /
         // "FOREST"), and shrink the font if it still doesn't fit
-        var label = name.toUpperCase(), fs = nameFont, lines;
+        var label = name.toUpperCase(), fs = nameFont, lines, gap = Math.max(1.5, 4 * S);   // lines sit closer on a shrunken map
         for (;;){
           ctx.font = fs + "px 'Press Start 2P', monospace";
           lines = [];
@@ -5063,10 +5229,10 @@
             else lines.push(w);
           });
           var widest = Math.max.apply(null, lines.map(function(l){ return ctx.measureText(l).width; }));
-          if (fs <= 4 || (widest <= rw - 6 && lines.length * (fs + 4) + 4 <= rh)) break;
+          if (fs <= 4 || (widest <= rw - 6 && lines.length * (fs + gap) + gap <= rh)) break;
           fs -= 1;
         }
-        lines.forEach(function(l, li){ ctx.fillText(l, rx + rw/2, ry + 6 + fs + li * (fs + 4)); });
+        lines.forEach(function(l, li){ ctx.fillText(l, rx + rw/2, ry + Math.max(gap, 6 * S) + fs + li * (fs + gap)); });
       }
     });
 
@@ -5487,7 +5653,7 @@
       var w = stageState[7].boss;
       if (w){ w.state = "dead"; w.dead_t = 999; w.hp = 0; w.saved = true; }
     }
-    if (i === 31 || i === 32){                                                 // the inferno lord beaten, his bookcase burnt
+    if (i >= 31 && i <= 36){                                                 // the inferno lord beaten, his bookcase burnt
       var lb = stageState[25].boss;
       lb.state = "dead"; lb.dead_t = 999; lb.hp = 0; lb.saved = true; lb.caseT = 999;
     }
@@ -5590,7 +5756,7 @@
   function atDoor(){
     if (!player || !player.onGround) return null;
     var cx = player.x + player.w / 2, feet = player.y + player.h;
-    return openDoors().filter(function(d){ return cx >= d.x0 && cx <= d.x1 && Math.abs(feet - (d.y === undefined ? GROUND_Y : d.y)) <= 4; })[0] || null;
+    return openDoors().filter(function(d){ return cx >= d.x0 && cx <= d.x1 && (Math.abs(feet - (d.y === undefined ? GROUND_Y : d.y)) <= 4 || (d.street && Math.abs(feet - GROUND_Y) <= 4)); })[0] || null;
   }
   function drawDoorHint(){
     if (gameState !== "start") openDoors().forEach(drawDoorway);
@@ -5607,6 +5773,7 @@
     // bobbing down-chevrons in the doorway
     var bob = 4 * Math.sin(t * 0.1);
     ctx.save();
+    if (d.sign) ctx.globalAlpha = 0;      // its own arrow, below, does this job
     ctx.strokeStyle = "rgba(200,240,255," + ((here ? 0.9 : 0.45) * (0.6 + 0.4 * pulse)).toFixed(2) + ")";
     ctx.lineWidth = 3; ctx.lineCap = "round";
     for (var c = 0; c < 2; c++){
@@ -5614,6 +5781,18 @@
       ctx.beginPath(); ctx.moveTo(cx - 11, y); ctx.lineTo(cx, y + 9); ctx.lineTo(cx + 11, y); ctx.stroke();
     }
     ctx.restore();
+    // a door that's easy to miss (the saloon's): a lit arrow bobs over it
+    if (d.sign && !here){
+      var ay = floorY - 112 + bob;
+      ctx.save();
+      ctx.shadowColor = "rgba(255,190,80,0.95)"; ctx.shadowBlur = 10 + 8 * pulse;
+      ctx.fillStyle = "#ffd27a"; ctx.strokeStyle = "#5a2c08"; ctx.lineWidth = 2; ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(cx - 6, ay); ctx.lineTo(cx + 6, ay); ctx.lineTo(cx + 6, ay + 14); ctx.lineTo(cx + 15, ay + 14);
+      ctx.lineTo(cx, ay + 30); ctx.lineTo(cx - 15, ay + 14); ctx.lineTo(cx - 6, ay + 14); ctx.closePath();
+      ctx.fill(); ctx.shadowBlur = 0; ctx.stroke();
+      ctx.restore();
+    }
     // standing at it: a key prompt over your head
     if (here){
       var px = player.x + player.w / 2 - camX, py = player.y - 64 + 2 * Math.sin(t * 0.12);
