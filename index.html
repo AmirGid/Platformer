@@ -2563,6 +2563,7 @@
         [362, 277, 55], [448, 290, 66]                            // little balconies under the arches
       ],
       enemies: [],
+      potion: [78, 394, 26],        // max-life flask at the far end of the long catwalk, left
       pool: { x0: 180, x1: 820, y: 504 },     // the goo's surface, and how far the oozers swim in it
       oozers: [[600, 504], [400, 504]]
     },
@@ -2630,6 +2631,7 @@
         [366, 118, 188],            // plank stand over it
         [725, 114, 220]             // planks hung from the library's arch
       ],
+      potion: [815, 114, 26],       // max-life flask on those hanging planks
       enemies: []
     },
     {
@@ -8483,7 +8485,7 @@
   // He stands with his pistol smoking after shooting: that's the opening.
   // Below half health his bullets glance off the walls and floor once.
   // Bullets can be swatted. As he hits the floor his heart is flung out.
-  var GUNSLINGER_HP = 26, GUNSLINGER_NAME = "GUNSLINGER", GUNSLINGER_S = 0.5;
+  var GUNSLINGER_HP = 39, GUNSLINGER_NAME = "GUNSLINGER", GUNSLINGER_S = 0.5;
   var GUNSLINGER_SPRITES = gunArt("gunslinger", { idle0: 0.579, idle1: 0.582, idle2: 0.615, idle3: 0.586, walk0: 0.589, walk1: 0.587, walk2: 0.611, walk3: 0.563, shot0: 0.632, shot1: 0.548, shot2: 0.432, shot3: 0.520, fall0: 0.510, fall1: 0.691, fall2: 0.458, fall3: 0.508 });
   function makeGunslinger(stage){
     return { kind: "gunslinger", x: stage.gunslingerX || 720, y: GROUND_Y, vx: 0, facing: -1, hp: GUNSLINGER_HP, maxHp: GUNSLINGER_HP, phase2: false,
