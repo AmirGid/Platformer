@@ -162,6 +162,12 @@
   .endvideo .skipbtn{ position:absolute; right:3%; bottom:5%; padding:6px 14px; border-radius:16px;
     border:1px solid rgba(255,200,160,0.45); background:rgba(10,6,8,0.6); color:#f3e2c4;
     font:bold 12px 'IBM Plex Mono', monospace; letter-spacing:1px; cursor:pointer; }
+  .rideskip{ position:absolute; left:50%; bottom:4%; transform:translateX(-50%); z-index:5; padding:7px 16px; border-radius:16px;
+    border:1px solid rgba(255,200,160,0.5); background:rgba(10,6,8,0.72); color:#f3e2c4; white-space:nowrap;
+    font:bold 12px 'IBM Plex Mono', monospace; letter-spacing:1px; cursor:pointer; touch-action:manipulation; }
+  .rideskip[hidden]{ display:none; }
+  .rideskip small{ font:inherit; opacity:0.6; margin-left:8px; }
+  html.touch .rideskip small{ display:none; }
   html.cutscene .touchpad, html.cutscene .mutebtn{ visibility:hidden; }
   .pausepanel .setting{ display:flex; align-items:center; justify-content:space-between; gap:14px; margin:0 0 14px; color:#e6d3b0; font-size:13px; text-align:left; }
   .pausepanel .setting[hidden]{ display:none; }
@@ -497,6 +503,7 @@
         <svg class="fs-in" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M1 6V1h5M10 1h5v5M15 10v5h-5M6 15H1v-5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
         <svg class="fs-out" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 1v5H1M15 6h-5V1M10 15v-5h5M1 10h5v5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
       </button>
+      <button class="rideskip" id="rideSkipBtn" type="button" hidden>SKIP RIDE &#9654;&#9654;<small>ENTER</small></button>
       <div class="overlay title" id="overlay">
         <div class="panel">
           <h2 id="overlayTitle">DEMONIC FLAME</h2>
@@ -5065,6 +5072,26 @@
     }
     return (ridePanels[i] = c);
   }
+  // Skipping the ride: a blink of black, and the train is already pulling in.
+  // The first time that's the view from outside, through the barricade.
+  var RIDE_SKIP_TO = RIDE_LEN - 90, rideSkipBtn = document.getElementById("rideSkipBtn");
+  function canSkipRide(){
+    var q = rideHere();
+    return !!q && q.t > 20 && q.t < RIDE_SKIP_TO - 60 && gameState === "playing" && !paused && !cutscene && !mapOpen;
+  }
+  function skipRide(){
+    if (!canSkipRide()) return;
+    var q = rideHere(), left = 0, f, d;
+    if (!q.home && !player.barricadeGone){ loadStage(STATION, "door"); return; }
+    for (f = 0; f < RIDE_LEN - RIDE_SKIP_TO; f++){ d = f / RIDE_DOWN; left += RIDE_SPEED * d * d * (3 - 2 * d); }
+    q.t = RIDE_SKIP_TO; q.x = RIDE_DIST - left;        // so the country outside is where the whole ride would have left it
+    stageFade = 1;
+  }
+  function syncRideSkip(){
+    var hide = !canSkipRide();
+    if (rideSkipBtn.hidden !== hide) rideSkipBtn.hidden = hide;
+  }
+  rideSkipBtn.addEventListener("click", function(){ rideSkipBtn.blur(); skipRide(); canvas.focus(); });
   function drawRideView(){
     var q = rideHere(), y0 = 209 - camY, H = 109, i, x, c;
     ctx.fillStyle = "#2c2026"; ctx.fillRect(0, y0 - 4, VW, H + 8);
@@ -5360,7 +5387,9 @@
   // map, imp count) and every stage as you left it. A soul altar rises out of
   // the floor to mark the spot, and dying brings you back there. It's saved again once you've taken the boss's
   // heart, so what the heart gave you is kept. "Restart game" clears it.
-  var checkpoint = null, checkpointDue = 0, checkpointNoteT = 0;
+  // Pressing Down at an older altar lights that one instead: it only moves
+  // where you come back to; what was saved stays as it was.
+  var checkpoint = null, checkpointDue = 0, checkpointNoteT = 0, checkpointNote = "";
   var CHECKPOINT_NOTE_TIME = 170;
   // Copies plain objects and lists; anything else (pictures, functions) is
   // shared. Things that were one object stay one object in the copy.
@@ -5425,8 +5454,37 @@
     if (was < ALTAR_LIT && a.t >= ALTAR_LIT){                                           // the souls catch: runes and flame
       SFX.play("ignite", 0.7); shake = Math.max(shake, 7); buzz(60);
       altarSparks(a.x, GROUND_Y - ALTAR_BOWL, 34, 5, ALTAR_SOUL);
-      checkpointNoteT = CHECKPOINT_NOTE_TIME;
+      if (altarBurns(b)){ checkpointNoteT = CHECKPOINT_NOTE_TIME; checkpointNote = "CHECKPOINT SAVED"; }
     }
+  }
+  function altarBurns(b){ return !!checkpoint && checkpoint.name === bossTitle(b); }      // only one does at a time
+  // the dark altar you're standing at, if it can be lit (a doorway there comes first)
+  function atAltar(){
+    var b = boss, a = b && b.altar;
+    if (!a || !checkpoint || b.state !== "dead" || a.t < ALTAR_LIT || altarBurns(b) || !player.onGround || atDoor()) return null;
+    return Math.abs(player.x + player.w / 2 - a.x) < 70 && player.y + player.h > GROUND_Y - 60 ? a : null;
+  }
+  function lightAltar(a){
+    checkpoint.name = bossTitle(boss);
+    checkpoint.stage = stageIndex === FROST_STAGE ? 2 : stageIndex;      // loadStage picks the frozen room if it was saved frozen
+    checkpoint.x = a.x;
+    a.t = ALTAR_LIT;                                                       // flares up again
+    SFX.play("ignite", 0.8); shake = Math.max(shake, 6); buzz(60);
+    altarSparks(a.x, GROUND_Y - ALTAR_BOWL, 34, 5, ALTAR_SOUL);
+    checkpointNoteT = CHECKPOINT_NOTE_TIME; checkpointNote = "CHECKPOINT SET";
+  }
+  function drawAltarHint(){
+    var b = boss, a = b && b.altar, t = timeAlive;
+    if (!a || gameState !== "playing" || !checkpoint || a.t < ALTAR_LIT || altarBurns(b)) return;
+    var sx = a.x - camX, pulse = 0.5 + 0.5 * Math.sin(t * 0.08), here = atAltar();
+    if (sx < -100 || sx > VW + 100) return;
+    ctx.save();                                                            // a dim ember in the bowl: it can still be lit
+    ctx.globalCompositeOperation = "lighter";
+    var g = ctx.createRadialGradient(sx, GROUND_Y - 135, 2, sx, GROUND_Y - 135, 46);
+    g.addColorStop(0, "rgba(170,90,255," + ((here ? 0.4 : 0.2) + 0.15 * pulse).toFixed(2) + ")"); g.addColorStop(1, "rgba(110,40,220,0)");
+    ctx.fillStyle = g; ctx.fillRect(sx - 46, GROUND_Y - 181, 92, 92);
+    ctx.restore();
+    if (here) drawKeyPrompt("CHECKPOINT", "rgba(24,10,40,0.88)", "rgba(200,140,255,0.95)", "#f0e0ff");
   }
   function drawAltar(){
     var b = boss, a = b && b.altar;
@@ -5434,7 +5492,7 @@
     var sx = a.x - camX;
     if (sx < -400 || sx > VW + 400) return;
     var k = Math.max(0, Math.min(1, (a.t - ALTAR_WAIT) / ALTAR_RISE)), up = 1 - Math.pow(1 - k, 1.6);
-    var lit = a.t >= ALTAR_LIT && checkpoint && checkpoint.name === bossTitle(b);      // only your latest one burns
+    var lit = a.t >= ALTAR_LIT && altarBurns(b);
     var t = timeAlive;
     ctx.save();
     if (k > 0 && ALTAR_OFF.ready){
@@ -5514,6 +5572,10 @@
     arrivalT = -1; checkpointDue = 0; checkpointNoteT = 0;
     abilityCard = null; itemCard = null; mapOpen = false; shake = 0;
     player = c.player;
+    stageState.forEach(function(st){                      // an altar saved while still rising is simply up
+      var b = st.boss;
+      if (b && b.altar && (b.kind !== "wraith" || endingPlayed)) b.altar.t = Math.max(b.altar.t, ALTAR_LIT + 1);
+    });
     gameState = "playing";
     loadStage(c.stage, "left");
     player.x = player.entryX = c.x - player.w / 2; player.y = GROUND_Y - player.h; player.vx = 0; player.vy = 0;
@@ -5546,7 +5608,7 @@
     ctx.textAlign = "center";
     ctx.font = "12px 'Press Start 2P', monospace";
     ctx.fillStyle = "#ecd9ff"; ctx.shadowColor = "rgba(150,70,255,0.95)"; ctx.shadowBlur = 12;
-    ctx.fillText("CHECKPOINT SAVED", VW / 2, 92);
+    ctx.fillText(checkpointNote, VW / 2, 92);
     ctx.restore();
   }
 
@@ -5984,10 +6046,10 @@
     "31":   { x: -650, y: -140, w: 112, h: 56, name: "Gold Gulch Mine", color: "#7a4a1e" },
     "33":   { x: -780, y: -140, w: 112, h: 56, name: "Crossroads", color: "#7a3e22" },
     "34":   { x: -910, y: -140, w: 112, h: 56, name: "Dead Man's Falls", color: "#3a5a62" },
-    "35":   { x: -1040, y: -140, w: 112, h: 56, name: "Ghost Town", color: "#5c3a24" },
+    "35":   { x: -1040, y: -140, w: 112, h: 56, name: "Ghost Town", color: "#5c3a24", station: true },
     "36":   { x: -1040, y: -70, w: 112, h: 56, name: "Saloon", color: "#6a4018" },
     "37":   { x: -1170, y: -140, w: 112, h: 56, name: "Midnight Train", color: "#33262a" },
-    "38":   { x: 520, y: 104, w: 112, h: 56, name: "Frozen Station", color: "#3a6480" },
+    "38":   { x: 520, y: 104, w: 112, h: 56, name: "Frozen Station", color: "#3a6480", station: true },
     // the sewers, under the Root Hollow and running east
     "26":   { x: 260, y: 314, w: 112, h: 56, name: "Sewer Shaft",   color: "#2f4420" },
     "27":   { x: 390, y: 314, w: 112, h: 56, name: "Toxic Sewers",  color: "#3f5c1e" },
@@ -6010,6 +6072,25 @@
     ["5", "6", 446, 60, true], ["6", "7", 446, 100, true],
     ["9", "10", 816, -172, true], ["10", "11", 881, -222, false]
   ];
+
+  // a brass badge with a steam engine on it; R is its radius
+  function drawStationBadge(x, y, R){
+    ctx.save();
+    ctx.translate(x, y); ctx.scale(R / 13, R / 13);
+    ctx.fillStyle = "#1c120c"; ctx.strokeStyle = "#ffcf70"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#ffe3a3";
+    ctx.fillRect(1.5, -6.5, 7, 2);                       // cab roof
+    ctx.fillRect(2.5, -5, 5, 8.5);                       // cab
+    ctx.fillRect(-7, -1.5, 10, 5);                       // boiler
+    ctx.fillRect(-6, -6, 2.6, 5);                        // chimney
+    ctx.fillRect(-6.8, -7, 4.2, 1.6);
+    ctx.beginPath(); ctx.moveTo(-7, 2); ctx.lineTo(-10, 6.4); ctx.lineTo(-6, 6.4); ctx.closePath(); ctx.fill();   // cowcatcher
+    ctx.fillStyle = "#1c120c"; ctx.fillRect(3.7, -3.4, 2.6, 2.6);                                                  // its window
+    ctx.fillStyle = "#ff9a3c";
+    [[-3.6, 5, 2.1], [0.6, 5, 2.1], [5.2, 4.5, 2.7]].forEach(function(w){ ctx.beginPath(); ctx.arc(w[0], w[1], w[2], 0, Math.PI * 2); ctx.fill(); });
+    ctx.restore();
+  }
 
   function drawWorldMap(){
     var visited = player.visited, here = mapKey(stageIndex);
@@ -6107,6 +6188,13 @@
       }
     });
 
+    // a little train on top of each stage where the Midnight Train stops
+    var R = Math.max(9, 13 * S);
+    Object.keys(MAP_ROOMS).forEach(function(k){
+      var r = MAP_ROOMS[k];
+      if (r.station && visited[k]) drawStationBadge(ox + (r.x + r.w / 2) * S, oy + r.y * S - R + 1, R);
+    });
+
     // you are here: a tiny player with a pulsing ring
     var room = MAP_ROOMS[here];
     if (room){
@@ -6161,6 +6249,7 @@
     if (code === "KeyX" && gameState === "playing" && !player.superMode && score >= 4) {
       triggerSuperMode();
     }
+    if (code === "Enter") skipRide();       // only does anything aboard the train
     if (code === "KeyM") toggleMap();
     if (code === "KeyF" && !root.classList.contains("touch")) toggleFullscreen();
     if (code === "ShiftLeft" || code === "ShiftRight" || code === "KeyC") tryDash();
@@ -6275,7 +6364,7 @@
   function updateTouchUi(){
     var canDash = gameState === "playing" && !!player.canDash;
     if (canDash !== dashShown){ dashShown = canDash; dashBtn.classList.toggle("ready", canDash); }
-    var canDown = gameState === "playing" && !!atDoor();
+    var canDown = gameState === "playing" && !!(atDoor() || atAltar());
     if (canDown !== downShown){ downShown = canDown; downBtn.classList.toggle("ready", canDown); }
     var ready = gameState === "playing" && !player.superMode && score >= 4;
     if (ready !== igniteShown){
@@ -6670,21 +6759,22 @@
       ctx.fill(); ctx.shadowBlur = 0; ctx.stroke();
       ctx.restore();
     }
-    // standing at it: a key prompt over your head
-    if (here){
-      var px = player.x + player.w / 2 - camX, py = player.y - 64 + 2 * Math.sin(t * 0.12);
-      var touch = root.classList.contains("touch"), label = touch ? "\u25BC ENTER" : "\u2193 ENTER";
-      ctx.save();
-      ctx.font = "10px 'Press Start 2P', monospace";
-      var w = ctx.measureText(label).width + 18;
-      px = Math.max(w / 2 + 6, Math.min(VW - w / 2 - 6, px));      // all of it on screen
-      roundRect(px - w / 2, py - 14, w, 22, 6);
-      ctx.fillStyle = "rgba(8,16,26,0.85)"; ctx.fill();
-      ctx.strokeStyle = "rgba(160,225,255,0.9)"; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.fillStyle = "#dff6ff"; ctx.textAlign = "center";
-      ctx.fillText(label, px, py + 2);
-      ctx.restore();
-    }
+    if (here) drawKeyPrompt("ENTER", "rgba(8,16,26,0.85)", "rgba(160,225,255,0.9)", "#dff6ff");
+  }
+  // "press Down to ..." over your head
+  function drawKeyPrompt(word, back, edge, ink){
+    var t = timeAlive, px = player.x + player.w / 2 - camX, py = player.y - 64 + 2 * Math.sin(t * 0.12);
+    var touch = root.classList.contains("touch"), label = (touch ? "\u25BC " : "\u2193 ") + word;
+    ctx.save();
+    ctx.font = "10px 'Press Start 2P', monospace";
+    var w = ctx.measureText(label).width + 18;
+    px = Math.max(w / 2 + 6, Math.min(VW - w / 2 - 6, px));      // all of it on screen
+    roundRect(px - w / 2, py - 14, w, 22, 6);
+    ctx.fillStyle = back; ctx.fill();
+    ctx.strokeStyle = edge; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = ink; ctx.textAlign = "center";
+    ctx.fillText(label, px, py + 2);
+    ctx.restore();
   }
 
   // ---------- Update ----------
@@ -6767,6 +6857,8 @@
       loadStage(dr.to, "door");
       return;
     }
+    var al = atAltar();
+    if (al && (tapped || (downNow && !player.downHeld)) && gameState === "playing") lightAltar(al);
     player.downHeld = downNow;
 
     // Walking off an edge that has an exit moves to that stage.
@@ -9966,7 +10058,7 @@
   function showOverlay(title, text, btnLabel){
     overlayTitle.textContent = title;
     var back = gameState === "gameover" && checkpoint;
-    overlayText.textContent = text + (back ? ". Your last checkpoint: beating " + (checkpoint.name === ITAY_NAME ? "" : "the ") + checkpoint.name.toLowerCase().replace(/\b[a-z]/g, function(c){ return c.toUpperCase(); }) + "." : "");
+    overlayText.textContent = text + (back ? ". Your checkpoint: " + (checkpoint.name === ITAY_NAME ? "" : "the ") + checkpoint.name.toLowerCase().replace(/\b[a-z]/g, function(c){ return c.toUpperCase(); }) + "'s altar." : "");
     overlayBtn.textContent = back ? "Back to checkpoint" : btnLabel;
     overlay.classList.remove("title");     // the poster is only for the title screen
     overlay.hidden = false;
@@ -11191,6 +11283,7 @@
     drawHeart();
     drawIceHeart();
     drawDoorHint();
+    drawAltarHint();
     if (gameState !== "start" && !pullingIn()){ drawPlayer(); drawHandLight(); drawWading(); }
     if (gameState !== "start") drawForceField();
     if (gameState !== "start") drawFireTimer();
@@ -11859,6 +11952,7 @@
     }
     render();
     updateTouchUi();
+    syncRideSkip();
 
     requestAnimationFrame(frame);
   }
