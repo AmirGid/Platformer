@@ -2827,6 +2827,7 @@
         [274, 318, 52],             // the stove
         [97, 143, 838]              // luggage rack
       ],
+      potion: [592, 143, 24],       // max-life flask stood on the rack, in the gap between the bags
       enemies: []
     },
     {
@@ -7311,7 +7312,7 @@
     if (b.kind === "earth"){ drawEarth(b); if (b.heart) drawTechHeart(b.heart); return; }
     if (b.kind === "lord"){ drawLord(b); if (b.heart) drawTechHeart(b.heart); return; }
     if (b.kind === "king"){ drawKing(b); if (b.heart) drawTechHeart(b.heart); return; }
-    if (b.kind === "gunslinger"){ drawGunslinger(b); return; }
+    if (b.kind === "gunslinger"){ drawGunslinger(b); if (b.heart) drawTechHeart(b.heart); return; }
     var img = BOSS_SPRITES[bossPose(b)];
     var sx = b.x - camX;
     ctx.save();
@@ -8481,7 +8482,7 @@
   //              something higher.
   // He stands with his pistol smoking after shooting: that's the opening.
   // Below half health his bullets glance off the walls and floor once.
-  // Bullets can be swatted. He drops no heart; beating him fills your flask.
+  // Bullets can be swatted. As he hits the floor his heart is flung out.
   var GUNSLINGER_HP = 26, GUNSLINGER_NAME = "GUNSLINGER", GUNSLINGER_S = 0.5;
   var GUNSLINGER_SPRITES = gunArt("gunslinger", { idle0: 0.579, idle1: 0.582, idle2: 0.615, idle3: 0.586, walk0: 0.589, walk1: 0.587, walk2: 0.611, walk3: 0.563, shot0: 0.632, shot1: 0.548, shot2: 0.432, shot3: 0.520, fall0: 0.510, fall1: 0.691, fall2: 0.458, fall3: 0.508 });
   function makeGunslinger(stage){
@@ -8506,7 +8507,6 @@
     if (b.hp <= 0){
       b.hp = 0; gunslingerState(b, "dead"); bullets = [];
       shake = 20;
-      player.hp = player.maxHp; SFX.play("heal");         // no heart in him: the win itself fills your flask
     }
   }
   function fanAngles(b){
@@ -8523,7 +8523,8 @@
     if (b.state === "dead"){
       var was = b.dead_t;
       b.dead_t += dt;
-      if (was < 84 && b.dead_t >= 84){ shake = Math.max(shake, 10); SFX.play("slam"); lordSparks(b.x, GROUND_Y - 8, 22, 3, ["150,120,90", "110,85,60", "190,160,120"]); }
+      if (was < 84 && b.dead_t >= 84){ shake = Math.max(shake, 10); SFX.play("slam"); lordSparks(b.x, GROUND_Y - 8, 22, 3, ["150,120,90", "110,85,60", "190,160,120"]); b.heart = flingHeart(b, 70, 3.6, "outlaw"); }
+      if (b.heart) updateTechHeart(b, dt);
       return;
     }
     var mul = b.phase2 ? 1.25 : 1, pcx = player.x + player.w/2, dist = Math.abs(pcx - b.x), wind = b.phase2 ? 30 : 42, lock = b.phase2 ? 12 : 15;
@@ -8900,9 +8901,10 @@
   [0, 1, 2, 3, 4, 5].forEach(function(i){ EARTH_HEART.roll.push(loadArt("assets/earth_heart_roll" + i + ".webp")); });
 
   // the Inferno Lord's: black iron and lava veins under a small crown; and the
-  // Sludge King's: green slime with bones and bolts stuck in it
-  var LORD_HEART = { beat: [], roll: [] }, KING_HEART = { beat: [], roll: [] }, BOSS_HEART_S = 0.55;
-  [["lord", LORD_HEART], ["king", KING_HEART]].forEach(function(k){
+  // Sludge King's: green slime with bones and bolts stuck in it; and
+  // the Gunslinger's: laced-up saddle leather with bullets in it and a tin star
+  var LORD_HEART = { beat: [], roll: [] }, KING_HEART = { beat: [], roll: [] }, OUTLAW_HEART = { beat: [], roll: [] }, BOSS_HEART_S = 0.55;
+  [["lord", LORD_HEART], ["king", KING_HEART], ["gunslinger", OUTLAW_HEART]].forEach(function(k){
     [0, 1, 2, 3, 4].forEach(function(i){ k[1].beat.push(loadArt("assets/" + k[0] + "_heart_beat" + i + ".webp")); });
     [0, 1, 2, 3, 4, 5].forEach(function(i){ k[1].roll.push(loadArt("assets/" + k[0] + "_heart_roll" + i + ".webp")); });
   });
@@ -9236,6 +9238,7 @@
   function heartLook(h){
     if (h.lord) return { frames: LORD_HEART, S: BOSS_HEART_S, sparks: ["255,190,90", "255,110,40", "200,60,30"], glow: "255,130,50", edge: "220,60,20", text: "#ffd9b0", halo: "rgba(255,90,30,0.9)", bright: 1.25 };
     if (h.king) return { frames: KING_HEART, S: BOSS_HEART_S, sparks: ["170,255,60", "110,190,40", "120,100,60"], glow: "170,255,70", edge: "110,200,40", text: "#e4ffc0", halo: "rgba(120,220,40,0.9)", bright: 1.2 };
+    if (h.outlaw) return { frames: OUTLAW_HEART, S: BOSS_HEART_S, sparks: ["255,200,110", "210,120,50", "120,80,50"], glow: "255,160,70", edge: "190,80,30", text: "#ffe0b0", halo: "rgba(230,120,40,0.9)", bright: 1.25 };
     if (h.earth) return { frames: EARTH_HEART, S: EARTH_HEART_S, sparks: ["255,170,80", "140,100,60", "170,210,120"], glow: "255,170,80", edge: "220,120,40", text: "#ffe2bf", halo: "rgba(255,140,50,0.9)", bright: 1.3 };   // brighter: lifts it out of the dark cave
     if (h.sweet) return { frames: QUEEN_HEART, S: QUEEN_HEART_S, sparks: ["255,160,220", "255,235,150", "170,220,255"], glow: "255,200,235", edge: "255,170,220", text: "#ffe0f4", halo: "rgba(255,110,200,0.9)" };
     return { frames: TECH_HEART, S: TECH_HEART_S, sparks: ["120,230,255", "255,170,70", "220,250,255"], glow: "110,220,255", edge: "60,150,255", text: "#d4f6ff", halo: "rgba(60,190,255,0.9)", field: true };
