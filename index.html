@@ -1072,6 +1072,10 @@
    ["harbor", "assets/harbor_background.jpg", 580 / 540, 0, "14,6,4"],
    // the Burning Library west of the harbour: drawn 1:1 with the world too
    ["library", "assets/library_background.jpg", 580 / 540, 0, "14,6,4"],
+   // the Gold Gulch Mine behind the library: drawn 1:1 with the world too
+   ["mine", "assets/mine_background.jpg", 580 / 540, 0, "14,8,6"],
+   // the tunnel that joins the two: drawn 1:1 with the world too
+   ["mine_tunnel", "assets/mine_tunnel_background.jpg", 580 / 540, 0, "14,8,6"],
    // the sewers under the Root Hollow, all drawn 1:1 with the world (the
    // shaft is a tall painting, over three screens high)
    ["sewer_shaft", "assets/sewer_shaft_background.jpg", 1833 / 540, 0, "6,10,4"],
@@ -2297,7 +2301,9 @@
       // a gap through it, so jump it), the spiral stair's lower steps on the
       // left, a statue balcony in the middle, the bookshelf floor and the
       // wooden gallery above it on the right. Walk east to go back. The
-      // Inferno Lord waits here by the spiral stair.
+      // Inferno Lord waits here by the spiral stair. Once he's beaten the
+      // bookcase at the far left burns to ash and bares an old archway: a
+      // doorway through to the Mine Tunnel.
       name: "Burning Library",
       exits: { right: 24 },
       boss: "lord",
@@ -2309,6 +2315,8 @@
       width: 1039,
       ground: [[0, 640], [695, 1039]],   // the lava fall's gap: one hit, back to where you came in
       fallTitle: "YOU BURNED", fallText: "The library's lava took you.",
+      door: { x0: 8, x1: 80, to: 32, bookcase: true },   // shut until the bookcase has burnt
+      doorIn: 48,
       platforms: [
         [0, 288, 120],              // book piles on the shelves, far left
         [160, 408, 110],            // spiral stair, bottom steps
@@ -2475,6 +2483,69 @@
       enemies: [],
       pool: { x0: 180, x1: 820, y: 504 },     // the goo's surface, and how far the oozers swim in it
       oozers: [[600, 504], [400, 504]]
+    },
+    {
+      // At the far end of the Mine Tunnel: out of the mine's mouth into a
+      // desert canyon at dusk, all red rock, glowing crystals and old
+      // timber. The painting is the level: the mine track along the front,
+      // rock shelves and a timber stand on the left, the road and plateau
+      // above them, a trestle bridge across the middle, and the scaffolds up
+      // to the high mine on the right. Press Down at the mine's mouth to go
+      // back. Empty for now.
+      name: "Gold Gulch Mine",
+      exits: {},
+      backdrop: "mine",
+      paintedLevel: true,
+      paintOffsetY: -40,            // lifts the art so the track sits on the ground line
+      oneWay: true,
+      width: 1031,
+      ground: [[0, 1031]],
+      door: { x0: 795, x1: 925, to: 32 },
+      doorIn: 860,
+      platforms: [
+        [592, 398, 62],             // ore cart
+        [600, 315, 135],            // timber landing by the bridge's foot
+        [385, 318, 124],            // rock shelf, middle left
+        [245, 280, 132],            // timber stand
+        [225, 230, 190],            // road by the crane
+        [0, 184, 198],              // plateau, far left
+        [405, 226, 312],            // the trestle bridge
+        [745, 224, 230],            // the sign over the mine's mouth
+        [632, 154, 200],            // scaffold
+        [835, 95, 102]              // the high mine's doorstep
+      ],
+      enemies: []
+    },
+    {
+      // Between the Burning Library and the Gold Gulch Mine: the library's
+      // cut stone on the right gives way to red rock and timber, and the
+      // desert shows through the way out on the left. The painting is the
+      // level: the track along the floor, an ore cart and a crate, a beam
+      // landing, the long rock shelf with steps at its right end, and the
+      // plank walks above. Two doorways, both with Down. Empty for now.
+      name: "Mine Tunnel",
+      exits: {},
+      backdrop: "mine_tunnel",
+      paintedLevel: true,
+      paintOffsetY: -40,            // lifts the art so the track sits on the ground line
+      oneWay: true,
+      width: 1031,
+      ground: [[0, 1031]],
+      doors: [{ x0: 60, x1: 162, to: 31 }, { x0: 890, x1: 972, to: 25 }],
+      slopes: [
+        [[602, 222], [622, 240], [650, 256], [690, 277]],         // steps off the shelf's right end
+        [[540, 222], [562, 196], [602, 172], [680, 172]],         // rock stairs above the shelf
+        [[75, 118], [130, 114], [185, 126], [250, 148], [322, 180]]   // plank walk, top left
+      ],
+      platforms: [
+        [408, 396, 48],             // crate of crystals
+        [596, 402, 74],             // ore cart
+        [688, 281, 143],            // beam landing by the ladder
+        [250, 222, 352],            // the long rock shelf
+        [366, 118, 188],            // plank stand over it
+        [725, 114, 220]             // planks hung from the library's arch
+      ],
+      enemies: []
     }
   ];
 
@@ -4188,6 +4259,88 @@
     gameState = "playing";
   }
 
+  // ---------- The library's bookcase ----------
+  // Once the Inferno Lord is beaten and his altar burns, the bookcase at the
+  // library's far left catches fire: it chars, then burns away from the top
+  // down to a heap of ash, baring the archway painted in library_arch.webp.
+  // How far along it is lives on the boss (caseT), so checkpoints keep it.
+  var LIBRARY_ARCH = loadArt("assets/library_arch.webp");
+  var CASE_CATCH = 60, CASE_BURN = 150, CASE_S = 580 / 768, CASE_Y = 392;   // CASE_Y: the art's top edge in the painting
+  // the bookcase's outline, in the painting's pixels
+  var CASE_SHAPE = [[0, 405], [20, 400], [66, 394], [118, 408], [130, 445], [124, 470], [120, 590], [112, 624], [70, 640], [50, 630], [34, 614], [0, 605]];
+  function bookcaseGone(){ return !!(boss && boss.caseT >= CASE_CATCH + CASE_BURN); }
+  function caseFront(t){ return CASE_Y + 4 + 252 * Math.max(0, Math.min(1, (t - CASE_CATCH) / CASE_BURN)); }   // where the fire has eaten down to
+  function updateBookcase(dt){
+    var d = STAGES[stageIndex].door, b = boss;
+    if (!d || !d.bookcase || !b || b.state !== "dead" || bookcaseGone()) return;
+    if (!b.altar || b.altar.t < ALTAR_LIT + 45) return;                      // the altar has its moment first
+    var was = b.caseT || 0;
+    b.caseT = was + dt;
+    if (!was){ SFX.play("ignite", 0.8); shake = Math.max(shake, 4); }
+    if (Math.floor(was / 24) !== Math.floor(b.caseT / 24)) SFX.play("sizzle", 0.4);
+    var fy = ((b.caseT < CASE_CATCH ? CASE_Y + 40 + Math.random() * 180 : caseFront(b.caseT))) * CASE_S - 12;
+    if (Math.random() < 0.8 * dt){                                           // embers and flakes of ash
+      var life = 26 + Math.random() * 30;
+      explosionParticles.push({ x: Math.random() * 94, y: fy, vx: (Math.random() - 0.3) * 1.2, vy: -0.8 - Math.random() * 2.2,
+        life: life, maxLife: life, size: 1.2 + Math.random() * 2.4, color: ["255,190,80", "255,110,30", "80,70,66"][Math.floor(Math.random() * 3)] });
+    }
+    if (bookcaseGone()){                                                     // the last of it drops into the ash
+      SFX.play("slam", 0.6); shake = Math.max(shake, 9); buzz(60);
+      for (var i = 0; i < 26; i++){
+        var l2 = 24 + Math.random() * 26;
+        explosionParticles.push({ x: 40 + Math.random() * 65, y: GROUND_Y - 4, vx: (Math.random() - 0.4) * 3, vy: -Math.random() * 3,
+          life: l2, maxLife: l2, size: 2 + Math.random() * 3.5, color: ["95,85,80", "60,52,50", "255,140,50"][i % 3] });
+      }
+    }
+  }
+  function drawCaseFlame(x, y, w, hh, t){
+    ctx.fillStyle = "rgba(255,95,25,0.55)";
+    for (var k = 0; k < 2; k++){
+      var W = w * (k ? 0.55 : 1), H = hh * (k ? 0.6 : 1) * (0.8 + 0.2 * Math.sin(t * 0.31 + x)), lean = Math.sin(t * 0.17 + x * 0.3) * w * 0.45;
+      ctx.beginPath(); ctx.moveTo(x - W, y);
+      ctx.quadraticCurveTo(x - W * 1.1, y - H * 0.45, x + lean, y - H);
+      ctx.quadraticCurveTo(x + W * 1.1, y - H * 0.4, x + W, y);
+      ctx.quadraticCurveTo(x, y + W * 0.7, x - W, y); ctx.fill();
+      ctx.fillStyle = "rgba(255,215,110,0.75)";
+    }
+  }
+  // drawn straight onto the painting (called from drawBackground)
+  function drawBookcase(){
+    var d = STAGES[stageIndex].door, b = boss;
+    if (!d || !d.bookcase || !b || !b.caseT || !LIBRARY_ARCH.ready) return;
+    var t = b.caseT, front = caseFront(t), done = bookcaseGone(), i;
+    ctx.save();
+    ctx.translate(-camX, -camY + (STAGES[stageIndex].paintOffsetY || 0));
+    ctx.scale(CASE_S, CASE_S);
+    if (!done){                                                              // what's left of it, charring
+      ctx.save();
+      ctx.beginPath(); CASE_SHAPE.forEach(function(p, n){ if (n) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.closePath();
+      ctx.fillStyle = "rgba(12,5,3," + (0.72 * Math.min(1, t / CASE_CATCH)).toFixed(2) + ")"; ctx.fill();
+      ctx.restore();
+    }
+    ctx.save();
+    if (!done){                                                              // the arch shows above the fire's ragged edge
+      ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(180, 0);
+      for (i = 10; i >= 0; i--) ctx.lineTo(i * 18, front + Math.sin(i * 2.3) * 9 + Math.sin(t * 0.2 + i) * 2);
+      ctx.lineTo(-10, front); ctx.closePath(); ctx.clip();
+    }
+    if (done || t > CASE_CATCH) ctx.drawImage(LIBRARY_ARCH, 0, CASE_Y, LIBRARY_ARCH.naturalWidth / 1.5, LIBRARY_ARCH.naturalHeight / 1.5);
+    ctx.restore();
+    if (!done){
+      ctx.globalCompositeOperation = "lighter";
+      var grow = Math.min(1, t / CASE_CATCH), cy = t < CASE_CATCH ? 520 : front;
+      var g = ctx.createRadialGradient(60, cy, 8, 60, cy, 170);
+      g.addColorStop(0, "rgba(255,130,40," + (0.4 * grow).toFixed(2) + ")"); g.addColorStop(1, "rgba(255,80,20,0)");
+      ctx.fillStyle = g; ctx.fillRect(-120, cy - 170, 360, 340);
+      if (t < CASE_CATCH) for (i = 0; i < 9; i++){                           // catching, shelf by shelf from the floor up
+        var q = grow * 1.5 - i * 0.12;
+        if (q > 0) drawCaseFlame(12 + (i * 37) % 104, 612 - i * 22, 9 * Math.min(1, q), 46 * Math.min(1, q), t);
+      }
+      else for (i = 0; i < 9; i++) drawCaseFlame(6 + i * 14, front + 5 + Math.sin(i * 2.3) * 9, 10, 44 + 16 * Math.sin(i * 1.7), t);
+    }
+    ctx.restore();
+  }
+
   // ---------- Checkpoints ----------
   // Beating a boss saves a copy of the whole run: you (flask, abilities,
   // map, imp count) and every stage as you left it. A soul altar rises out of
@@ -4388,6 +4541,7 @@
   }
 
   function loadStage(index, from){
+    var cameFrom = stageIndex;
     if (timeAlive > 0) SFX.play("stage");
     vortexOpenT = -1; vortexEnterT = -1; vortexExit = null;
     bossTrack = null;
@@ -4433,7 +4587,8 @@
       shake = Math.max(shake, 8);
       explosionFlash = { x: player.x + player.w/2, y: GROUND_Y - 80, t: 0, maxT: 26 };
     } else if (from === "door"){
-      player.x = (stage.doorIn || 120) - player.w / 2;
+      var din = (stage.doors || []).filter(function(d){ return d.to === cameFrom; })[0];   // out of the doorway that leads back
+      player.x = (din ? (din.x0 + din.x1) / 2 : stage.doorIn || 120) - player.w / 2;
       if (stage.door && stage.door.y !== undefined) player.y = stage.door.y - player.h;
       player.facing = 1;
     } else if (from === "below"){
@@ -4794,6 +4949,8 @@
     "23":   { x: -130, y: -140, w: 112, h: 56, name: "Rune Ramparts", color: "#4a2418" },
     "24":   { x: -260, y: -140, w: 112, h: 56, name: "Molten Harbor", color: "#5a2a14" },
     "25":   { x: -390, y: -140, w: 112, h: 56, name: "Burning Library", color: "#4e2410" },
+    "32":   { x: -520, y: -140, w: 112, h: 56, name: "Mine Tunnel", color: "#5a3420" },
+    "31":   { x: -650, y: -140, w: 112, h: 56, name: "Gold Gulch Mine", color: "#7a4a1e" },
     // the sewers, under the Root Hollow and running east
     "26":   { x: 260, y: 314, w: 112, h: 56, name: "Sewer Shaft",   color: "#2f4420" },
     "27":   { x: 390, y: 314, w: 112, h: 56, name: "Toxic Sewers",  color: "#3f5c1e" },
@@ -4811,7 +4968,7 @@
   // doors between rooms: [roomA, roomB, x, y, vertical]
   var MAP_DOORS = [
     ["12", "0", -9, 28, false], ["0", "1", 121, 28, false], ["1", "4", 251, 28, false], ["4", "5", 381, 28, false],
-    ["1", "boss", 186, 60, true], ["8", "boss", 121, 132, false], ["13", "8", -9, 132, false], ["5", "14", 511, 14, false], ["15", "7", 381, 132, false], ["boss", "15", 251, 120, false], ["15", "16", 316, 170, true], ["16", "17", 316, 240, true], ["17", "18", 381, 272, false], ["18", "19", 511, 272, false], ["16", "20", 381, 202, false], ["0", "21", 56, -7, true], ["21", "22", 56, -77, true], ["23", "22", -9, -112, false], ["24", "23", -139, -126, false], ["25", "24", -269, -112, false],
+    ["1", "boss", 186, 60, true], ["8", "boss", 121, 132, false], ["13", "8", -9, 132, false], ["5", "14", 511, 14, false], ["15", "7", 381, 132, false], ["boss", "15", 251, 120, false], ["15", "16", 316, 170, true], ["16", "17", 316, 240, true], ["17", "18", 381, 272, false], ["18", "19", 511, 272, false], ["16", "20", 381, 202, false], ["0", "21", 56, -7, true], ["21", "22", 56, -77, true], ["23", "22", -9, -112, false], ["24", "23", -139, -126, false], ["25", "24", -269, -112, false], ["32", "25", -399, -112, false], ["31", "32", -529, -112, false],
     ["17", "26", 316, 310, true], ["26", "27", 381, 342, false], ["27", "28", 511, 342, false], ["28", "29", 641, 342, false], ["26", "30", 316, 380, true],
     ["5", "6", 446, 60, true], ["6", "7", 446, 100, true],
     ["9", "10", 816, -172, true], ["10", "11", 881, -222, false]
@@ -5330,6 +5487,10 @@
       var w = stageState[7].boss;
       if (w){ w.state = "dead"; w.dead_t = 999; w.hp = 0; w.saved = true; }
     }
+    if (i === 31 || i === 32){                                                 // the inferno lord beaten, his bookcase burnt
+      var lb = stageState[25].boss;
+      lb.state = "dead"; lb.dead_t = 999; lb.hp = 0; lb.saved = true; lb.caseT = 999;
+    }
     if (i >= 8) p.potions[0] = true;                               // first-screen flask
     if (i >= 9) p.potions[8] = true;                               // Frozen Den flask
     var extra = Object.keys(p.potions).length;
@@ -5421,16 +5582,21 @@
   // Down (or S, or the ▼ button on touch screens) to go through to stage "to",
   // arriving at its doorIn x. A pulsing ▼ marks the spot.
   // A door up on a ledge gives the ledge's top as its y.
+  // A stage with several lists them in stage.doors.
+  function openDoors(){
+    var st = STAGES[stageIndex];
+    return (st.doors || (st.door ? [st.door] : [])).filter(function(d){ return !d.bookcase || bookcaseGone(); });
+  }
   function atDoor(){
-    var d = STAGES[stageIndex].door;
-    if (!d || !player || !player.onGround) return null;
-    var cx = player.x + player.w / 2;
-    return cx >= d.x0 && cx <= d.x1 && Math.abs(player.y + player.h - (d.y === undefined ? GROUND_Y : d.y)) <= 4 ? d : null;
+    if (!player || !player.onGround) return null;
+    var cx = player.x + player.w / 2, feet = player.y + player.h;
+    return openDoors().filter(function(d){ return cx >= d.x0 && cx <= d.x1 && Math.abs(feet - (d.y === undefined ? GROUND_Y : d.y)) <= 4; })[0] || null;
   }
   function drawDoorHint(){
-    var d = STAGES[stageIndex].door;
-    if (!d || gameState === "start") return;
-    var cx = (d.x0 + d.x1) / 2 - camX, here = !!atDoor(), t = timeAlive, floorY = d.y === undefined ? GROUND_Y : d.y;
+    if (gameState !== "start") openDoors().forEach(drawDoorway);
+  }
+  function drawDoorway(d){
+    var cx = (d.x0 + d.x1) / 2 - camX, here = atDoor() === d, t = timeAlive, floorY = d.y === undefined ? GROUND_Y : d.y;
     var pulse = 0.5 + 0.5 * Math.sin(t * 0.08);
     // a faint glow in the doorway, always, so it reads as a way in
     var gy = floorY - 70;
@@ -5455,6 +5621,7 @@
       ctx.save();
       ctx.font = "10px 'Press Start 2P', monospace";
       var w = ctx.measureText(label).width + 18;
+      px = Math.max(w / 2 + 6, Math.min(VW - w / 2 - 6, px));      // all of it on screen
       roundRect(px - w / 2, py - 14, w, 22, 6);
       ctx.fillStyle = "rgba(8,16,26,0.85)"; ctx.fill();
       ctx.strokeStyle = "rgba(160,225,255,0.9)"; ctx.lineWidth = 1.5; ctx.stroke();
@@ -5751,7 +5918,7 @@
     updateHealPops(dt);
     updateIceHeart(dt);
     updateFlask(dt);
-    if (gameState === "playing") updateCheckpoint(dt);
+    if (gameState === "playing"){ updateCheckpoint(dt); updateBookcase(dt); }
 
     var targetCam = player.x + player.w/2 - VW/2;
     targetCam = clampCam(targetCam);
@@ -8649,6 +8816,7 @@
     if (STAGES[stageIndex].paintedLevel){
       var pb = BACKDROPS[backdrop];
       if (pb && pb.ready) ctx.drawImage(pb.img, -camX, -camY + (STAGES[stageIndex].paintOffsetY || 0), pb.w, pb.h);   // pinned to the world, so its ledges are the real ones
+      if (pb && pb.ready) drawBookcase();
       else { ctx.fillStyle = "#1c3346"; ctx.fillRect(0, 0, VW, VH); }
       return;
     }
