@@ -729,6 +729,8 @@
   // instant, retro). Big moments can use recorded files: put a path in
   // SFX_FILES and it replaces the synthesized version once it has loaded.
   var SFX_FILES = {
+    trainRide: "assets/sfx_train_ride.mp3",   // the ride, a loop; trainPull: a train slowing to a stop (both played by hold)
+    trainPull: "assets/sfx_train_stop.mp3",
     roar: "",        // golem wakes up
     bossDeath: ""    // golem is shattered
   };
@@ -828,12 +830,6 @@
         tone({ type: "square", f0: 150, f1: 55, dur: 0.2, vol: 0.28 * v, lp: 700 });
         tone({ type: "triangle", f0: 640, f1: 590, dur: 0.35, vol: 0.12 * v });
         hiss({ filter: "highpass", f0: 1800, f1: 4200, dur: 2.3, vol: 0.26 * v, attack: 0.06, delay: 0.16 });
-      },
-      clack: function(v){
-        [0, 0.09].forEach(function(d){
-          hiss({ filter: "bandpass", f0: 1500, q: 2, dur: 0.05, vol: 0.4 * v, delay: d });
-          tone({ type: "sine", f0: 140, f1: 70, dur: 0.07, vol: 0.35 * v, delay: d });
-        });
       },
       deflect: function(v){
         tone({ type: "triangle", f0: 1500, f1: 2300, dur: 0.28, vol: 0.2 * v });
@@ -945,6 +941,34 @@
       if (v <= 0.02) return;
       try { SOUNDS[name](v); } catch(e){}
     }
+    // A long recording that follows the game: call it every frame with how loud,
+    // how fast and (at, in seconds) where in it the game is now. Stop calling,
+    // as when the game is paused, and it fades out by itself; call again and it
+    // picks up from the right spot. loop: [from, to] in seconds.
+    var held = {};
+    function hold(name, vol, rate, at, loop){
+      var b = buffers[name], h = held[name], now, v = muted ? 0 : vol;
+      if (!ac || !b || ac.state !== "running") return;
+      now = ac.currentTime;
+      if (h && (now - h.seen > 0.3 || (!loop && Math.abs(h.at + now - h.from - at) > 0.35))){ letGo(h, now); h = null; }
+      if (!h){
+        if (!loop && at >= b.duration) return;
+        h = held[name] = { src: ac.createBufferSource(), g: ac.createGain(), from: now, at: at, seen: now };
+        h.src.buffer = b; h.g.gain.value = 0;
+        if (loop){ h.src.loop = true; h.src.loopStart = loop[0]; h.src.loopEnd = loop[1]; }
+        h.src.connect(h.g); h.g.connect(out); h.src.start(now, Math.max(0, at));
+      }
+      h.seen = now;
+      h.src.playbackRate.value = rate;
+      h.g.gain.cancelScheduledValues(now);
+      h.g.gain.setTargetAtTime(v, now, 0.06);
+      h.g.gain.setTargetAtTime(0, now + 0.2, 0.08);
+      h.src.stop(now + 1.2);
+    }
+    function letGo(h, now){
+      h.g.gain.cancelScheduledValues(now); h.g.gain.setTargetAtTime(0, now, 0.05);
+      try { h.src.stop(now + 0.4); } catch(e){}
+    }
     function setMuted(m){
       muted = m;
       if (out) out.gain.value = m ? 0 : 0.6 * sfxVol;
@@ -960,7 +984,7 @@
       sfxIce.volume = 0.9 * sfxVol;
       sfxDoor.volume = 0.9 * sfxVol;
     }
-    return { init: init, play: play, setMuted: setMuted, setVolumes: setVolumes, isMuted: function(){ return muted; } };
+    return { init: init, play: play, hold: hold, held: held, setMuted: setMuted, setVolumes: setVolumes, isMuted: function(){ return muted; } };
   })();
   ["pointerdown", "keydown", "touchstart"].forEach(function(evt){
     document.addEventListener(evt, SFX.init, { capture: true });
@@ -4988,6 +5012,12 @@
   var RIDE_DIST = RIDE_SPEED * (RIDE_UP / 2 + RIDE_RUN + RIDE_DOWN / 2);
   var RIDE_LEN = RIDE_WAIT + RIDE_UP + RIDE_RUN + RIDE_DOWN;
   function rideHere(){ return STAGES[stageIndex].ride ? stageState[stageIndex].ride : null; }
+  // The recordings: the train running (looped; higher and louder with speed),
+  // and one pulling up, lined up so that it falls still (PULL_AT seconds in)
+  // as the train in the game stops. toStop: frames until then.
+  var PULL_AT = 6.5, RIDE_LOOP = [0.2, 7.19];
+  function trainRunning(k){ if (k > 0.02) SFX.hold("trainRide", 0.62 * Math.min(1, k * 1.4), 0.6 + 0.4 * k, 0.2, RIDE_LOOP); }
+  function trainPulling(toStop, vol){ var at = PULL_AT - toStop / 60; if (at >= 0) SFX.hold("trainPull", vol, 1, at); }
   function rideOver(){ var q = rideHere(); return !!q && q.t >= RIDE_LEN; }
   function updateRide(dt){
     var q = rideHere();
@@ -5001,13 +5031,14 @@
     if (at(10)) SFX.play("trainWhistle", 0.6);
     if (at(RIDE_WAIT)){ SFX.play("trainStop", 0.5); shake = Math.max(shake, 5); }
     if (at(RIDE_LEN - RIDE_DOWN - 60)) SFX.play("trainWhistle", 0.6);
-    if (!q.home && !player.barricadeGone && q.t >= RIDE_LEN - 130){ loadStage(STATION, "door"); return; }   // the first time in: see it from outside
-    if (at(RIDE_LEN - 150)) SFX.play("trainBrakes", 0.6);
+    if (!q.home && !player.barricadeGone && q.t >= RIDE_LEN - RIDE_DOWN + 40){ loadStage(STATION, "door"); return; }   // the first time in: see it from outside
+    if (q.t > RIDE_LEN - PULL_AT * 60 && (q.home || player.barricadeGone)) trainPulling(RIDE_LEN - q.t, 0.95);
+    else trainRunning(q.v / RIDE_SPEED);
     if (at(RIDE_LEN)){ SFX.play("trainStop", 0.8); shake = Math.max(shake, 7); }
     if (q.v > 0.05){
       q.chuff += q.v * dt; q.clack += q.v * dt;
-      if (q.chuff > 80){ q.chuff -= 80; SFX.play("chuff", 0.22); }
-      if (q.clack > 400){ q.clack -= 400; SFX.play("clack", 0.5); shake = Math.max(shake, 1.6); }   // over a rail joint
+      if (q.chuff > 80){ q.chuff -= 80; SFX.play("chuff", 0.12); }
+      if (q.clack > 400){ q.clack -= 400; shake = Math.max(shake, 1.6); }   // over a rail joint
     }
   }
   // The country outside, seen through the carriage windows: one long strip
@@ -5085,7 +5116,7 @@
   var ST_TRAIN = loadArt("assets/station_train.webp"), ST_FRONT = loadArt("assets/station_front.webp");
   var ST_TRAIN_AT = [0.28416, 0.46685, 0.52329, 0.35359], ST_FRONT_AT = [0.74534, 0.46961, 0.25466, 0.37569], ST_VANISH = [1.151, 0.64527];
   var BARR_ART = loadArt("assets/barricade.webp"), BARR_HEAP = loadArt("assets/barricade_broken.webp"), BARR_H = 176, BARR_EDGE = 2590;
-  var IN_WAIT = 55, IN_HIT = IN_WAIT + 135, IN_STOP = IN_HIT + 42, IN_OFF = IN_STOP + 50, IN_END = IN_OFF + 150;   // frames
+  var IN_WAIT = 80, IN_HIT = IN_WAIT + 200, IN_STOP = IN_HIT + 42, IN_OFF = IN_STOP + 50, IN_END = IN_OFF + 150;   // frames
   var IN_S0 = 0.4, IN_S1 = 0.93;                       // its scale as it comes into sight, and as it hits
   var barrCd = 0, barrJolt = 0;
   function trainScene(){ return stageIndex === STATION ? stageState[STATION].barr : null; }
@@ -5160,13 +5191,13 @@
     s = stationScale(b.t);
     function at(f){ return was < f && b.t >= f; }
     if (at(8)) SFX.play("trainWhistle", 0.45);
-    if (at(IN_WAIT + 40)) SFX.play("trainWhistle", 0.9);
-    if (at(IN_HIT - 45)) SFX.play("trainBrakes");
+    trainPulling(IN_STOP - b.t, Math.min(1, 0.35 + 0.65 * b.t / IN_HIT));
+    if (at(IN_WAIT + 70)) SFX.play("trainWhistle", 0.9);
     if (b.t > IN_WAIT && b.t < IN_STOP){
       b.chuff -= dt;
       if (b.chuff <= 0){
         b.chuff = 10; q = stationPoint(0.372, 0.478, s);
-        SFX.play("chuff", 0.2 + 0.7 * s);
+        SFX.play("chuff", 0.1 + 0.4 * s);
         for (i = 0; i < 3; i++) steamPuff(q.x, q.y, 0.8 + Math.random() * 1.2, -1 - Math.random() * 1.6, 1.5 + 8 * s * (0.6 + Math.random() * 0.6), 30 + Math.random() * 26, i > 0);
       }
       front = stationPoint(0.3, 0.8, s);
