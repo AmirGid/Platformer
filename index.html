@@ -6602,7 +6602,7 @@
 
   // TESTING ONLY (see TEST_STAGE): drop straight into a stage with the
   // abilities, flasks and bosses the normal route would leave you with.
-  var TEST_ENTRY = { 2: "top", 6: "top", 7: "top", 8: "right", 9: "portal", 10: "below" };
+  var TEST_ENTRY = { 2: "top", 6: "top", 7: "top", 8: "right", 9: "portal", 10: "below", 13: "right" };
   // &all: as if you'd done everything there is before coming here
   var TEST_ALL = /[?&]all\b/.test(location.search);
   function giveEverything(at){
@@ -9787,7 +9787,7 @@
   //           Your attack swats them out of the air.
   //   blink - fades out and reappears behind you, then slashes.
   // Its ghostly body can be walked through; your sword hurts it any time.
-  var WRAITH_HP = 28;
+  var WRAITH_HP = 50;
   var WRAITH_NAME = "WRAITH KNIGHT";
   var WRAITH_Y = GROUND_Y - 152;     // eye height while hovering
   var WRAITH_DIE_T = 90;             // the portal opens this long after it dies
