@@ -601,7 +601,7 @@
   // the Frost Wyrm's fight
   var wyrmMusic = new Audio("assets/wyrm_music.mp3");
   wyrmMusic.loop = true;
-  wyrmMusic.preload = "none";              // fetched once the Obsidian Gate loads
+  wyrmMusic.preload = "none";              // fetched once the Frostwyrm Lair loads
   // Itay's fight in the secret lab: "Machine Pulse"
   var itayMusic = new Audio("assets/itay_music.mp3");
   itayMusic.loop = true;
@@ -806,6 +806,35 @@
     }
 
     var SOUNDS = {
+      // the train: whistle, chuffs, brakes, and the clank and hiss as it stops
+      trainWhistle: function(v){
+        [[0, 0.35], [0.5, 1.5]].forEach(function(n){
+          [523, 622, 740, 880].forEach(function(f, i){
+            tone({ type: "triangle", f0: f * 0.97, f1: f, dur: n[1], vol: (0.075 - i * 0.01) * v, attack: 0.07, delay: n[0], vib: [5.5, 5] });
+          });
+          hiss({ filter: "bandpass", f0: 1900, q: 0.8, dur: n[1], vol: 0.09 * v, attack: 0.05, delay: n[0] });
+        });
+      },
+      chuff: function(v){
+        hiss({ filter: "bandpass", f0: 900, f1: 320, q: 0.7, dur: 0.17, vol: 0.42 * v, attack: 0.012 });
+        tone({ type: "sine", f0: 95, f1: 45, dur: 0.13, vol: 0.32 * v });
+      },
+      trainBrakes: function(v){
+        tone({ type: "sawtooth", f0: 2300, f1: 1500, dur: 2.1, vol: 0.035 * v, attack: 0.3, lp: 4200, vib: [23, 45] });
+        tone({ type: "triangle", f0: 3150, f1: 2050, dur: 2, vol: 0.04 * v, attack: 0.4, vib: [17, 60] });
+        hiss({ filter: "bandpass", f0: 3200, f1: 1800, q: 3, dur: 2.2, vol: 0.14 * v, attack: 0.3 });
+      },
+      trainStop: function(v){
+        tone({ type: "square", f0: 150, f1: 55, dur: 0.2, vol: 0.28 * v, lp: 700 });
+        tone({ type: "triangle", f0: 640, f1: 590, dur: 0.35, vol: 0.12 * v });
+        hiss({ filter: "highpass", f0: 1800, f1: 4200, dur: 2.3, vol: 0.26 * v, attack: 0.06, delay: 0.16 });
+      },
+      clack: function(v){
+        [0, 0.09].forEach(function(d){
+          hiss({ filter: "bandpass", f0: 1500, q: 2, dur: 0.05, vol: 0.4 * v, delay: d });
+          tone({ type: "sine", f0: 140, f1: 70, dur: 0.07, vol: 0.35 * v, delay: d });
+        });
+      },
       deflect: function(v){
         tone({ type: "triangle", f0: 1500, f1: 2300, dur: 0.28, vol: 0.2 * v });
         tone({ type: "sine", f0: 3100, f1: 2700, dur: 0.4, vol: 0.09 * v });
@@ -1056,7 +1085,7 @@
   })();
 
   // Landscape ice art: the Frozen Den's crystal cave and the frozen wastes
-  // outside the Obsidian Gate. heightK = drawn height as a multiple of the
+  // outside the Frostwyrm Lair. heightK = drawn height as a multiple of the
   // screen (extra room to scroll up through in tall stages); dim = how much
   // to darken it so sprites read on top.
   // The shadow realm (stages H, J, K) uses the same scrolling, with a violet
@@ -1101,6 +1130,8 @@
    ["waterfall", "assets/waterfall_background.jpg", 580 / 540, 0, "14,8,6"],
    ["ghost_town", "assets/ghost_town_background.jpg", 580 / 540, 0, "14,8,6"],
    ["saloon", "assets/saloon_background.jpg", 580 / 540, 0, "12,8,6"],
+   ["train_car", "assets/train_car.webp", 580 / 540, 0, "12,8,6"],
+   ["station", "assets/station_background.jpg", 580 / 540, 0, "6,18,36"],
    // the sewers under the Root Hollow, all drawn 1:1 with the world (the
    // shaft is a tall painting, over three screens high)
    ["sewer_shaft", "assets/sewer_shaft_background.jpg", 1833 / 540, 0, "6,10,4"],
@@ -1233,7 +1264,7 @@
     });
   })();
 
-  // Frost Wyrm boss (Obsidian Gate). Faces RIGHT natively. anchor = the
+  // Frost Wyrm boss (Frostwyrm Lair). Faces RIGHT natively. anchor = the
   // point of the body that sits at the wyrm's x/y, in source px.
   var WYRM_SCALE = 0.8;
   var WYRM_SPRITES = {};
@@ -1609,7 +1640,7 @@
   //                            | pit                                 | pit
   //   [8] Smoldering Den = [2] Molten Core / [3] Frozen Spire   [6] The Chute
   //                            (E: not built yet)                    | pit
-  //                                                             [7] Obsidian Gate
+  //                                                             [7] Frostwyrm Lair
   //   A portal on a secret ledge in the Frozen Den (double jump + dash) leads
   //   to the shadow realm, off on its own:
   //   [10] Shadow Cliffs = [11] Ruined Cathedral (the Wraith Knight)
@@ -1796,7 +1827,7 @@
     },
     {
       // G: a narrow shaft. You drop in from Cinder Cliffs and work your way
-      // down the ledges; the pit at the bottom drops into the Obsidian Gate.
+      // down the ledges; the pit at the bottom drops into the Frostwyrm Lair.
       // Climbing back up out of the top returns to Cinder Cliffs.
       name: "The Chute",
       exits: {},
@@ -1808,7 +1839,7 @@
       entryTop: { x: 160, y: -1360 },
       exitTop: { y: -1330, to: 5 },
       dropPit: { pit: 0, to: 7 },
-      entryBelowX: 620,             // where you pop up after climbing back out of the Obsidian Gate
+      entryBelowX: 620,             // where you pop up after climbing back out of the Frostwyrm Lair
       ground: [[0, 380], [580, 960]],
       platforms: [
         [80, -1150, 200], [380, -1050, 160], [640, -950, 160],
@@ -1827,9 +1858,11 @@
     },
     {
       // F: frozen wastes. Past the frost golems the Frost Wyrm guards the
-      // Obsidian Gate; the gate stays sealed in ice until the wyrm is dead.
-      name: "Obsidian Gate",
-      exits: { left: 15 },          // west: Glacier Falls
+      // far end; the way on east is barricaded until you've come round to
+      // the other side of it on the train.
+      name: "Frostwyrm Lair",
+      exits: { left: 15, right: 38 },   // west: Glacier Falls; east (once the barricade is down): the Frozen Station
+      barricade: { x: 2650, base: 478, side: 1, frost: 2550 },   // only its plank ends poke into view, under a frost wall whose face is at frost
       backdrop: "tundra",
       ice: true,
       oneWay: true,
@@ -2059,7 +2092,7 @@
       enemies: []
     },
     {
-      // West of the Obsidian Gate: a single frozen screen whose ledges are
+      // West of the Frostwyrm Lair: a single frozen screen whose ledges are
       // the ones painted in its backdrop (the art is drawn 1:1 with the
       // world, so they line up). A hole under the ice arch drops into the
       // Sunken River.
@@ -2672,7 +2705,10 @@
       oneWay: true,
       width: 1031,
       ground: [[0, 1031]],
-      door: { x0: 312, x1: 374, y: 400, to: 36, street: true, sign: true },
+      doors: [
+        { x0: 312, x1: 374, y: 400, to: 36, street: true, sign: true },
+        { x0: 610, x1: 690, to: 37, train: true, sign: true }       // aboard the train, once it's in
+      ],
       doorIn: 343,
       slopes: [
         [[145, 236], [188, 206], [254, 194]]                      // the saloon's side roof
@@ -2740,6 +2776,61 @@
       gunslingerX: 720,
       altarXs: [345, 530, 710],     // clear floor between the bar and the tables
       enemies: []
+    },
+    {
+      // Aboard the train that pulls into the Ghost Town once the Gunslinger
+      // is beaten. The painting is the level: the carriage floor, the
+      // benches, the stove and the luggage rack. The windows are holes with
+      // the country rolling past behind them (drawRideView). The door opens
+      // when it stops; where it leads depends on where you got on.
+      name: "Midnight Train",
+      exits: {},
+      backdrop: "train_car",
+      paintedLevel: true,
+      paintOffsetY: -40,
+      oneWay: true,
+      width: 1031,
+      ground: [[0, 1031]],
+      ride: true,
+      door: { x0: 32, x1: 104, to: 38, ride: true, sign: true },   // loadStage points it back at the town on the way home
+      doorIn: 68,
+      platforms: [
+        [114, 366, 86],             // benches
+        [376, 366, 116],
+        [538, 366, 118],
+        [684, 366, 134],
+        [830, 366, 92],
+        [274, 318, 52],             // the stove
+        [97, 143, 838]              // luggage rack
+      ],
+      enemies: []
+    },
+    {
+      // Where the train from the Ghost Town pulls up: a snowed-in station
+      // just east of the Frost Wyrm's lair. The painting is the level: the
+      // boardwalk, the ice shelves, the train's roofs and the station house.
+      name: "Frozen Station",
+      exits: { left: 7 },
+      barricade: { x: 262, base: 456, side: -1 },      // across the tracks: the train goes through it the first time it pulls in
+      backdrop: "station",
+      paintedLevel: true,
+      paintOffsetY: -40,
+      oneWay: true,
+      width: 1031,
+      ground: [[0, 1031]],
+      doors: [{ x0: 726, x1: 800, to: 37, depot: true, sign: true }],   // back aboard
+      slopes: [[[790, 314], [866, 268], [1031, 250]]],                 // the station house's roof
+      platforms: [
+        [62, 382, 56], [32, 346, 54],                 // crates, bottom left
+        [0, 322, 216],                                // the lower ice shelf
+        [60, 264, 48],                                // crates on it
+        [140, 268, 174], [162, 168, 82],              // the water tower's shelf and its deck
+        [386, 292, 92], [484, 271, 92], [566, 299, 56], [626, 278, 168],   // the train: boiler, cab, coal, carriage
+        [642, 414, 100],                              // crates and a barrel by the line
+        [790, 242, 174], [917, 184, 114],             // the lookout's decks
+        [926, 418, 58], [981, 388, 50]                // crates by the station house
+      ],
+      enemies: []
     }
   ];
 
@@ -2770,7 +2861,7 @@
   // Frozen stages: the frost backdrops. Their walking enemies are frost golems.
   function isFrostStage(i){
     var b = STAGES[i].backdrop;
-    return b === "frost" || b === "den" || b === "tundra" || b === "glacier";
+    return b === "frost" || b === "den" || b === "tundra" || b === "glacier" || b === "station";
   }
 
   function makeEnemy(spawnX, rangeLo, rangeHi, speed, spawnY, golem){
@@ -4770,7 +4861,7 @@
       hasForceField:false, ffKills:0, ffT:0,                   // Itay's heart: a force field every third kill
       canDeflect:false, deflects:0,                           // the Inferno Lord's heart: a well-timed hit sends shots back
       hasHeal:false, healHits:0, heals:0,                     // Agam's heart: heal 1 for every 5 sword hits
-      crystalHits:0, crystalCd:0, crystalT:-1, crystalGone:false   // Glacier Falls' breakable crystals
+      crystalHits:0, crystalCd:0, crystalT:-1, crystalGone:false, barricadeGone:false   // Glacier Falls' breakable crystals
     };
     checkpoint = null; checkpointDue = 0; checkpointNoteT = 0;
     mapOpen = false;
@@ -4814,6 +4905,338 @@
     iceHeart = null;
     loadStage(PROLOGUE_STAGE, "left");
     gameState = "playing";
+  }
+
+  // ---------- The train ----------
+  // With the Gunslinger beaten, the next time you step out into the Ghost
+  // Town a train comes round the bend, grows down the track and stops in the
+  // street. Its door leads aboard (stage 37), and off it goes. TRAIN_ART is
+  // cut from a painting of the town with the train in it, so scaling it about
+  // the bend (TRAIN_BEND) moves it along the painted rails; TRAIN_STOP is
+  // where it halts. All in a 2576-wide copy of the painting's pixels.
+  // stageState[35].train holds how far along it is, so checkpoints keep it.
+  var TOWN = 35, TRAIN_ART = loadArt("assets/train.webp"), TRAIN_VIEW = loadArt("assets/train_view.jpg");
+  var TRAIN_K = 1031 / 2576, TRAIN_BEND = [1616, 994], TRAIN_AT = [672, 646, 1144, 756], TRAIN_STOP = 0.72;
+  var TRAIN_WAIT = 70, TRAIN_COME = 500;             // frames: a beat after you walk out, then the run in
+  function gunslingerDown(){ var g = stageState[36].boss; return !!g && g.state === "dead"; }
+  function trainHere(){ return stageIndex === TOWN ? stageState[TOWN].train : null; }
+  function trainIn(){ var t = trainHere(); return !!t && t.t >= TRAIN_WAIT + TRAIN_COME; }
+  function trainScale(t){
+    var k = Math.max(0, Math.min(1, (t - TRAIN_WAIT) / TRAIN_COME));
+    return TRAIN_STOP / (1 + 13 * Math.pow(1 - k, 2.1));
+  }
+  function trainPoint(x, y, s){                        // a spot on the train's picture, in the world
+    return { x: (TRAIN_BEND[0] + (x - TRAIN_BEND[0]) * s) * TRAIN_K, y: (TRAIN_BEND[1] + (y - TRAIN_BEND[1]) * s) * TRAIN_K - 40 };
+  }
+  function steamPuff(x, y, vx, vy, size, life, dark){
+    explosionParticles.push({ x: x, y: y, vx: vx, vy: vy, life: life, maxLife: life, size: size, color: dark ? "92,84,92" : "206,200,204" });
+  }
+  function updateTrain(dt){
+    if (stageIndex !== TOWN) return;
+    var st = stageState[TOWN];
+    if (!st.train){
+      if (!gunslingerDown()) return;
+      st.train = { t: 0, chuff: 0 };
+    }
+    var tr = st.train, was = tr.t;
+    tr.t += dt;
+    var end = TRAIN_WAIT + TRAIN_COME, s = trainScale(tr.t), top = trainPoint(980, 650, s), i;
+    function at(f){ return was < f && tr.t >= f; }
+    if (at(20)) SFX.play("trainWhistle", 0.5);
+    if (at(TRAIN_WAIT + 210)) SFX.play("trainWhistle", 0.9);
+    if (at(end - 150)) SFX.play("trainBrakes");
+    if (tr.t < end){
+      var k = Math.max(0, (tr.t - TRAIN_WAIT) / TRAIN_COME);
+      tr.chuff -= dt;
+      if (tr.chuff <= 0 && k > 0){
+        tr.chuff = k < 0.55 ? 11 : 11 + (k - 0.55) * 70;                    // slower and slower as it pulls up
+        SFX.play("chuff", 0.15 + 0.75 * s / TRAIN_STOP);
+        for (i = 0; i < 3; i++) steamPuff(top.x, top.y, 0.4 + Math.random() * 0.8, -1 - Math.random() * 1.6, 1.5 + 9 * s * (0.6 + Math.random() * 0.6), 30 + Math.random() * 26, i > 0);
+        if (k > 0.6) shake = Math.max(shake, 2);
+      }
+    } else if (was < end){                                                   // stopped: a clank and a long breath of steam
+      SFX.play("trainStop"); shake = Math.max(shake, 7); buzz(60);
+      for (i = 0; i < 34; i++){
+        var q = trainPoint(1010 + Math.random() * 330, 1240 + Math.random() * 60, s);
+        steamPuff(q.x, q.y, (Math.random() - 0.7) * 3.2, -0.2 - Math.random() * 1.1, 4 + Math.random() * 6, 40 + Math.random() * 40);
+      }
+    } else if (Math.random() < 0.05 * dt) steamPuff(top.x, top.y, 0.3 + Math.random() * 0.4, -0.7 - Math.random() * 0.5, 3 + Math.random() * 3, 50 + Math.random() * 30, true);
+  }
+  // drawn straight onto the painting (called from drawBackground)
+  function drawTrain(){
+    var tr = trainHere();
+    if (!tr || tr.t < TRAIN_WAIT || !TRAIN_ART.ready) return;
+    var s = trainScale(tr.t), at = trainPoint(TRAIN_AT[0], TRAIN_AT[1], s), moving = !trainIn();
+    var jog = moving ? Math.sin(tr.t * 0.9) * 0.9 * s : 0;
+    ctx.save();
+    ctx.translate(-camX, -camY);
+    ctx.globalAlpha = Math.min(1, (tr.t - TRAIN_WAIT) / 50);
+    ctx.drawImage(TRAIN_ART, at.x, at.y + jog, TRAIN_AT[2] * TRAIN_K * s, TRAIN_AT[3] * TRAIN_K * s);
+    // the headlamp
+    var l = trainPoint(893, 784, s), R = (moving ? 26 : 16) + 60 * s + 3 * Math.sin(timeAlive * 0.13);
+    ctx.globalCompositeOperation = "lighter";
+    var g = ctx.createRadialGradient(l.x, l.y + jog, 0, l.x, l.y + jog, R);
+    g.addColorStop(0, "rgba(255,225,150,0.75)"); g.addColorStop(0.3, "rgba(255,180,80,0.28)"); g.addColorStop(1, "rgba(255,140,40,0)");
+    ctx.fillStyle = g; ctx.fillRect(l.x - R, l.y - R, R * 2, R * 2);
+    ctx.restore();
+  }
+
+  // Aboard: it pulls out, runs from the desert past the burning village and
+  // through the lava lands into the snow, and pulls up at the Frozen Station;
+  // then the door opens. Got on at the station? The same ride backwards.
+  var STATION = 38, RIDE_WAIT = 80, RIDE_UP = 260, RIDE_RUN = 1500, RIDE_DOWN = 300, RIDE_SPEED = 7;
+  var RIDE_DIST = RIDE_SPEED * (RIDE_UP / 2 + RIDE_RUN + RIDE_DOWN / 2);
+  var RIDE_LEN = RIDE_WAIT + RIDE_UP + RIDE_RUN + RIDE_DOWN;
+  function rideHere(){ return STAGES[stageIndex].ride ? stageState[stageIndex].ride : null; }
+  function rideOver(){ var q = rideHere(); return !!q && q.t >= RIDE_LEN; }
+  function updateRide(dt){
+    var q = rideHere();
+    if (!q) return;
+    var was = q.t;
+    q.t += dt;
+    function at(f){ return was < f && q.t >= f; }
+    var up = Math.max(0, Math.min(1, (q.t - RIDE_WAIT) / RIDE_UP)), dn = Math.max(0, Math.min(1, (RIDE_LEN - q.t) / RIDE_DOWN));
+    q.v = RIDE_SPEED * Math.min(up * up * (3 - 2 * up), dn * dn * (3 - 2 * dn));
+    q.x += q.v * dt;
+    if (at(10)) SFX.play("trainWhistle", 0.6);
+    if (at(RIDE_WAIT)){ SFX.play("trainStop", 0.5); shake = Math.max(shake, 5); }
+    if (at(RIDE_LEN - RIDE_DOWN - 60)) SFX.play("trainWhistle", 0.6);
+    if (!q.home && !player.barricadeGone && q.t >= RIDE_LEN - 130){ loadStage(STATION, "door"); return; }   // the first time in: see it from outside
+    if (at(RIDE_LEN - 150)) SFX.play("trainBrakes", 0.6);
+    if (at(RIDE_LEN)){ SFX.play("trainStop", 0.8); shake = Math.max(shake, 7); }
+    if (q.v > 0.05){
+      q.chuff += q.v * dt; q.clack += q.v * dt;
+      if (q.chuff > 80){ q.chuff -= 80; SFX.play("chuff", 0.22); }
+      if (q.clack > 400){ q.clack -= 400; SFX.play("clack", 0.5); shake = Math.max(shake, 1.6); }   // over a rail joint
+    }
+  }
+  // The country outside, seen through the carriage windows: one long strip
+  // of pictures laid end to end (every other one mirrored, so the same land
+  // joins up), each fading into the next. RIDE_LANDS lists them in order.
+  var RIDE_VIEWS = [TRAIN_VIEW, loadArt("assets/train_view_village.jpg"), loadArt("assets/train_view_lava.jpg"), loadArt("assets/train_view_frost.jpg")];
+  var RIDE_LANDS = [0, 0, 1, 1, 2, 2, 2, 3, 3, 3], RIDE_VH = 235, RIDE_VW = 548, RIDE_FADE = 130;
+  var RIDE_STEP = RIDE_VW - RIDE_FADE, ridePanels = [];
+  function ridePanel(i){                               // picture i of the strip, its left edge feathered
+    var im = RIDE_VIEWS[RIDE_LANDS[i]], K = 1.5, c, g, f;
+    if (ridePanels[i]) return ridePanels[i];
+    if (!im.ready) return null;
+    c = document.createElement("canvas"); c.width = RIDE_VW * K; c.height = 117 * K;
+    g = c.getContext("2d"); g.scale(K, K);
+    if (i & 1){ g.translate(RIDE_VW, 0); g.scale(-1, 1); }
+    g.drawImage(im, 0, -66, RIDE_VW, RIDE_VH);
+    if (i){
+      g.setTransform(K, 0, 0, K, 0, 0);
+      f = g.createLinearGradient(0, 0, RIDE_FADE, 0); f.addColorStop(0, "rgba(0,0,0,0)"); f.addColorStop(1, "#000");
+      g.globalCompositeOperation = "destination-in"; g.fillStyle = f; g.fillRect(0, 0, RIDE_VW, 117);
+    }
+    return (ridePanels[i] = c);
+  }
+  function drawRideView(){
+    var q = rideHere(), y0 = 209 - camY, H = 109, i, x, c;
+    ctx.fillStyle = "#2c2026"; ctx.fillRect(0, y0 - 4, VW, H + 8);
+    if (!q) return;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, y0 - 4, VW, H + 8); ctx.clip();
+    var dir = q.home ? -1 : 1, k = Math.min(1, q.x / RIDE_DIST), end = RIDE_STEP * (RIDE_LANDS.length - 1) + RIDE_VW - 1031;
+    var off = end * (q.home ? 1 - k : k);
+    for (i = 0; i < RIDE_LANDS.length; i++){
+      x = i * RIDE_STEP - off - camX;
+      if (x + RIDE_VW < 0 || x > VW) continue;
+      c = ridePanel(i);
+      if (c) ctx.drawImage(c, x, y0 - 4, RIDE_VW, 117);
+    }
+    // sparks over the lava, snow in the cold: thicker the deeper in you are
+    var land = (off + 515) / RIDE_STEP;                                    // which picture is mid-carriage
+    var hot = Math.max(0, Math.min(1, land - 3.6, 7.4 - land)), cold = Math.max(0, Math.min(1, (land - 7) / 1.2));
+    for (i = 0; i < 46; i++){
+      var s1 = (i * 9301 + 49297) % 233280 / 233280, s2 = (i * 4271 + 1237) % 1000 / 1000, sz = 1 + i % 3 * 0.6;
+      x = ((s1 * 1000 - dir * q.x * (0.8 + 0.4 * s2) - timeAlive * 0.4) % 1000 + 1000) % 1000;
+      if (hot > 0 && i < 26){
+        ctx.globalAlpha = hot * (0.45 + 0.4 * Math.sin(timeAlive * 0.2 + i)); ctx.fillStyle = i & 1 ? "#ffb347" : "#ff6a22";
+        ctx.fillRect(x, y0 + H - (s2 * H + timeAlive * (0.3 + 0.3 * s1)) % (H + 6), sz + q.v * 0.5, sz);
+      }
+      if (cold > 0){
+        ctx.globalAlpha = cold * 0.8; ctx.fillStyle = "#f2faff";
+        ctx.fillRect(x, y0 - 4 + (s2 * H + timeAlive * (0.5 + 0.4 * s1)) % (H + 8), sz + q.v * 0.7, sz);
+      }
+    }
+    ctx.globalAlpha = 1;
+    // telegraph poles close to the line, flying past
+    ctx.fillStyle = "#1d1210";
+    var gap = 520, po = ((dir * q.x * 1.9) % gap + gap) % gap;
+    ctx.fillRect(0, y0 + 14, VW, 1.2); ctx.fillRect(0, y0 + 20, VW, 1.2);
+    for (x = -po - camX % gap; x < VW + 20; x += gap){ ctx.fillRect(x, y0 - 4, 7, H + 8); ctx.fillRect(x - 14, y0 + 11, 35, 5); }
+    ctx.restore();
+  }
+
+  // ---------- The Frozen Station's train and the barricade ----------
+  // The station's painting has no train in it: the train is its own picture
+  // (station_train.webp), drawn between the painting and the station house
+  // (station_front.webp). Scaling it about the point where its rails meet
+  // (ST_VANISH) runs it along them; at scale 1 it stands at the platform.
+  // Sizes and places are fractions of the painting.
+  //
+  // Planks and ice shut the line between the station and the Frostwyrm Lair
+  // (stage.barricade = { x: its middle, base: its foot, side: the edge it
+  // shuts }). From the lair you only see its ends, and nothing you do to it
+  // helps. The first time you ride in, you watch from outside: the train
+  // comes round the station house, goes straight through the barricade and
+  // stops, and then you step off. player.barricadeGone: checkpoints keep it.
+  var ST_TRAIN = loadArt("assets/station_train.webp"), ST_FRONT = loadArt("assets/station_front.webp");
+  var ST_TRAIN_AT = [0.28416, 0.46685, 0.52329, 0.35359], ST_FRONT_AT = [0.74534, 0.46961, 0.25466, 0.37569], ST_VANISH = [1.151, 0.64527];
+  var BARR_ART = loadArt("assets/barricade.webp"), BARR_HEAP = loadArt("assets/barricade_broken.webp"), BARR_H = 176, BARR_EDGE = 2590;
+  var IN_WAIT = 55, IN_HIT = IN_WAIT + 135, IN_STOP = IN_HIT + 42, IN_OFF = IN_STOP + 50, IN_END = IN_OFF + 150;   // frames
+  var IN_S0 = 0.4, IN_S1 = 0.93;                       // its scale as it comes into sight, and as it hits
+  var barrCd = 0, barrJolt = 0;
+  function trainScene(){ return stageIndex === STATION ? stageState[STATION].barr : null; }
+  function pullingIn(){ var b = trainScene(); return !!b && b.t < IN_OFF; }     // you're still aboard
+  function stationScale(t){
+    if (t < IN_HIT) return 1 / (1 / IN_S0 + (1 / IN_S1 - 1 / IN_S0) * Math.max(0, t - IN_WAIT) / (IN_HIT - IN_WAIT));
+    var u = Math.max(0, 1 - (t - IN_HIT) / (IN_STOP - IN_HIT));
+    return IN_S1 + (1 - IN_S1) * (1 - u * u);
+  }
+  function stationPoint(u, v, s){                      // a spot on the train (fractions of the painting), in the world
+    return { x: (ST_VANISH[0] + (u - ST_VANISH[0]) * s) * 1031, y: (ST_VANISH[1] + (v - ST_VANISH[1]) * s) * 580 - 40 };
+  }
+  function drawStationTrain(){
+    if (stageIndex !== STATION || !ST_TRAIN.ready) return;
+    var b = trainScene(), t = b ? b.t : 1e9, s = stationScale(t);
+    ctx.save();
+    ctx.translate(-camX, -camY);
+    if (t >= IN_WAIT){
+      var at = stationPoint(ST_TRAIN_AT[0], ST_TRAIN_AT[1], s), jog = t < IN_STOP ? Math.sin(t * 0.9) * 0.9 * s : 0;
+      ctx.drawImage(ST_TRAIN, at.x, at.y + jog, ST_TRAIN_AT[2] * 1031 * s, ST_TRAIN_AT[3] * 580 * s);
+      // the headlamp and its beam down the line
+      var l = stationPoint(0.3447, 0.5466, s), R = 58 * s + 3 * Math.sin(timeAlive * 0.13), L = 190 * s;
+      ctx.globalCompositeOperation = "lighter";
+      var g = ctx.createRadialGradient(l.x, l.y + jog, 0, l.x, l.y + jog, R);
+      g.addColorStop(0, "rgba(255,225,150,0.7)"); g.addColorStop(0.3, "rgba(255,180,80,0.25)"); g.addColorStop(1, "rgba(255,140,40,0)");
+      ctx.fillStyle = g; ctx.fillRect(l.x - R, l.y - R, R * 2, R * 2);
+      g = ctx.createLinearGradient(l.x, 0, l.x - L, 0);
+      g.addColorStop(0, "rgba(255,225,160,0.22)"); g.addColorStop(1, "rgba(255,225,160,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(l.x, l.y - 4 * s); ctx.lineTo(l.x - L, l.y - 26 * s); ctx.lineTo(l.x - L, l.y + 62 * s); ctx.lineTo(l.x, l.y + 5 * s); ctx.fill();
+      ctx.globalCompositeOperation = "source-over";
+    }
+    if (ST_FRONT.ready) ctx.drawImage(ST_FRONT, ST_FRONT_AT[0] * 1031, ST_FRONT_AT[1] * 580 - 40, ST_FRONT_AT[2] * 1031, ST_FRONT_AT[3] * 580);
+    ctx.restore();
+  }
+  // The frost wall over the lair's barricade: the same cliff art as the
+  // Frozen Den's wall, mirrored so it faces west. It stays when the
+  // barricade goes, so you walk out under it (FROST_LIP: its lower edge).
+  var FROST_LIP = 330, FROST_H = 430;
+  function drawFrostWall(){
+    var bd = STAGES[stageIndex].barricade, a = ICE_WALL[0];
+    if (!bd || !bd.frost || !a.ready) return;
+    var w = FROST_H * a.naturalWidth / a.naturalHeight, x = bd.frost - w * 0.16 - camX;
+    if (x > VW) return;
+    ctx.save(); ctx.translate(x + w, 0); ctx.scale(-1, 1);
+    ctx.drawImage(featheredWall(a), 0, FROST_LIP + 50 - FROST_H, w, FROST_H);
+    ctx.restore();
+  }
+  function blockAtBarricade(){
+    var bd = STAGES[stageIndex].barricade;
+    if (bd && bd.side > 0 && (!player.barricadeGone || player.y + player.h < FROST_LIP) && player.x + player.w > BARR_EDGE){ player.x = BARR_EDGE - player.w; if (player.vx > 0) player.vx = 0; }
+  }
+  function barricadeDust(x, y, n, power, dir, wide){
+    for (var i = 0; i < n; i++){
+      var life = 20 + Math.random() * 28;
+      explosionParticles.push({ x: x + (Math.random() - 0.5) * wide, y: y - Math.random() * BARR_H * 0.9, vx: (Math.random() - 0.5 + dir * 0.6) * power, vy: -Math.random() * power * 0.7,
+        life: life, maxLife: life, size: 1.3 + Math.random() * 2.8, color: ["240,250,255", "190,225,245", "120,84,54"][i % 3] });
+    }
+  }
+  function updateBarricade(dt, hitbox){
+    var bd = STAGES[stageIndex].barricade, b = trainScene(), i, j;
+    if (!bd) return;
+    if (barrCd > 0) barrCd -= dt;
+    if (barrJolt > 0) barrJolt = Math.max(0, barrJolt - dt * 0.12);
+    if (bd.side > 0 && !player.barricadeGone && hitbox && barrCd <= 0 && hitbox.x + hitbox.w > 2550 && hitbox.y + hitbox.h > GROUND_Y - BARR_H){   // solid: it only shivers
+      barrCd = 20; barrJolt = 1;
+      SFX.play("bossHit", 0.7); shake = Math.max(shake, 3);
+      barricadeDust(2580, GROUND_Y, 9, 2, -1, 40);
+    }
+    if (!b || b.t > IN_END) return;
+    var was = b.t, s, q, front;
+    b.t += dt;
+    s = stationScale(b.t);
+    function at(f){ return was < f && b.t >= f; }
+    if (at(8)) SFX.play("trainWhistle", 0.45);
+    if (at(IN_WAIT + 40)) SFX.play("trainWhistle", 0.9);
+    if (at(IN_HIT - 45)) SFX.play("trainBrakes");
+    if (b.t > IN_WAIT && b.t < IN_STOP){
+      b.chuff -= dt;
+      if (b.chuff <= 0){
+        b.chuff = 10; q = stationPoint(0.372, 0.478, s);
+        SFX.play("chuff", 0.2 + 0.7 * s);
+        for (i = 0; i < 3; i++) steamPuff(q.x, q.y, 0.8 + Math.random() * 1.2, -1 - Math.random() * 1.6, 1.5 + 8 * s * (0.6 + Math.random() * 0.6), 30 + Math.random() * 26, i > 0);
+      }
+      front = stationPoint(0.3, 0.8, s);
+      if (Math.random() < dt) barricadeDustAt(front.x, front.y, s);          // snow thrown up off the rails
+      shake = Math.max(shake, b.t < IN_HIT ? 3 * (b.t - IN_WAIT) / (IN_HIT - IN_WAIT) : 3);
+    }
+    if (at(IN_HIT)){
+      player.barricadeGone = true;
+      SFX.play("slam"); SFX.play("explosion", 0.55); playIceBreak();
+      shake = Math.max(shake, 18); buzz([60, 40, 140]); hitStop = Math.max(hitStop, 5);
+      barricadeDust(bd.x, bd.base, 80, 8, -1, 190);
+      // broken along a wobbly grid (u/v are fractions of the picture) and thrown ahead of the train
+      var NX = 5, NY = 5, pt = [];
+      for (j = 0; j <= NY; j++) for (i = 0; i <= NX; i++)
+        pt.push([(i + (i % NX ? (Math.random() - 0.5) * 0.7 : 0)) / NX, (j + (j % NY ? (Math.random() - 0.5) * 0.7 : 0)) / NY]);
+      b.pieces = [];
+      for (j = 0; j < NY; j++) for (i = 0; i < NX; i++){
+        var k = j * (NX + 1) + i;
+        b.pieces.push({ p: [pt[k], pt[k + 1], pt[k + NX + 2], pt[k + NX + 1]], u: (i + 0.5) / NX, v: (j + 0.5) / NY, x: 0, y: 0, a: 0,
+          vx: -2 - Math.random() * 7, vy: -2.5 - Math.random() * 7 - (NY - j) * 0.35, va: (Math.random() - 0.6) * 0.34 });
+      }
+    }
+    if (at(IN_STOP)){
+      SFX.play("trainStop"); shake = Math.max(shake, 7);
+      for (i = 0; i < 34; i++){
+        q = stationPoint(0.33 + Math.random() * 0.2, 0.78 + Math.random() * 0.05, 1);
+        steamPuff(q.x, q.y, (Math.random() - 0.6) * 3.2, -0.2 - Math.random() * 1.1, 4 + Math.random() * 6, 40 + Math.random() * 40);
+      }
+    }
+    if (at(IN_OFF)) SFX.play("stage", 0.7);                                  // and out you step
+    if (b.pieces) b.pieces.forEach(function(q){
+      q.vy += 0.42 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.a += q.va * dt;
+      var floor = (1 - q.v) * BARR_H - 8;
+      if (q.y > floor && q.vy > 0){ q.y = floor; q.vy *= -0.32; q.vx *= 0.6; q.va *= 0.5; if (Math.abs(q.vy) < 0.8){ q.vy = 0; q.vx = 0; q.va = 0; } }
+    });
+  }
+  function barricadeDustAt(x, y, s){
+    var life = 14 + Math.random() * 16;
+    explosionParticles.push({ x: x + (Math.random() - 0.3) * 50 * s, y: y, vx: -1.5 - Math.random() * 3, vy: -Math.random() * 2.6, life: life, maxLife: life, size: (1.5 + Math.random() * 3) * s, color: "240,250,255" });
+  }
+  function drawBarricade(){
+    var bd = STAGES[stageIndex].barricade, b = trainScene(), im = BARR_ART;
+    if (!bd || !im.ready || (player.barricadeGone && !(b && b.pieces && b.t < IN_END))) return;
+    var h = BARR_H, w = h * im.naturalWidth / im.naturalHeight, x = bd.x - camX;
+    if (x + w < 0 || x - w > VW) return;
+    ctx.save();
+    ctx.translate(x, bd.base);
+    if (!player.barricadeGone){
+      ctx.rotate(Math.sin(timeAlive * 1.3) * 0.016 * barrJolt);
+      ctx.drawImage(im, -w / 2 + Math.sin(timeAlive * 2.1) * 2 * barrJolt, -h, w, h);
+      ctx.restore();
+      return;
+    }
+    var since = b.t - IN_HIT, heap = BARR_HEAP;
+    if (heap.ready){                                   // what's left lies ahead of the engine a while, then the snow takes it
+      var hw = w * 0.95, hh = hw * heap.naturalHeight / heap.naturalWidth;
+      ctx.globalAlpha = Math.max(0, Math.min(1, (since - 22) / 26)) * Math.max(0, Math.min(1, (IN_END - b.t) / 60));
+      ctx.drawImage(heap, -hw / 2 - 92, -hh + 8, hw, hh);
+    }
+    ctx.globalAlpha = Math.max(0, Math.min(1, 1 - (since - 60) / 40));
+    if (ctx.globalAlpha > 0) b.pieces.forEach(function(q){
+      ctx.save();
+      ctx.translate((q.u - 0.5) * w + q.x, (q.v - 1) * h + q.y); ctx.rotate(q.a);
+      ctx.beginPath();
+      q.p.forEach(function(c, n){ ctx[n ? "lineTo" : "moveTo"]((c[0] - q.u) * w, (c[1] - q.v) * h); });
+      ctx.closePath(); ctx.clip();
+      ctx.drawImage(im, -q.u * w, -q.v * h, w, h);
+      ctx.restore();
+    });
+    ctx.restore();
   }
 
   // ---------- The library's bookcase ----------
@@ -5116,7 +5539,7 @@
     labBolts = []; labWaves = []; queenHearts = []; queenRollers = []; earthRocks = []; earthWaves = []; lordEmbers = []; lordWaves = []; clearKingAttacks(); sludgeWaves = []; beetleZaps = []; bullets = []; returned = []; deflectRings = []; deflectGlow = 0;
     if (stage.boss === "queen" && queenMusic.preload !== "auto"){ queenMusic.preload = "auto"; queenMusic.load(); }
     if (stage.boss === "lord" && lordMusic.preload !== "auto"){ lordMusic.preload = "auto"; lordMusic.load(); }
-    if ((stage.boss === "gunslinger" || (stage.door && STAGES[stage.door.to].boss === "gunslinger")) && gunslingerMusic.preload !== "auto"){ gunslingerMusic.preload = "auto"; gunslingerMusic.load(); }
+    if ((stage.boss === "gunslinger" || (stage.doors && stage.doors.some(function(d){ return STAGES[d.to].boss === "gunslinger"; }))) && gunslingerMusic.preload !== "auto"){ gunslingerMusic.preload = "auto"; gunslingerMusic.load(); }
     if (stage.boss === "king" && kingMusic.preload !== "auto"){ kingMusic.preload = "auto"; kingMusic.load(); }
     if (stage.boss === "earth" && earthMusic.preload !== "auto"){ earthMusic.preload = "auto"; earthMusic.load(); }
     if (stage.boss === "itay" && itayMusic.preload !== "auto"){ itayMusic.preload = "auto"; itayMusic.load(); }
@@ -5154,7 +5577,8 @@
     } else if (from === "door"){
       var din = (stage.doors || []).filter(function(d){ return d.to === cameFrom; })[0];   // out of the doorway that leads back
       player.x = (din ? (din.x0 + din.x1) / 2 : stage.doorIn || 120) - player.w / 2;
-      if (stage.door && stage.door.y !== undefined) player.y = stage.door.y - player.h;
+      if (!din) din = stage.door;
+      if (din && din.y !== undefined) player.y = din.y - player.h;
       player.facing = 1;
     } else if (from === "below"){
       // climbed up out of the stage below: hop up out of the drop pit
@@ -5170,6 +5594,13 @@
       player.facing = 1;
       if (stage.entryLeft){ player.x = stage.entryLeft.x; player.y = stage.entryLeft.y - player.h; }   // e.g. through Glacier Falls' crystal gap
     }
+    if (stage.ride){                                   // all aboard: the train leaves wherever you got on
+      var home = cameFrom === STATION;
+      stageState[index].ride = { t: 0, x: 0, v: 0, chuff: 0, clack: 0, home: home };
+      stage.door.to = home ? TOWN : STATION;
+      stageState[TOWN].train = null;                   // walk back to town some other way and it comes in again
+    } else if (index === TOWN && STAGES[cameFrom].ride) stageState[TOWN].train = { t: TRAIN_WAIT + TRAIN_COME + 1, chuff: 0 };
+    if (index === STATION) stageState[index].barr = STAGES[cameFrom].ride && !player.barricadeGone ? { t: 0, chuff: 0, pieces: null } : null;
     player.entryX = player.x;   // where to put the player back after a lava fall
     enemies.forEach(function(en){ if (en.bandit){ en.state = "patrol"; en.atkCd = Math.max(en.atkCd, 70); } });   // nobody draws on you the moment you walk in
     camX = clampCam(player.x + player.w/2 - VW/2);
@@ -5493,7 +5924,7 @@
 
   // Map layout (map units), following the hand-drawn plan: the top row runs
   // west to east, the golem's room hangs below Ember Hollow, The Chute is a
-  // narrow shaft between Cinder Cliffs and the Obsidian Gate.
+  // narrow shaft between Cinder Cliffs and the Frostwyrm Lair.
   var MAP_ROOMS = {
     "12":   { x: -130, y: 0,  w: 112, h: 56, name: "Village",       color: "#3a2450" },
     "0":    { x: 0,   y: 0,   w: 112, h: 56, name: "Moonlit Ridge", color: "#26385a" },
@@ -5521,6 +5952,8 @@
     "34":   { x: -910, y: -140, w: 112, h: 56, name: "Dead Man's Falls", color: "#3a5a62" },
     "35":   { x: -1040, y: -140, w: 112, h: 56, name: "Ghost Town", color: "#5c3a24" },
     "36":   { x: -1040, y: -70, w: 112, h: 56, name: "Saloon", color: "#6a4018" },
+    "37":   { x: -1170, y: -140, w: 112, h: 56, name: "Midnight Train", color: "#33262a" },
+    "38":   { x: 520, y: 104, w: 112, h: 56, name: "Frozen Station", color: "#3a6480" },
     // the sewers, under the Root Hollow and running east
     "26":   { x: 260, y: 314, w: 112, h: 56, name: "Sewer Shaft",   color: "#2f4420" },
     "27":   { x: 390, y: 314, w: 112, h: 56, name: "Toxic Sewers",  color: "#3f5c1e" },
@@ -5528,7 +5961,7 @@
     "29":   { x: 650, y: 314, w: 112, h: 56, name: "Pump Room",     color: "#2f4420" },
     "30":   { x: 260, y: 384, w: 112, h: 56, name: "Drain Tunnel",  color: "#26361c" },
     "6":    { x: 429, y: 64,  w: 34,  h: 32, name: "",              color: "#6a2616" },
-    "7":    { x: 390, y: 104, w: 112, h: 56, name: "Obsidian Gate", color: "#2f5a7a" },
+    "7":    { x: 390, y: 104, w: 112, h: 56, name: "Frostwyrm Lair", color: "#2f5a7a" },
     // the shadow realm, reached only through the Frozen Den's portal:
     // far off in the top right corner, cut off from the rest of the world
     "9":    { x: 760, y: -150, w: 112, h: 56, name: "Haunted Graves", color: "#3b2d55", realm: true },
@@ -5538,7 +5971,7 @@
   // doors between rooms: [roomA, roomB, x, y, vertical]
   var MAP_DOORS = [
     ["12", "0", -9, 28, false], ["0", "1", 121, 28, false], ["1", "4", 251, 28, false], ["4", "5", 381, 28, false],
-    ["1", "boss", 186, 60, true], ["8", "boss", 121, 132, false], ["13", "8", -9, 132, false], ["5", "14", 511, 14, false], ["15", "7", 381, 132, false], ["boss", "15", 251, 120, false], ["15", "16", 316, 170, true], ["16", "17", 316, 240, true], ["17", "18", 381, 272, false], ["18", "19", 511, 272, false], ["16", "20", 381, 202, false], ["0", "21", 56, -7, true], ["21", "22", 56, -77, true], ["23", "22", -9, -112, false], ["24", "23", -139, -126, false], ["25", "24", -269, -112, false], ["32", "25", -399, -112, false], ["31", "32", -529, -112, false], ["33", "31", -659, -112, false], ["34", "33", -789, -112, false], ["35", "34", -919, -112, false], ["35", "36", -984, -77, true],
+    ["1", "boss", 186, 60, true], ["8", "boss", 121, 132, false], ["13", "8", -9, 132, false], ["5", "14", 511, 14, false], ["15", "7", 381, 132, false], ["7", "38", 511, 132, false], ["boss", "15", 251, 120, false], ["15", "16", 316, 170, true], ["16", "17", 316, 240, true], ["17", "18", 381, 272, false], ["18", "19", 511, 272, false], ["16", "20", 381, 202, false], ["0", "21", 56, -7, true], ["21", "22", 56, -77, true], ["23", "22", -9, -112, false], ["24", "23", -139, -126, false], ["25", "24", -269, -112, false], ["32", "25", -399, -112, false], ["31", "32", -529, -112, false], ["33", "31", -659, -112, false], ["34", "33", -789, -112, false], ["35", "34", -919, -112, false], ["35", "36", -984, -77, true], ["37", "35", -1049, -112, false],
     ["17", "26", 316, 310, true], ["26", "27", 381, 342, false], ["27", "28", 511, 342, false], ["28", "29", 641, 342, false], ["26", "30", 316, 380, true],
     ["5", "6", 446, 60, true], ["6", "7", 446, 100, true],
     ["9", "10", 816, -172, true], ["10", "11", 881, -222, false]
@@ -6057,7 +6490,11 @@
       var w = stageState[7].boss;
       if (w){ w.state = "dead"; w.dead_t = 999; w.hp = 0; w.saved = true; }
     }
-    if (i >= 31 && i <= 36){
+    if (STAGES[i].ride || i === STATION){                            // the train: out in the town, as it comes in
+      var gb = stageState[36].boss;
+      gb.state = "dead"; gb.dead_t = 999; gb.hp = 0; gb.saved = true;
+    }
+    if (i >= 31 && i <= 38){
       p.canDeflect = true;                                                 // the inferno lord beaten, his bookcase burnt
       var lb = stageState[25].boss;
       lb.state = "dead"; lb.dead_t = 999; lb.hp = 0; lb.saved = true; lb.caseT = 999;
@@ -6072,7 +6509,8 @@
     p.hp = p.maxHp; p.fillShown = 1;
     for (var k = 0; k <= i; k++){ if (k < 9 || i >= 9) p.visited[mapKey(k)] = true; }
     syncMapBtn();
-    loadStage(i, TEST_ENTRY[i] || "left");
+    if (i === STATION){ stageIndex = 37; loadStage(i, "door"); return; }   // off the train, so you see it go through the barricade
+    loadStage(STAGES[i].ride ? TOWN : i, TEST_ENTRY[i] || "left");
   }
 
   function startGame(){
@@ -6156,7 +6594,7 @@
   // A stage with several lists them in stage.doors.
   function openDoors(){
     var st = STAGES[stageIndex];
-    return (st.doors || (st.door ? [st.door] : [])).filter(function(d){ return !d.bookcase || bookcaseGone(); });
+    return (st.doors || (st.door ? [st.door] : [])).filter(function(d){ return d.bookcase ? bookcaseGone() : d.train ? trainIn() : d.ride ? rideOver() : d.depot ? !pullingIn() : true; });
   }
   function atDoor(){
     if (!player || !player.onGround) return null;
@@ -6224,7 +6662,7 @@
     updatePortalShut(dt);
     timeAlive += dt;
     if (transformT >= 0 || transformParts.length) updateTransform(dt);
-    if (transformT >= 0 || vortexEnterT >= 0) releaseAllKeys();
+    if (transformT >= 0 || vortexEnterT >= 0 || pullingIn()) releaseAllKeys();
     if (STAGES[stageIndex].vortex && updateVortex(dt)) return;
     // a boss's own track starts as soon as it comes into view; the golem's
     // and the wyrm's stop when they die (the knight's stops when the ending plays)
@@ -6317,6 +6755,7 @@
     if (cg && !player.crystalGone && player.x < cg.edge && player.y + player.h > cg.top && player.y + player.h <= cg.shelf + 12){
       player.x = cg.edge; if (player.vx < 0) player.vx = 0;
     }
+    blockAtBarricade();
     var aw = STAGES[stageIndex].arenaWall;
     if (aw && arenaWallUp() && player.x < aw[1] + 6){ player.x = aw[1] + 6; if (player.vx < 0) player.vx = 0; }
     if (player.x + player.w > WORLD_W) player.x = WORLD_W - player.w;
@@ -6397,6 +6836,7 @@
 
     updateIceWall(dt, hitbox);
     updateCrystalGate(dt, hitbox);
+    updateBarricade(dt, hitbox);
 
     for (var i=0;i<enemies.length;i++){
       var en = enemies[i];
@@ -6508,10 +6948,10 @@
     updateHealPops(dt);
     updateIceHeart(dt);
     updateFlask(dt);
-    if (gameState === "playing"){ updateCheckpoint(dt); updateBookcase(dt); }
+    if (gameState === "playing"){ updateCheckpoint(dt); updateBookcase(dt); updateTrain(dt); updateRide(dt); }
 
     var targetCam = player.x + player.w/2 - VW/2;
-    targetCam = clampCam(targetCam);
+    targetCam = clampCam(pullingIn() ? 0 : targetCam);
     camX += (targetCam - camX) * Math.min(1, 0.18*dt);
     // tall stages scroll up with the player (keeps them a bit below centre)
     var topY = STAGES[stageIndex].topY || 0;
@@ -6526,7 +6966,7 @@
       return;
     }
 
-    // stepping into an open portal: the Obsidian Gate's carries you into
+    // stepping into an open portal: the Frozen Den's carries you into
     // the shadow realm; the cathedral's wins the game
     var stg = STAGES[stageIndex], fin = stg.finish, pz = stg.portal;
     if (pz && gameState === "playing" && intersects(player, rect(pz.x + 5, pz.y - 150, 50, 150))){
@@ -8907,7 +9347,7 @@
     }
   }
 
-  // ---------- Boss: the Frost Wyrm (Obsidian Gate) ----------
+  // ---------- Boss: the Frost Wyrm (Frostwyrm Lair) ----------
   // Sleeps above the sealed gate until you walk into the arena. Then it flies
   // around you and picks one of three attacks:
   //   breath  - drops low, charges (chest glows), then breathes a beam of ice
@@ -9570,8 +10010,9 @@
     if (backdrop === "lab"){ drawLabBackdrop(); return; }
     if (STAGES[stageIndex].paintedLevel){
       var pb = BACKDROPS[backdrop];
+      if (STAGES[stageIndex].ride) drawRideView();
       if (pb && pb.ready) ctx.drawImage(pb.img, -camX, -camY + (STAGES[stageIndex].paintOffsetY || 0), pb.w, pb.h);   // pinned to the world, so its ledges are the real ones
-      if (pb && pb.ready) drawBookcase();
+      if (pb && pb.ready){ drawBookcase(); drawTrain(); drawStationTrain(); }
       else { ctx.fillStyle = "#1c3346"; ctx.fillRect(0, 0, VW, VH); }
       return;
     }
@@ -10700,6 +11141,8 @@
     drawProps();
     drawArenaWall();
     drawCrystalGate();
+    drawFrostWall();
+    drawBarricade();
     drawRightWall();
     drawSummit();
     drawFinishGate();
@@ -10712,7 +11155,7 @@
     drawHeart();
     drawIceHeart();
     drawDoorHint();
-    if (gameState !== "start"){ drawPlayer(); drawHandLight(); drawWading(); }
+    if (gameState !== "start" && !pullingIn()){ drawPlayer(); drawHandLight(); drawWading(); }
     if (gameState !== "start") drawForceField();
     if (gameState !== "start") drawFireTimer();
     drawZaps();
@@ -10838,7 +11281,7 @@
     return false;
   }
 
-  // The Obsidian Gate: a black stone arch with a swirling violet portal.
+  // The way to the shadow realm: a black stone arch with a swirling violet portal.
   // ---------- Village vortex ----------
   // A swirling portal at the Burning Village's east end. It opens (growing
   // through frames 0-3) as you come near, then keeps spinning on frames
@@ -11085,6 +11528,8 @@
   var CRYSTAL_H = 170, CRYSTAL_HOLD = 26, CRYSTAL_FADE = 34;
   function gateOpen(side, forHint){
     var st = STAGES[stageIndex], cg = st.crystalGate;
+    if (st.barricade && side === (st.barricade.side > 0 ? "right" : "left") && (!player.barricadeGone || pullingIn())) return false;
+    if (st.boss === "wyrm" && side === "right") return !!boss && boss.state === "dead";   // no way past it while it lives
     if (cg && side === "left"){
       if (!player.crystalGone) return false;
       return forHint || player.y + player.h <= cg.shelf + 12;     // only off the shelf, not the cave floor below
