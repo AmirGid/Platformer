@@ -619,10 +619,13 @@
   var earthMusic = new Audio("assets/earth_music.mp3"); // "Boulders Buckling": the Earth Golem's fight
   earthMusic.loop = true;
   earthMusic.preload = "none";             // fetched once the Deep Tunnels load
+  var gunslingerMusic = new Audio("assets/gunslinger_music.mp3"); // "Revolver Standoff": the Gunslinger's fight
+  gunslingerMusic.loop = true;
+  gunslingerMusic.preload = "none";        // fetched once the Ghost Town or the Saloon loads
   var STAGE_MUSIC = { village: new Audio("assets/village_music.mp3") };   // the Burning Village (prologue)
   STAGE_MUSIC.village.loop = true;
   STAGE_MUSIC.village.preload = "auto";
-  var EXTRA_TRACKS = [bossMusic, golemMusic, wyrmMusic, itayMusic, queenMusic, lordMusic, kingMusic, earthMusic, STAGE_MUSIC.village];
+  var EXTRA_TRACKS = [bossMusic, golemMusic, wyrmMusic, itayMusic, queenMusic, lordMusic, kingMusic, earthMusic, gunslingerMusic, STAGE_MUSIC.village];
   function setTrackVolumes(){
     bossMusic.volume = 0.5 * musicVol;
     golemMusic.volume = 0.5 * musicVol;
@@ -632,6 +635,7 @@
     lordMusic.volume = 0.5 * musicVol;
     kingMusic.volume = 0.5 * musicVol;
     earthMusic.volume = 0.5 * musicVol;
+    gunslingerMusic.volume = 0.5 * musicVol;
     STAGE_MUSIC.village.volume = 0.5 * musicVol;
   }
   setTrackVolumes();
@@ -661,6 +665,7 @@
     if (b.kind === "queen") return queenMusic;
     if (b.kind === "lord") return lordMusic;
     if (b.kind === "king") return kingMusic;
+    if (b.kind === "gunslinger") return gunslingerMusic;
     if (b.kind === "earth") return b.state === "waiting" ? null : earthMusic;   // not while he's buried: it would give him away
     if (!b.kind) return golemMusic;          // the Magma Golem
     return null;
@@ -801,6 +806,15 @@
     }
 
     var SOUNDS = {
+      gunshot: function(v){
+        hiss({ f0: 5200, f1: 300, dur: 0.24, vol: 0.55 * v });
+        tone({ type: "square", f0: 190, f1: 45, dur: 0.16, vol: 0.3 * v, lp: 900 });
+        hiss({ filter: "bandpass", f0: 900, f1: 250, dur: 0.5, vol: 0.12 * v, delay: 0.08 });
+      },
+      cock: function(v){
+        hiss({ filter: "highpass", f0: 3500, dur: 0.03, vol: 0.25 * v });
+        hiss({ filter: "highpass", f0: 2500, dur: 0.04, vol: 0.3 * v, delay: 0.09 });
+      },
       swing: function(v){ hiss({ filter: "bandpass", f0: 500, f1: 2800, q: 1.5, dur: 0.13, vol: 0.28 * v }); },
       impDie: function(v){
         hiss({ filter: "bandpass", f0: 1600, q: 1, dur: 0.07, vol: 0.3 * v });
@@ -2496,7 +2510,7 @@
       // rock shelves and a timber stand on the left, the road and plateau
       // above them, a trestle bridge across the middle, and the scaffolds up
       // to the high mine on the right. Press Down at the mine's mouth to go
-      // back, or walk off the left side for the Crossroads. Empty for now.
+      // back, or walk off the left side for the Crossroads. Outlaws hold it.
       name: "Gold Gulch Mine",
       exits: { left: 33 },         // out onto the desert road
       backdrop: "mine",
@@ -2519,7 +2533,10 @@
         [632, 154, 200],            // scaffold
         [835, 95, 102]              // the high mine's doorstep
       ],
-      enemies: []
+      enemies: [],
+      // outlaws: [x, lo, hi, feetY]
+      hounds: [[560, 415, 705, 226], [100, 10, 190, 184]],
+      coyotes: [[360, 180, 560, 470]]
     },
     {
       // Between the Burning Library and the Gold Gulch Mine: the library's
@@ -2557,7 +2574,7 @@
       // The painting is the level: the road along the front, stone steps up
       // to the signpost's mesa, a plank ramp, the wagon's ledge and the
       // watchtower's rock on the right, and a broken wall, a pillar and the
-      // cliff with its timber stand on the left. Empty for now.
+      // cliff with its timber stand on the left. Outlaws hold it.
       name: "Crossroads",
       exits: { left: 34, right: 31 },
       backdrop: "crossroads",
@@ -2588,13 +2605,15 @@
         [778, 214, 180],            // the watchtower's rock
         [820, 144, 64]              // watchtower
       ],
-      enemies: []
+      enemies: [],
+      hounds: [[620, 542, 698, 366], [200, 68, 308, 190]],
+      coyotes: [[300, 150, 450, 470], [865, 784, 952, 214]]
     },
     {
       // West of the Crossroads: a river running down from a waterfall. The
       // painting is the level: the river cuts the front path, so cross by
       // the rocks and the rope bridge (falling in costs a hit), or take the
-      // high road over the long hanging bridge. Empty for now.
+      // high road over the long hanging bridge. Outlaws hold it.
       name: "Dead Man's Falls",
       exits: { left: 35, right: 33 },
       backdrop: "waterfall",
@@ -2629,14 +2648,16 @@
         [302, 162, 64],             // watchtower
         [0, 188, 198]               // plateau, far left
       ],
-      enemies: []
+      enemies: [],
+      hounds: [[320, 212, 415, 250], [930, 852, 1020, 190]],
+      coyotes: [[300, 170, 500, 470], [720, 640, 804, 250]]
     },
     {
       // West of the falls, where the road ends: a ghost town. The painting is
       // the level: the street, the porches and roofs of the saloon and the
       // house across from it, a water tower, a goods shed and two hanging
       // scales. The saloon's batwing doors lead inside, from the porch or
-      // from the street in front of them. Empty for now.
+      // from the street in front of them. Outlaws hold it.
       name: "Ghost Town",
       exits: { right: 34 },
       backdrop: "ghost_town",
@@ -2668,13 +2689,15 @@
         [770, 184, 88],             // its roof
         [945, 280, 86]              // walkway, far right
       ],
-      enemies: []
+      enemies: [],
+      hounds: [[340, 262, 406, 180], [850, 738, 974, 316]],
+      coyotes: [[600, 460, 760, 470], [190, 100, 290, 470]]
     },
     {
       // Inside the Ghost Town's saloon: in by the batwing doors on the left
       // (Down to leave). The painting is the level: the floorboards, the bar,
       // card tables, the staircase, the gallery all the way round, and the
-      // chandeliers above it. Empty for now.
+      // chandeliers above it. The Gunslinger's lair.
       name: "Saloon",
       exits: {},
       backdrop: "saloon",
@@ -2707,6 +2730,9 @@
         [486, 154, 60],
         [718, 172, 86]              // hanging platform
       ],
+      boss: "gunslinger",
+      gunslingerX: 720,
+      altarXs: [345, 530, 710],     // clear floor between the bar and the tables
       enemies: []
     }
   ];
@@ -3490,6 +3516,143 @@
     ctx.filter = o.hitFlash > 0 && (o.alive || o.dead_t < 8) ? "brightness(2) saturate(0.6)" : "brightness(1.2)";
     ctx.drawImage(img, -img.a[0] * S, -img.a[1] * S, img.naturalWidth * S, img.naturalHeight * S);
     ctx.restore();
+  }
+
+  // The Wild West's outlaws, and the bullets they and the Gunslinger fire.
+  // Both patrol a stretch of ground or ledge ([x, lo, hi, feetY]), take two
+  // hits, and draw when they see you: a sight line shows where the shot is
+  // going, turning bright as it locks, and then they fire along it. Get off
+  // the line, or swat the bullet with your sword. Hitting one as it draws
+  // spoils its shot.
+  // Hound: masked, keeps its distance, sees further, one shot.
+  // Coyote: quicker on its feet, comes at you, two shots.
+  function gunArt(name, ax, flips){
+    var o = {};
+    Object.keys(ax).forEach(function(k){ o[k] = loadArt("assets/" + name + "_" + k + ".webp", { ax: ax[k], flip: !!(flips && flips[k]) }); });
+    return o;
+  }
+  var BANDIT_S = 0.46, BANDIT_SPRITES = {
+    coyote: gunArt("coyote", { idle0: 0.530, idle1: 0.531, idle2: 0.527, idle3: 0.535, walk0: 0.593, walk1: 0.583, walk2: 0.565, walk3: 0.568, shot0: 0.541, shot1: 0.452, shot2: 0.378, shot3: 0.506, fall0: 0.517, fall1: 0.663, fall2: 0.574, fall3: 0.540 }),
+    hound: gunArt("hound", { idle0: 0.615, idle1: 0.548, idle2: 0.585, idle3: 0.638, walk0: 0.571, walk1: 0.504, walk2: 0.578, walk3: 0.559, shot0: 0.603, shot1: 0.487, shot2: 0.352, shot3: 0.538, fall0: 0.452, fall1: 0.638, fall2: 0.600, fall3: 0.519 }, { idle0: 1, idle1: 1, idle3: 1 })      // drawn facing left
+  };
+  var BANDITS = {
+    coyote: { sight: 390, wind: 32, lock: 13, shots: 2, gap: 20, rest: 40, cd: 120, near: 170, far: 260, speed: 2.1, stroll: 1 },
+    hound:  { sight: 470, wind: 44, lock: 16, shots: 1, gap: 0,  rest: 36, cd: 130, near: 230, far: 400, speed: 1.3, stroll: 0.7 }
+  };
+  function makeBandit(kind){
+    return function(e, i){
+      return { bandit: kind, x: e[0] - 17, y: e[3] - 84, w: 34, h: 84, vx: 0, vy: 0, lo: e[1], hi: e[2], dir: i % 2 ? 1 : -1, facing: i % 2 ? 1 : -1,
+        state: "patrol", t: 0, anim: Math.random() * 60, atkCd: 80, fired: 0, aim: 0, alive: true, hitFlash: 0, walkCycle: 0, dead_t: 0, hp: 2, hurtT: 0, atkT: 0 };
+    };
+  }
+  function banditGun(o){ return { x: o.x + o.w/2 + o.facing * 40, y: o.y + o.h - 72 }; }
+  function aimAt(g){ return Math.atan2(player.y + player.h/2 - g.y, player.x + player.w/2 - g.x); }
+  function updateBandit(o, dt){
+    var K = BANDITS[o.bandit], ocx = o.x + o.w/2, dx = player.x + player.w/2 - ocx, dist = Math.abs(dx);
+    o.t += dt; o.anim += dt;
+    if (o.hurtT > 0) o.hurtT -= dt;
+    if (o.atkCd > 0) o.atkCd -= dt;
+    if (o.hurtT > 0 && o.state === "draw"){ o.state = "patrol"; o.t = 0; o.atkCd = 55; }      // spoilt its shot
+    var sees = gameState === "playing" && dist < K.sight && Math.abs(player.y + player.h - (o.y + o.h)) < 230;
+    if (o.state === "patrol"){
+      var v = o.dir * K.stroll;
+      if (sees){
+        if (dist > 10) o.dir = dx > 0 ? 1 : -1;
+        v = dist > K.far ? o.dir * K.speed : dist < K.near ? -o.dir * K.speed * 0.6 : 0;
+        if (o.atkCd <= 0 && o.onGround && o.hurtT <= 0 && dist > 46){ o.state = "draw"; o.t = 0; o.fired = 0; o.facing = o.dir; SFX.play("cock", near(ocx, o.y)); v = 0; }
+      }
+      o.facing = o.dir; o.moving = v !== 0;
+      if (walkerMove(o, o.hurtT > 0 ? 0 : v, dt)){ if (!sees) o.dir = -o.dir; else o.moving = false; }
+      return;
+    }
+    walkerMove(o, 0, dt);
+    if (o.state === "draw"){
+      var due = K.wind + o.fired * K.gap, lock = Math.min(K.lock, K.gap || K.lock);
+      if (o.t < due - lock){ if (dist > 14) o.facing = dx > 0 ? 1 : -1; o.aim = aimAt(banditGun(o)); }     // the line follows you, then locks
+      if (o.t >= due){
+        var g = banditGun(o);
+        fireBullet(g.x, g.y, o.aim, 6.4, false, 0);
+        SFX.play("gunshot", near(g.x, g.y) * 0.7);
+        o.fired += 1; o.flashT = 9;
+        if (o.fired >= K.shots){ o.state = "rest"; o.t = 0; }
+      }
+      if (o.flashT > 0) o.flashT -= dt;
+    } else if (o.t > K.rest){ o.state = "patrol"; o.t = 0; o.atkCd = K.cd * (0.8 + Math.random() * 0.5); }
+  }
+  // the sight line down a barrel: faint while it follows you, bright once locked
+  function drawSightLine(x, y, ang, locked, col){
+    ctx.save();
+    ctx.strokeStyle = "rgba(" + (locked ? "255,240,190," : col || "255,120,70,") + (locked ? 0.85 : 0.35) + ")";
+    ctx.lineWidth = locked ? 2 : 1.4;
+    ctx.setLineDash(locked ? [] : [8, 8]); ctx.lineDashOffset = -timeAlive * 0.8;
+    ctx.beginPath(); ctx.moveTo(x - camX, y); ctx.lineTo(x - camX + Math.cos(ang) * 620, y + Math.sin(ang) * 620); ctx.stroke();
+    ctx.restore();
+  }
+  function drawBandit(o){
+    var life = 170, sx = o.x + o.w/2 - camX, K = BANDITS[o.bandit], key;
+    if ((!o.alive && o.dead_t > life) || sx < -160 || sx > VW + 160) return;
+    if (!o.alive) key = o.dead_t < 14 ? "fall0" : o.dead_t < 32 ? "fall1" : o.dead_t < 50 ? "fall2" : "fall3";
+    else if (o.state === "draw") key = o.flashT > 0 && o.fired ? "shot2" : o.t < 12 ? "shot0" : "shot1";
+    else if (o.state === "rest") key = o.t < 9 ? "shot2" : "shot3";
+    else if (o.moving && o.hurtT <= 0) key = "walk" + (Math.floor(o.anim * (o.bandit === "coyote" ? 0.13 : 0.09)) % 4);
+    else key = "idle" + (o.bandit === "hound" ? [0, 1, 3, 1] : [0, 1, 2, 3])[Math.floor(o.anim * 0.05) % 4];
+    var img = BANDIT_SPRITES[o.bandit][key];
+    if (!img.ready) return;
+    if (o.alive && o.state === "draw" && o.t > 12){
+      var g = banditGun(o), due = K.wind + o.fired * K.gap;
+      drawSightLine(g.x, g.y, o.aim, o.t >= due - Math.min(K.lock, K.gap || K.lock));
+    }
+    var w = img.naturalWidth * BANDIT_S, hh = img.naturalHeight * BANDIT_S;
+    ctx.save();
+    if (!o.alive) ctx.globalAlpha = Math.max(0, Math.min(1, (life - o.dead_t) / 40));
+    ctx.translate(sx, o.y + o.h + 3);
+    if ((o.facing < 0) !== img.flip) ctx.scale(-1, 1);
+    ctx.shadowColor = "rgba(255,190,110,0.8)"; ctx.shadowBlur = 8;      // a rim of dusk light, so brown reads on brown rock
+    ctx.filter = shockFilter(o) || (o.hitFlash > 0 && (o.alive || o.dead_t < 8) ? "brightness(2) saturate(0.6)" : "brightness(1.25)");
+    ctx.drawImage(img, -w * img.ax, -hh, w, hh);
+    ctx.restore();
+  }
+
+  // Bullets: straight and quick, but a sword swing knocks them out of the
+  // air. The Gunslinger's can glance off the walls and floor once.
+  var bullets = [];
+  function fireBullet(x, y, ang, speed, boss, bounces){
+    bullets.push({ x: x, y: y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, t: 0, boss: boss, bounces: bounces });
+  }
+  function overFloor(x){ return STAGES[stageIndex].ground.some(function(g){ return x >= g[0] && x <= g[1]; }); }
+  function updateBullets(dt, hitbox){
+    for (var i = bullets.length - 1; i >= 0; i--){
+      var b = bullets[i], gone = false;
+      b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt;
+      var box = rect(b.x - 7, b.y - 7, 14, 14);
+      var wall = b.x < 4 || b.x > WORLD_W - 4, floor = b.y > GROUND_Y - 3 && b.vy > 0 && overFloor(b.x);
+      if (hitbox && intersects(hitbox, box)){ gone = true; SFX.play("swat"); hitSparks(b.x, b.y, player.facing, 8); }
+      else if (intersects(player, box)){ gone = true; hurtPlayer(b.x, b.boss ? "The Gunslinger was the quicker draw." : "An outlaw gunned you down."); }
+      else if (wall || floor){
+        lordSparks(b.x, Math.min(b.y, GROUND_Y - 4), 6, 2, ["255,230,160", "255,170,70", "190,150,110"]);
+        if (b.bounces > 0){
+          b.bounces -= 1;
+          if (wall){ b.vx = -b.vx; b.x = Math.max(5, Math.min(WORLD_W - 5, b.x)); } else { b.vy = -b.vy; b.y = GROUND_Y - 4; }
+          SFX.play("swat", near(b.x, b.y) * 0.8);
+        } else gone = true;
+      }
+      if (b.t > 240 || b.y < (STAGES[stageIndex].topY || 0) - 40 || b.y > VH + 40) gone = true;
+      if (gone) bullets.splice(i, 1);
+    }
+  }
+  function drawBullets(){
+    bullets.forEach(function(b){
+      var x = b.x - camX, d = Math.hypot(b.vx, b.vy), ux = b.vx / d, uy = b.vy / d, L = Math.min(46, b.t * d);
+      ctx.save();
+      ctx.lineCap = "round";
+      var g = ctx.createLinearGradient(x - ux * L, b.y - uy * L, x, b.y);
+      g.addColorStop(0, "rgba(255,140,40,0)"); g.addColorStop(1, "rgba(255,210,120,0.9)");
+      ctx.strokeStyle = g; ctx.lineWidth = b.boss ? 6 : 5;
+      ctx.beginPath(); ctx.moveTo(x - ux * L, b.y - uy * L); ctx.lineTo(x, b.y); ctx.stroke();
+      ctx.shadowColor = "rgba(255,180,60,1)"; ctx.shadowBlur = 12;
+      ctx.fillStyle = "#fff6d8"; ctx.beginPath(); ctx.arc(x, b.y, b.boss ? 5 : 4, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    });
   }
 
   // The ghosts' cursed souls: slow, aimed where you were. Swat them away.
@@ -4396,8 +4559,10 @@
                    .concat((s.bloaters || []).map(makeBloater))
                    .concat((s.oozers || []).map(makeOozer))
                    .concat((s.brutes || []).map(makeWalker("brute")))
-                   .concat((s.stalkers || []).map(makeWalker("stalker"))),
-        boss: s.boss === "wyrm" ? makeWyrm(s) : s.boss === "wraith" ? makeWraith(s) : s.boss === "itay" ? makeItay(s) : s.boss === "queen" ? makeQueen(s) : s.boss === "earth" ? makeEarth(s) : s.boss === "lord" ? makeLord(s) : s.boss === "king" ? makeKing(s) : s.boss ? makeBoss(s.width) : null
+                   .concat((s.stalkers || []).map(makeWalker("stalker")))
+                   .concat((s.hounds || []).map(makeBandit("hound")))
+                   .concat((s.coyotes || []).map(makeBandit("coyote"))),
+        boss: s.boss === "wyrm" ? makeWyrm(s) : s.boss === "wraith" ? makeWraith(s) : s.boss === "itay" ? makeItay(s) : s.boss === "queen" ? makeQueen(s) : s.boss === "earth" ? makeEarth(s) : s.boss === "lord" ? makeLord(s) : s.boss === "king" ? makeKing(s) : s.boss === "gunslinger" ? makeGunslinger(s) : s.boss ? makeBoss(s.width) : null
       };
     });
     icicles = [];
@@ -4523,7 +4688,7 @@
     return c;
   }
   function bossTitle(b){
-    return { wyrm: WYRM_NAME, wraith: WRAITH_NAME, itay: ITAY_NAME, queen: QUEEN_NAME, earth: EARTH_NAME, lord: LORD_NAME, king: KING_NAME }[b.kind] || BOSS_NAME;
+    return { wyrm: WYRM_NAME, wraith: WRAITH_NAME, itay: ITAY_NAME, queen: QUEEN_NAME, earth: EARTH_NAME, lord: LORD_NAME, king: KING_NAME, gunslinger: GUNSLINGER_NAME }[b.kind] || BOSS_NAME;
   }
   // The soul altar: art drawn at twice its size in the game, base at the bottom
   var ALTAR_S = 0.48, ALTAR_WAIT = 40, ALTAR_RISE = 90, ALTAR_LIT = ALTAR_WAIT + ALTAR_RISE + 12, ALTAR_BOWL = 122;
@@ -4533,6 +4698,13 @@
   function altarSpot(b){
     var st = STAGES[stageIndex], pcx = player.x + player.w / 2, best = b.x, low = 1e9;
     var ledges = allPlatforms.concat(stageIndex === 2 ? buildPlatforms(STAGES[FROST_STAGE]) : []).filter(function(p){ return !p.ground && p.y > GROUND_Y - 150; });
+    if (st.altarXs){                                      // a room full of furniture names its own clear spots
+      st.altarXs.forEach(function(x){
+        var cost = Math.abs(x - pcx) + (Math.abs(x - b.x) < 170 ? 3000 : 0);
+        if (cost < low){ low = cost; best = x; }
+      });
+      return best;
+    }
     st.ground.forEach(function(g){
       for (var x = g[0] + 110; x <= g[1] - 110; x += 10){
         var cost = Math.abs(x - pcx);
@@ -4711,9 +4883,10 @@
     stageIndex = index;
     player.visited[mapKey(index)] = true;
     var stage = STAGES[index];
-    labBolts = []; labWaves = []; queenHearts = []; queenRollers = []; earthRocks = []; earthWaves = []; lordEmbers = []; lordWaves = []; clearKingAttacks(); sludgeWaves = []; beetleZaps = [];
+    labBolts = []; labWaves = []; queenHearts = []; queenRollers = []; earthRocks = []; earthWaves = []; lordEmbers = []; lordWaves = []; clearKingAttacks(); sludgeWaves = []; beetleZaps = []; bullets = [];
     if (stage.boss === "queen" && queenMusic.preload !== "auto"){ queenMusic.preload = "auto"; queenMusic.load(); }
     if (stage.boss === "lord" && lordMusic.preload !== "auto"){ lordMusic.preload = "auto"; lordMusic.load(); }
+    if ((stage.boss === "gunslinger" || (stage.door && STAGES[stage.door.to].boss === "gunslinger")) && gunslingerMusic.preload !== "auto"){ gunslingerMusic.preload = "auto"; gunslingerMusic.load(); }
     if (stage.boss === "king" && kingMusic.preload !== "auto"){ kingMusic.preload = "auto"; kingMusic.load(); }
     if (stage.boss === "earth" && earthMusic.preload !== "auto"){ earthMusic.preload = "auto"; earthMusic.load(); }
     if (stage.boss === "itay" && itayMusic.preload !== "auto"){ itayMusic.preload = "auto"; itayMusic.load(); }
@@ -4768,6 +4941,7 @@
       if (stage.entryLeft){ player.x = stage.entryLeft.x; player.y = stage.entryLeft.y - player.h; }   // e.g. through Glacier Falls' crystal gap
     }
     player.entryX = player.x;   // where to put the player back after a lava fall
+    enemies.forEach(function(en){ if (en.bandit){ en.state = "patrol"; en.atkCd = Math.max(en.atkCd, 70); } });   // nobody draws on you the moment you walk in
     camX = clampCam(player.x + player.w/2 - VW/2);
     camY = Math.max(stage.topY || 0, Math.min(0, player.y + player.h/2 - VH * 0.6));
     stageFade = index === PROLOGUE_STAGE && from === "left" && timeAlive === 0 ? 0 : 1;
@@ -5826,7 +6000,7 @@
     var btrack = bossTrackFor(boss);
     if (btrack && !bossTrack && boss.state !== "dead" && !(boss.kind === "wraith" && endingPlayed) &&
         boss.x > camX - 120 && boss.x - 120 < camX + VW) setBossMusic(btrack);   // any part of it on screen
-    if ((bossTrack === golemMusic || bossTrack === wyrmMusic || (boss && (boss.kind === "itay" || boss.kind === "queen" || boss.kind === "lord" || boss.kind === "king" || boss.kind === "earth"))) && (!boss || boss.state === "dead")) setBossMusic(null);
+    if ((bossTrack === golemMusic || bossTrack === wyrmMusic || (boss && (boss.kind === "itay" || boss.kind === "queen" || boss.kind === "lord" || boss.kind === "king" || boss.kind === "earth" || boss.kind === "gunslinger"))) && (!boss || boss.state === "dead")) setBossMusic(null);
     if (vortexExit){
       var vb = vortexExit.t;
       vortexExit.t += dt;
@@ -5999,7 +6173,7 @@
         if (en.flyer){ en.vy += 0.5 * dt; en.cy += en.vy * dt; en.y = en.cy - en.h/2; }   // tumbles out of the air
         if (en.bloater) fallBloater(en, dt);
         if (en.oozer) fallOozer(en, dt);
-        if (en.brute || en.stalker) fallWalker(en, dt);
+        if (en.brute || en.stalker || en.bandit) fallWalker(en, dt);
         if (en.burrower && !en.onGround){ en.vx = 0; en.vy += GRAVITY * dt; moveAndCollide(en, allPlatforms); }   // drops if killed mid-leap
         continue;
       }
@@ -6014,6 +6188,8 @@
         updateBrute(en, dt);
       } else if (en.stalker){
         updateStalker(en, dt);
+      } else if (en.bandit){
+        updateBandit(en, dt);
       } else if (en.oozer){
         updateOozer(en, dt);
         if (en.buried) continue;                          // sunk in the slime: nothing to hit, nothing to touch
@@ -6082,7 +6258,7 @@
         if (player.hp <= 0){
           player.hp = 0;
           gameState = "gameover"; SFX.play("gameover");
-          showOverlay("YOU DIED", (en.golem ? "The frost golems crushed you." : en.burrower ? "A burrower dragged you under." : en.shade ? "The scythe wraiths reaped you." : en.ghost ? "The wailing ghosts dragged you under." : en.beetle ? "The storm beetles stung you down." : en.bloater ? "A bloater bit you in half." : en.oozer ? "The goo swallowed you whole." : en.brute ? "A pipe brute crushed you." : en.stalker ? "A crawler tore you open." : "The imps got the better of you.") + " Score: " + score + " · Time: " + Math.floor(timeAlive/60) + "s", "Try Again");
+          showOverlay("YOU DIED", (en.golem ? "The frost golems crushed you." : en.burrower ? "A burrower dragged you under." : en.shade ? "The scythe wraiths reaped you." : en.ghost ? "The wailing ghosts dragged you under." : en.beetle ? "The storm beetles stung you down." : en.bloater ? "A bloater bit you in half." : en.oozer ? "The goo swallowed you whole." : en.brute ? "A pipe brute crushed you." : en.stalker ? "A crawler tore you open." : en.bandit ? "An outlaw knocked you into the dust." : "The imps got the better of you.") + " Score: " + score + " · Time: " + Math.floor(timeAlive/60) + "s", "Try Again");
         }
       }
     }
@@ -6091,6 +6267,7 @@
     updateForceField(dt);
     if (gameState === "playing") shockBoss(dt);
     if (ghostBolts.length) updateGhostBolts(dt, hitbox);
+    if (bullets.length && gameState === "playing") updateBullets(dt, hitbox);
     if (sludgeWaves.length) updateSludgeWaves(dt);
     if (beetleZaps.length) updateBeetleZaps(dt, hitbox);
     updateHeart(dt);
@@ -6282,6 +6459,7 @@
     if (boss.kind === "earth"){ updateEarth(dt, hitbox); return; }
     if (boss.kind === "lord"){ updateLord(dt, hitbox); return; }
     if (boss.kind === "king"){ updateKing(dt, hitbox); return; }
+    if (boss.kind === "gunslinger"){ updateGunslinger(dt, hitbox); return; }
     var b = boss;
     b.anim += dt;
     if (b.hitFlash > 0) b.hitFlash -= dt;
@@ -6428,6 +6606,7 @@
     if (b.kind === "earth"){ drawEarth(b); if (b.heart) drawTechHeart(b.heart); return; }
     if (b.kind === "lord"){ drawLord(b); if (b.heart) drawTechHeart(b.heart); return; }
     if (b.kind === "king"){ drawKing(b); if (b.heart) drawTechHeart(b.heart); return; }
+    if (b.kind === "gunslinger"){ drawGunslinger(b); return; }
     var img = BOSS_SPRITES[bossPose(b)];
     var sx = b.x - camX;
     ctx.save();
@@ -6488,6 +6667,7 @@
     drawEarthAttacks();
     drawLordAttacks();
     drawKingAttacks();
+    drawBullets();
     drawSludgeWaves();
     drawBeetleZaps();
     drawIcicles();
@@ -6532,16 +6712,17 @@
     ctx.fillStyle = "rgba(10,6,8,0.6)";
     roundRect(x - 10, y - 24, w + 20, h + 34, 10);
     ctx.fill();
-    var icy = b.kind === "wyrm", shade = b.kind === "wraith", tech = b.kind === "itay", sweet = b.kind === "queen", earthy = b.kind === "earth", lordy = b.kind === "lord", slimy = b.kind === "king";
-    ctx.fillStyle = slimy ? "#d8f5a0" : lordy ? "#ffc48a" : earthy ? "#f0d6b0" : sweet ? "#ffd6f0" : tech ? "#bff3ff" : icy ? "#cdeeff" : shade ? "#e6d0ff" : "#ffcf9e";
+    var icy = b.kind === "wyrm", shade = b.kind === "wraith", tech = b.kind === "itay", sweet = b.kind === "queen", earthy = b.kind === "earth", lordy = b.kind === "lord", slimy = b.kind === "king", outlaw = b.kind === "gunslinger";
+    ctx.fillStyle = outlaw ? "#ffe2b0" : slimy ? "#d8f5a0" : lordy ? "#ffc48a" : earthy ? "#f0d6b0" : sweet ? "#ffd6f0" : tech ? "#bff3ff" : icy ? "#cdeeff" : shade ? "#e6d0ff" : "#ffcf9e";
     ctx.font = "10px 'Press Start 2P', monospace";
     ctx.textAlign = "center";
-    ctx.fillText(slimy ? KING_NAME : lordy ? LORD_NAME : earthy ? EARTH_NAME : sweet ? QUEEN_NAME : tech ? ITAY_NAME : icy ? WYRM_NAME : shade ? WRAITH_NAME : BOSS_NAME, VW/2, y - 8);
-    ctx.fillStyle = slimy ? "#141c0a" : lordy ? "#200a10" : earthy ? "#24170e" : sweet ? "#2a1430" : tech ? "#0b1820" : icy ? "#0e1e2c" : shade ? "#1a0e2a" : "#2a1210";
+    ctx.fillText(outlaw ? GUNSLINGER_NAME : slimy ? KING_NAME : lordy ? LORD_NAME : earthy ? EARTH_NAME : sweet ? QUEEN_NAME : tech ? ITAY_NAME : icy ? WYRM_NAME : shade ? WRAITH_NAME : BOSS_NAME, VW/2, y - 8);
+    ctx.fillStyle = outlaw ? "#1c120a" : slimy ? "#141c0a" : lordy ? "#200a10" : earthy ? "#24170e" : sweet ? "#2a1430" : tech ? "#0b1820" : icy ? "#0e1e2c" : shade ? "#1a0e2a" : "#2a1210";
     roundRect(x, y, w, h, 4); ctx.fill();
     var pct = b.hp / b.maxHp;
     var g = ctx.createLinearGradient(x, 0, x + w, 0);
-    if (slimy){ g.addColorStop(0, "#5a2a6a"); g.addColorStop(0.5, "#5a8a1c"); g.addColorStop(1, "#c8ff4a"); }
+    if (outlaw){ g.addColorStop(0, "#5a2c14"); g.addColorStop(0.6, "#c87a2a"); g.addColorStop(1, "#ffe08a"); }
+    else if (slimy){ g.addColorStop(0, "#5a2a6a"); g.addColorStop(0.5, "#5a8a1c"); g.addColorStop(1, "#c8ff4a"); }
     else if (lordy){ g.addColorStop(0, "#5a1a3a"); g.addColorStop(0.6, "#e0401c"); g.addColorStop(1, "#ffc040"); }
     else if (earthy){ g.addColorStop(0, "#7a4a22"); g.addColorStop(1, "#ffb060"); }
     else if (sweet){ g.addColorStop(0, "#ff8ad0"); g.addColorStop(0.5, "#ffe08a"); g.addColorStop(1, "#8ad8ff"); }
@@ -6622,7 +6803,7 @@
     if (b.shockT > 0) b.shockT -= dt;
     if (!fieldOn() || b.shockT > 0 || b.state === "waiting" || b.state === "intro" || b.state === "rise" || b.state === "dead" || b.hp <= 0) return;
     if (b.alpha !== undefined && b.alpha < 0.5) return;
-    var box = b.kind === "wyrm" ? wyrmBox(b) : b.kind === "wraith" ? wraithBox(b) : b.kind === "itay" ? itayBox(b) : b.kind === "queen" ? queenBox(b) : b.kind === "earth" ? earthBox(b) : b.kind === "lord" ? lordBox(b) : b.kind === "king" ? kingBox(b) : bossBox(b);
+    var box = b.kind === "wyrm" ? wyrmBox(b) : b.kind === "wraith" ? wraithBox(b) : b.kind === "itay" ? itayBox(b) : b.kind === "queen" ? queenBox(b) : b.kind === "earth" ? earthBox(b) : b.kind === "lord" ? lordBox(b) : b.kind === "king" ? kingBox(b) : b.kind === "gunslinger" ? gunslingerBox(b) : bossBox(b);
     if (!fieldTouches(box)) return;
     b.shockT = SHOCK_T;
     zapTo(box.x + box.w / 2, box.y + box.h / 2);
@@ -6633,6 +6814,7 @@
     else if (b.kind === "earth") damageEarth(b);
     else if (b.kind === "lord") damageLord(b);
     else if (b.kind === "king") damageKing(b);
+    else if (b.kind === "gunslinger") damageGunslinger(b);
     else damageBoss(b, 1, 22);
   }
   function updateForceField(dt){
@@ -7570,6 +7752,154 @@
       ctx.quadraticCurveTo(sx - 6 * s.dir, GROUND_Y - 50 * flick, sx + 16 * s.dir, GROUND_Y);
       ctx.closePath(); ctx.fill();
     }
+  }
+
+  // ---------- Boss: the Gunslinger (Saloon) ----------
+  // A wolf in a black hat and a torn poncho. He keeps his distance and picks
+  // from three moves:
+  //   quickdraw: hand to his holster (the tell), then a sight line that
+  //              follows you, locks, and a bullet down it. Below half health
+  //              it's three in a row, each aimed afresh.
+  //   fan:       a spread of shots at once: stand between the lines.
+  //   charge:    he snarls, then runs you down. Jump over him, or be on
+  //              something higher.
+  // He stands with his pistol smoking after shooting: that's the opening.
+  // Below half health his bullets glance off the walls and floor once.
+  // Bullets can be swatted. He drops no heart; beating him fills your flask.
+  var GUNSLINGER_HP = 26, GUNSLINGER_NAME = "GUNSLINGER", GUNSLINGER_S = 0.5;
+  var GUNSLINGER_SPRITES = gunArt("gunslinger", { idle0: 0.579, idle1: 0.582, idle2: 0.615, idle3: 0.586, walk0: 0.589, walk1: 0.587, walk2: 0.611, walk3: 0.563, shot0: 0.632, shot1: 0.548, shot2: 0.432, shot3: 0.520, fall0: 0.510, fall1: 0.691, fall2: 0.458, fall3: 0.508 });
+  function makeGunslinger(stage){
+    return { kind: "gunslinger", x: stage.gunslingerX || 720, y: GROUND_Y, vx: 0, facing: -1, hp: GUNSLINGER_HP, maxHp: GUNSLINGER_HP, phase2: false,
+      state: "waiting", t: 0, anim: 0, nextAttackIn: 40, fired: 0, aim: Math.PI, flashT: 0, last: "", dir: -1, hitFlash: 0, invuln: 0, dead_t: 0 };
+  }
+  function gunslingerBox(b){ return b.state === "charge" ? rect(b.x - 34, b.y - 128, 68, 126) : rect(b.x - 32, b.y - 168, 64, 166); }
+  function gunslingerGun(b){ return { x: b.x + b.facing * 58, y: b.y - 128 }; }
+  function gunslingerState(b, s){
+    b.state = s; b.t = 0; b.fired = 0; b.flashT = 0;
+    if (s === "intro") SFX.play("roar", 0.8);
+    if (s === "quickdraw" || s === "fan"){ b.last = s; SFX.play("cock"); }
+    if (s === "charge"){ b.last = s; SFX.play("roar", 0.5); b.dir = player.x + player.w/2 > b.x ? 1 : -1; b.facing = b.dir; }
+  }
+  function damageGunslinger(b){
+    b.hp -= 1; b.invuln = 20; b.hitFlash = 10;
+    SFX.play(b.hp <= 0 ? "bossDeath" : "bossHit");
+    shake = Math.max(shake, 6);
+    impact(b.hp <= 0 ? 14 : 4, b.hp <= 0 ? [90, 40, 260] : 45);
+    lordSparks(b.x, b.y - 100, 10, 3, ["255,220,150", "200,120,50", "120,90,70"]);
+    if (!b.phase2 && b.hp > 0 && b.hp <= b.maxHp / 2){ b.phase2 = true; shake = 14; SFX.play("roar"); }
+    if (b.hp <= 0){
+      b.hp = 0; gunslingerState(b, "dead"); bullets = [];
+      shake = 20;
+      player.hp = player.maxHp; SFX.play("heal");         // no heart in him: the win itself fills your flask
+    }
+  }
+  function fanAngles(b){
+    var n = b.phase2 ? 5 : 3, out = [];
+    for (var i = 0; i < n; i++) out.push(b.aim + (i - (n - 1) / 2) * 0.24);
+    return out;
+  }
+  function updateGunslinger(dt, hitbox){
+    var b = boss;
+    b.anim += dt;
+    if (b.hitFlash > 0) b.hitFlash -= dt;
+    if (b.invuln > 0) b.invuln -= dt;
+    if (b.flashT > 0) b.flashT -= dt;
+    if (b.state === "dead"){
+      var was = b.dead_t;
+      b.dead_t += dt;
+      if (was < 84 && b.dead_t >= 84){ shake = Math.max(shake, 10); SFX.play("slam"); lordSparks(b.x, GROUND_Y - 8, 22, 3, ["150,120,90", "110,85,60", "190,160,120"]); }
+      return;
+    }
+    var mul = b.phase2 ? 1.25 : 1, pcx = player.x + player.w/2, dist = Math.abs(pcx - b.x), wind = b.phase2 ? 30 : 42, lock = b.phase2 ? 12 : 15;
+    function faceP(){ if (Math.abs(pcx - b.x) > 14) b.facing = pcx > b.x ? 1 : -1; }
+    b.t += dt; b.vx = 0;
+    switch (b.state){
+      case "waiting":           // by the fire, until you come in
+        faceP();
+        if (dist < 520 && gameState === "playing") gunslingerState(b, "intro");
+        break;
+      case "intro":
+        faceP();
+        if (b.t < 40) shake = Math.max(shake, 4);
+        if (b.t > 70){ gunslingerState(b, "walk"); b.nextAttackIn = 20; }
+        break;
+      case "walk":              // circling at gun range
+        faceP();
+        b.vx = (dist > 380 ? 1 : dist < 230 ? -0.8 : 0) * b.facing * 1.9 * mul;
+        if (b.t > b.nextAttackIn){
+          var r = Math.random(), pick = r < 0.45 ? "quickdraw" : r < 0.72 ? "fan" : "charge";
+          if (pick === b.last && pick !== "quickdraw") pick = "quickdraw";
+          if (dist < 90) pick = "charge";                 // too close to draw on
+          gunslingerState(b, pick);
+        }
+        break;
+      case "quickdraw":
+        var shots = b.phase2 ? 3 : 1, due = wind + b.fired * 26;
+        if (b.t < due - lock){ faceP(); b.aim = aimAt(gunslingerGun(b)); }
+        if (b.t >= due){
+          var g = gunslingerGun(b);
+          fireBullet(g.x, g.y, b.aim, 8, true, b.phase2 ? 1 : 0);
+          SFX.play("gunshot"); shake = Math.max(shake, 5); b.flashT = 10; b.fired += 1;
+          if (b.fired >= shots) gunslingerState(b, "recover");
+        }
+        break;
+      case "fan":
+        if (b.t < wind + 6 - lock){ faceP(); b.aim = aimAt(gunslingerGun(b)); }
+        if (b.t >= wind + 6){
+          var g2 = gunslingerGun(b);
+          fanAngles(b).forEach(function(a){ fireBullet(g2.x, g2.y, a, 7, true, b.phase2 ? 1 : 0); });
+          SFX.play("gunshot"); SFX.play("explosion", 0.15); shake = Math.max(shake, 9);
+          gunslingerState(b, "recover");
+        }
+        break;
+      case "charge":
+        if (b.t > (b.phase2 ? 24 : 34)){
+          b.vx = b.dir * 6.2 * mul;
+          if (Math.random() < 0.5 * dt) lordSparks(b.x - b.dir * 30, GROUND_Y - 4, 1, 1.5, ["150,120,90", "110,85,60", "190,160,120"]);
+          if ((b.x - pcx) * b.dir > 150 || b.t > 120 || (b.dir < 0 ? b.x <= 151 : b.x >= WORLD_W - 81)) gunslingerState(b, "recover");
+        }
+        break;
+      case "recover":           // the pistol smoking: the opening
+        if (b.t > (b.phase2 ? 44 : 60)){ gunslingerState(b, "walk"); b.nextAttackIn = (26 + Math.random() * 40) / mul; }
+        break;
+    }
+    b.x = Math.max(150, Math.min(WORLD_W - 80, b.x + b.vx * dt));      // never on top of the doors you came in by
+    var awake = b.state !== "waiting", box = gunslingerBox(b);
+    if (awake && b.invuln <= 0){
+      if (hitbox && intersects(hitbox, box)){ damageGunslinger(b); noteHit(); }
+      else if (player.superMode && intersects(player, box)) damageGunslinger(b);
+    }
+    if (awake && b.state !== "dead" && intersects(player, box)) hurtPlayer(b.x, b.state === "charge" ? "The Gunslinger ran you down." : "The Gunslinger's claws caught you.");
+  }
+  function gunslingerPose(b){
+    var idle = "idle" + (Math.floor(b.anim * 0.05) % 4);
+    switch (b.state){
+      case "walk": return Math.abs(b.vx) > 0.1 ? "walk" + (Math.floor(b.anim * 0.1) % 4) : idle;
+      case "quickdraw": case "fan": return b.flashT > 0 ? "shot2" : b.t < 16 ? "shot0" : "shot1";
+      case "charge": return b.vx ? "walk" + (Math.floor(b.anim * 0.24) % 4) : "shot0";
+      case "recover": return b.last === "charge" ? idle : b.t < 10 ? "shot2" : "shot3";
+      case "dead": return b.dead_t < 30 ? "fall0" : b.dead_t < 58 ? "fall1" : b.dead_t < 84 ? "fall2" : "fall3";
+    }
+    return idle;
+  }
+  function drawGunslinger(b){
+    var img = GUNSLINGER_SPRITES[gunslingerPose(b)], sx = b.x - camX, S = GUNSLINGER_S;
+    if (sx < -260 || sx > VW + 260 || !img.ready) return;
+    var g = gunslingerGun(b), wind = b.phase2 ? 30 : 42, lock = b.phase2 ? 12 : 15;
+    if (b.state === "quickdraw" && b.t > 14) drawSightLine(g.x, g.y, b.aim, b.t >= wind + b.fired * 26 - lock);
+    if (b.state === "fan" && b.t > 14) fanAngles(b).forEach(function(a){ drawSightLine(g.x, g.y, a, b.t >= wind + 6 - lock); });
+    var w = img.naturalWidth * S, h = img.naturalHeight * S;
+    var jit = b.state === "intro" || (b.state === "charge" && !b.vx) ? (Math.random() - 0.5) * 3 : 0;
+    ctx.save();
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.beginPath(); ctx.ellipse(sx, GROUND_Y + 2, b.state === "dead" ? 78 : 58, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.translate(sx + jit, b.y + 4);
+    if (b.facing < 0) ctx.scale(-1, 1);
+    // a rim of firelight, so his dark coat reads in the dark room; redder below half health
+    if (b.state !== "dead"){ ctx.shadowColor = b.phase2 ? "rgba(255,90,40,0.95)" : "rgba(255,190,100,0.85)"; ctx.shadowBlur = b.phase2 ? 15 : 11; }
+    ctx.filter = b.hitFlash > 0 ? "brightness(1.9) saturate(0.6)" : "brightness(1.25)";
+    ctx.drawImage(img, -w * img.ax, -h, w, h);
+    ctx.restore();
   }
 
   // ---------- Boss: the Sludge King (Pump Room) ----------
@@ -9579,6 +9909,7 @@
     if (en.bloater){ drawBloater(en); return; }
     if (en.oozer){ drawOozer(en); return; }
     if (en.brute || en.stalker){ drawWalker(en); return; }
+    if (en.bandit){ drawBandit(en); return; }
     if (en.shade){ drawShade(en); return; }
     if (en.beetle){ drawBeetle(en); return; }
     if (en.flyer){ drawFlyer(en); return; }
