@@ -806,6 +806,12 @@
     }
 
     var SOUNDS = {
+      deflect: function(v){
+        tone({ type: "triangle", f0: 1500, f1: 2300, dur: 0.28, vol: 0.2 * v });
+        tone({ type: "sine", f0: 3100, f1: 2700, dur: 0.4, vol: 0.09 * v });
+        hiss({ filter: "highpass", f0: 4500, dur: 0.07, vol: 0.25 * v });
+        tone({ type: "sine", f0: 200, f1: 90, dur: 0.14, vol: 0.3 * v });
+      },
       gunshot: function(v){
         hiss({ f0: 5200, f1: 300, dur: 0.24, vol: 0.55 * v });
         tone({ type: "square", f0: 190, f1: 45, dur: 0.16, vol: 0.3 * v, lp: 900 });
@@ -3655,6 +3661,161 @@
     });
   }
 
+  // ---------- Deflection (from the Inferno Lord's heart) ----------
+  // A swing timed to meet something thrown or fired at you sends it back,
+  // blue, at whoever is there to take it: a boss loses a hit, anything else
+  // drops. Too early and it gets through while your hand recovers. Your hand
+  // lights up blue for exactly as long as a swing would work: the light runs
+  // the same check, a few frames ahead (deflectReady).
+  var DEFLECT_REACH = 82, DEFLECT_FRAMES = 14;       // how far out it's caught, and for how long into the swing
+  var returned = [], deflectRings = [], deflectGlow = 0;
+  // everything in the air that can be sent back: its list, half its size, its pull of gravity
+  function eachShot(fn){
+    function list(arr, rx, ry, boss, live, g){
+      for (var i = arr.length - 1; i >= 0; i--){ var s = arr[i]; if (!live || live(s)) fn(arr, i, s, rx || s.r, ry || s.r, boss === "own" ? !!s.boss : boss, g || 0); }
+    }
+    function flying(s){ return s.state === "fly"; }
+    list(bullets, 7, 7, "own");
+    list(beetleZaps, 8, 8, false);
+    list(ghostBolts, 11, 11, false, flying);
+    list(fireballs, 0, 0, true);
+    list(queenHearts, 13, 13, true);
+    list(earthRocks, 46, 42, true, null, 0.4);
+    list(lordEmbers, 12, 12, true, function(s){ return s.t >= 0; });
+    list(kingJunk, 16, 16, true, null, 0.35);
+    list(kingGhosts, 15, 22, true, function(s){ return s.t >= 30; });
+    list(labBolts, 9, 9, true);
+    list(souls, 14, 14, true, flying);
+  }
+  function shotVel(s){
+    if (s.vx !== undefined) return { x: s.vx, y: s.vy || 0 };
+    var dx = player.x + player.w/2 - s.x, dy = player.y + player.h/2 - s.y, d = Math.hypot(dx, dy) || 1;      // the king's stench drifts at you
+    return { x: dx / d * 1.6, y: dy / d * 1.6 };
+  }
+  function deflectZone(){
+    var z = rect(player.facing === 1 ? player.x + player.w - 6 : player.x + 6 - DEFLECT_REACH, player.y - 24, DEFLECT_REACH, player.h + 28);
+    if (wading){ z.y -= 40; z.h += 20; }
+    return z;
+  }
+  function deflectSwing(){ return player.canDeflect && player.attackT > 14 - DEFLECT_FRAMES; }
+  // would a swing started now meet something before it reaches you?
+  function deflectReady(){
+    if (!player.canDeflect || player.attackCd > 0 || player.dashT > 0 || gameState !== "playing") return false;
+    var z = deflectZone(), ok = false;
+    eachShot(function(arr, i, s, rx, ry, boss, g){
+      if (ok) return;
+      var v = shotVel(s);
+      for (var k = 0; k < DEFLECT_FRAMES - 1; k++){
+        var b = rect(s.x + v.x * k - rx, s.y + v.y * k + g * k * k / 2 - ry, rx * 2, ry * 2);
+        if (k > 0 && intersects(b, z)){ ok = true; return; }
+        if (intersects(b, player)) return;                // it would get to you first
+      }
+    });
+    return ok;
+  }
+  function deflectTarget(x, y, fromBoss, back){
+    if (fromBoss && bossOpen(boss)) return boss;
+    var best = null, low = 1e9;
+    enemies.forEach(function(en){
+      if (!en.alive || en.buried) return;
+      var ex = en.x + en.w/2 - x, ey = en.y + en.h/2 - y, d = Math.hypot(ex, ey);
+      if (d > 760 || ex * player.facing < -20) return;
+      var a = Math.abs(Math.atan2(Math.sin(Math.atan2(ey, ex) - back), Math.cos(Math.atan2(ey, ex) - back)));      // whoever it came from, first
+      if (d + a * 420 < low){ low = d + a * 420; best = en; }
+    });
+    return best || (bossOpen(boss) ? boss : null);
+  }
+  function targetMid(u){ var b = u === boss ? anyBossBox(u) : u; return { x: b.x + b.w/2, y: b.y + b.h/2 }; }
+  function deflectShots(){
+    if (!deflectSwing()) return;
+    var z = deflectZone();
+    eachShot(function(arr, i, s, rx, ry, fromBoss){
+      if (!intersects(z, rect(s.x - rx, s.y - ry, rx * 2, ry * 2))) return;
+      var v = shotVel(s), back = Math.atan2(-v.y, -v.x), to = deflectTarget(s.x, s.y, fromBoss, back), sp = Math.max(11, Math.hypot(v.x, v.y) * 1.5);
+      if (to){ var m = targetMid(to); back = Math.atan2(m.y - s.y, m.x - s.x); }
+      arr.splice(i, 1);
+      returned.push({ x: s.x, y: s.y, vx: Math.cos(back) * sp, vy: Math.sin(back) * sp, sp: sp, to: to, t: 0 });
+      deflectRings.push({ x: s.x, y: s.y, t: 0 });
+      player.deflects = (player.deflects || 0) + 1;
+      player.attackCd = Math.min(player.attackCd, 6);     // a clean one leaves you ready for the next shot
+      SFX.play("deflect"); shake = Math.max(shake, 5); impact(5, 30);
+      lordSparks(s.x, s.y, 14, 4, DEFLECT_COLS);
+    });
+  }
+  var DEFLECT_COLS = ["190,235,255", "90,180,255", "255,255,255"];
+  function updateReturned(dt){
+    for (var i = returned.length - 1; i >= 0; i--){
+      var s = returned[i], gone = false;
+      s.t += dt;
+      var live = s.to && (s.to === boss ? bossOpen(boss) : s.to.alive);
+      if (live){                                          // it bends after its mark, a little
+        var m = targetMid(s.to), cur = Math.atan2(s.vy, s.vx), want = Math.atan2(m.y - s.y, m.x - s.x);
+        cur += Math.max(-0.09, Math.min(0.09, Math.atan2(Math.sin(want - cur), Math.cos(want - cur)))) * dt;
+        s.vx = Math.cos(cur) * s.sp; s.vy = Math.sin(cur) * s.sp;
+      }
+      s.x += s.vx * dt; s.y += s.vy * dt;
+      var box = rect(s.x - 11, s.y - 11, 22, 22);
+      if (bossOpen(boss) && intersects(box, anyBossBox(boss))){
+        gone = true;
+        if (boss.state === "shield") SFX.play("swat");    // the Queen's and Itay's shields hold
+        else { hitBossOnce(boss); noteHit(); }
+      }
+      for (var j = 0; j < enemies.length && !gone; j++){
+        var en = enemies[j];
+        if (!en.alive || en.buried || !intersects(box, en)) continue;
+        gone = true;
+        en.alive = false; en.hitFlash = 10; score += 1;
+        noteKill(); noteHit();
+        shake = Math.max(shake, 7); SFX.play("impDie"); impact(4, 30);
+      }
+      if (gone) lordSparks(s.x, s.y, 20, 5, DEFLECT_COLS);
+      else if (s.t > 130 || s.x < -40 || s.x > WORLD_W + 40 || s.y < (STAGES[stageIndex].topY || 0) - 60 || (s.y > GROUND_Y && s.vy > 0)) gone = true;
+      if (gone) returned.splice(i, 1);
+    }
+    for (var k = deflectRings.length - 1; k >= 0; k--){ deflectRings[k].t += dt; if (deflectRings[k].t > 18) deflectRings.splice(k, 1); }
+    deflectGlow = deflectReady() ? Math.min(1, deflectGlow + 0.5 * dt) : Math.max(0, deflectGlow - 0.34 * dt);
+  }
+  // the leading hand in each pose: x ahead of the hips, y above the feet
+  var HANDS = {
+    shadow: { walk0: [26, 29], walk2: [19, 28], walk4: [15, 26], walk6: [18, 34], idle: [13, 35], jump: [15, 32] },
+    human:  { walk0: [20, 42], walk1: [26, 50], walk2: [30, 57], idle: [12, 34], jump: [14, 88] },
+    fire:   { walk0: [27, 28], walk2: [27, 32], walk4: [18, 28], walk6: [28, 32], idle: [16, 28], jump: [18, 36] }
+  };
+  function drawBlueLight(x, y, R, a){
+    var g = ctx.createRadialGradient(x, y, 0, x, y, R);
+    g.addColorStop(0, "rgba(235,250,255," + a.toFixed(2) + ")");
+    g.addColorStop(0.28, "rgba(110,200,255," + (0.85 * a).toFixed(2) + ")");
+    g.addColorStop(1, "rgba(40,120,255,0)");
+    ctx.fillStyle = g; ctx.fillRect(x - R, y - R, R * 2, R * 2);
+  }
+  function drawHandLight(){
+    if (deflectGlow <= 0 || !player.canDeflect) return;
+    var set = HANDS[player.superMode ? "fire" : player.human ? "human" : "shadow"], at = set[pickPlayerSpriteKey()] || set.idle;
+    var x = player.x - camX + player.w/2 + at[0] * player.facing, y = player.y + player.h - at[1];
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    drawBlueLight(x, y, 21 + 2 * Math.sin(timeAlive * 0.6), deflectGlow);
+    ctx.restore();
+  }
+  function drawReturned(){
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
+    returned.forEach(function(s){
+      var x = s.x - camX, L = Math.min(70, s.t * s.sp), ux = s.vx / s.sp, uy = s.vy / s.sp;
+      var g = ctx.createLinearGradient(x - ux * L, s.y - uy * L, x, s.y);
+      g.addColorStop(0, "rgba(40,120,255,0)"); g.addColorStop(1, "rgba(140,215,255,0.9)");
+      ctx.strokeStyle = g; ctx.lineWidth = 9;
+      ctx.beginPath(); ctx.moveTo(x - ux * L, s.y - uy * L); ctx.lineTo(x, s.y); ctx.stroke();
+      drawBlueLight(x, s.y, 24, 1);
+    });
+    deflectRings.forEach(function(q){
+      var k = q.t / 18;
+      ctx.strokeStyle = "rgba(150,220,255," + (1 - k).toFixed(2) + ")"; ctx.lineWidth = 4 * (1 - k) + 1;
+      ctx.beginPath(); ctx.arc(q.x - camX, q.y, 8 + k * 40, 0, Math.PI * 2); ctx.stroke();
+    });
+    ctx.restore();
+  }
+
   // The ghosts' cursed souls: slow, aimed where you were. Swat them away.
   var ghostBolts = [];
   function spitBolt(g){
@@ -3799,10 +3960,10 @@
     var c = abilityCard;
     if (!c) return;
     c.t += dt;
-    var dash = c.kind === "dash", field = c.kind === "field", heal = c.kind === "heal";
-    var used = field ? (player.ffT > 0 ? 2 : 0) : heal ? Math.min(2, (player.heals || 0) * 2) : dash ? player.dashes : player.doubleJumps;
+    var dash = c.kind === "dash", field = c.kind === "field", heal = c.kind === "heal", defl = c.kind === "deflect";
+    var used = defl ? (player.deflects || 0) : field ? (player.ffT > 0 ? 2 : 0) : heal ? Math.min(2, (player.heals || 0) * 2) : dash ? player.dashes : player.doubleJumps;
     if (c.state === "pending"){
-      if ((dash || field || heal || stageIndex === FROST_STAGE) && stageBannerT <= 0){ c.state = "show"; c.t = 0; c.used0 = field || heal ? 0 : used; SFX.play("ability"); }
+      if ((dash || field || heal || defl || stageIndex === FROST_STAGE) && stageBannerT <= 0){ c.state = "show"; c.t = 0; c.used0 = field || heal ? 0 : used; SFX.play("ability"); }
     } else if (c.state === "show"){
       // the force field card stays until the field has gone up once (or ~15 s)
       if ((c.t > 150 && used - c.used0 >= 2) || c.t > 900){ c.state = "hide"; c.t = 0; }
@@ -3916,6 +4077,54 @@
   // fall to the sword (a pip lights for each), the third raises the field,
   // and the fourth walks into it, flickers purple and white and drops.
   var FIELD_DEMO_LOOP = 260, FIELD_DEMO_SPEED = 2.4;
+  // Deflect demo: a fireball flies at the hero, the hand lights up, the swing
+  // sends it back blue, and the imp that threw it goes flying.
+  var DEFLECT_DEMO_LOOP = 150;
+  function drawDeflectDemo(c, x, y){
+    var dx = x + 24, dy = y + 64, dw = CARD_W - 48, dh = 96;
+    roundRect(dx, dy, dw, dh, 8);
+    ctx.fillStyle = "rgba(70,120,165,0.5)"; ctx.fill();
+    var groundY = dy + dh - 12, heroX = dx + 80, impX = dx + dw - 60, shotY = groundY - 17;
+    ctx.fillStyle = "rgba(210,240,255,0.85)"; ctx.fillRect(dx + 10, groundY, dw - 20, 3);
+    var tt = Math.floor(c.t) % DEFLECT_DEMO_LOOP, HIT = 74, BACK = 98;      // thrown at 20, met at HIT, home at BACK
+    var swing = tt >= HIT - 4 && tt < HIT + 6, lit = tt >= HIT - 22 && tt < HIT - 4, near0 = heroX + 24;
+    var imp = IMP_SPRITES.idle, since = tt - BACK;
+    if (imp && imp.ready && since < 40){
+      var iS = 0.2, iw = imp.naturalWidth * iS, ih = imp.naturalHeight * iS, f = Math.max(0, since);
+      ctx.save();
+      ctx.globalAlpha *= Math.max(0, 1 - f / 40);
+      ctx.translate(impX + f * 0.8, groundY - f * 0.9 + f * f * 0.02); ctx.rotate(f * 0.05); ctx.scale(-1, 1);
+      if (since >= 0 && since < 8) ctx.filter = "brightness(2.4) saturate(0.3)";
+      ctx.drawImage(imp, -iw / 2, -ih, iw, ih);
+      ctx.restore();
+    }
+    var key = swing ? "attack4" : "idle", img = PLAYER_SPRITES[key], S = 0.3;
+    if (img && img.ready){
+      var w = img.naturalWidth * S, hh = img.naturalHeight * S;
+      ctx.save();
+      ctx.translate(heroX, groundY);
+      if (!SPRITE_FACES_RIGHT[key]) ctx.scale(-1, 1);
+      ctx.drawImage(img, -w / 2 + (swing ? (PLAYER_SHIFT_X.attack4 || 0) * S : 0), -hh, w, hh);
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    if (lit) drawBlueLight(heroX + 9, groundY - 18, 15, 1);
+    if (tt >= 20 && tt < HIT){
+      var sx = impX - 16 + (near0 - impX + 16) * (tt - 20) / (HIT - 20), g = ctx.createRadialGradient(sx, shotY, 0, sx, shotY, 10);
+      g.addColorStop(0, "rgba(255,245,200,1)"); g.addColorStop(0.4, "rgba(255,160,50,0.95)"); g.addColorStop(1, "rgba(255,80,20,0)");
+      ctx.fillStyle = g; ctx.fillRect(sx - 10, shotY - 10, 20, 20);
+    } else if (tt >= HIT && tt < BACK){
+      drawBlueLight(near0 + (impX - near0) * (tt - HIT) / (BACK - HIT), shotY, 13, 1);
+    }
+    if (tt >= HIT && tt < HIT + 14){
+      var k = (tt - HIT) / 14;
+      ctx.strokeStyle = "rgba(170,225,255," + (1 - k).toFixed(2) + ")"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(near0, shotY, 5 + k * 20, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   // Sweet heal demo: the hero swings at an imp five times; five pips fill,
   // then a "+1" floats up and the flask gains a notch.
   var HEAL_DEMO_LOOP = 160, HEAL_DEMO_SWINGS = [16, 36, 56, 76, 96];
@@ -4124,6 +4333,26 @@
       ctx.textAlign = "center";
       ctx.fillText("EVERY 3RD KILL RAISES IT FOR 5 SECONDS", VW/2, y + CARD_H - 24);
       ctx.fillText("ANYTHING THAT TOUCHES IT GETS SHOCKED", VW/2, y + CARD_H - 10);
+      ctx.restore();
+      return;
+    }
+    if (c.kind === "deflect"){
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#9fe4ff";
+      ctx.font = "10px 'Press Start 2P', monospace";
+      ctx.fillText("NEW ABILITY", VW/2, y + 26);
+      ctx.fillStyle = "#eafaff";
+      ctx.shadowColor = "rgba(80,190,255,0.9)";
+      ctx.shadowBlur = 12;
+      ctx.font = "20px 'Press Start 2P', monospace";
+      ctx.fillText("DEFLECT", VW/2, y + 54);
+      ctx.shadowBlur = 0;
+      drawDeflectDemo(c, x, y);
+      ctx.fillStyle = "#d6ecf7";
+      ctx.font = "8px 'Press Start 2P', monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("HIT WHEN YOUR HAND GLOWS BLUE", VW/2, y + CARD_H - 24);
+      ctx.fillText("TO SEND SHOTS BACK AT ENEMIES", VW/2, y + CARD_H - 10);
       ctx.restore();
       return;
     }
@@ -4539,6 +4768,7 @@
       potions:{}, human:false,
       wallHits:0, wallHitCd:0, wallBreakT:-1, wallGone:false,  // the Frozen Den's breakable ice wall
       hasForceField:false, ffKills:0, ffT:0,                   // Itay's heart: a force field every third kill
+      canDeflect:false, deflects:0,                           // the Inferno Lord's heart: a well-timed hit sends shots back
       hasHeal:false, healHits:0, heals:0,                     // Agam's heart: heal 1 for every 5 sword hits
       crystalHits:0, crystalCd:0, crystalT:-1, crystalGone:false   // Glacier Falls' breakable crystals
     };
@@ -4883,7 +5113,7 @@
     stageIndex = index;
     player.visited[mapKey(index)] = true;
     var stage = STAGES[index];
-    labBolts = []; labWaves = []; queenHearts = []; queenRollers = []; earthRocks = []; earthWaves = []; lordEmbers = []; lordWaves = []; clearKingAttacks(); sludgeWaves = []; beetleZaps = []; bullets = [];
+    labBolts = []; labWaves = []; queenHearts = []; queenRollers = []; earthRocks = []; earthWaves = []; lordEmbers = []; lordWaves = []; clearKingAttacks(); sludgeWaves = []; beetleZaps = []; bullets = []; returned = []; deflectRings = []; deflectGlow = 0;
     if (stage.boss === "queen" && queenMusic.preload !== "auto"){ queenMusic.preload = "auto"; queenMusic.load(); }
     if (stage.boss === "lord" && lordMusic.preload !== "auto"){ lordMusic.preload = "auto"; lordMusic.load(); }
     if ((stage.boss === "gunslinger" || (stage.door && STAGES[stage.door.to].boss === "gunslinger")) && gunslingerMusic.preload !== "auto"){ gunslingerMusic.preload = "auto"; gunslingerMusic.load(); }
@@ -5827,7 +6057,8 @@
       var w = stageState[7].boss;
       if (w){ w.state = "dead"; w.dead_t = 999; w.hp = 0; w.saved = true; }
     }
-    if (i >= 31 && i <= 36){                                                 // the inferno lord beaten, his bookcase burnt
+    if (i >= 31 && i <= 36){
+      p.canDeflect = true;                                                 // the inferno lord beaten, his bookcase burnt
       var lb = stageState[25].boss;
       lb.state = "dead"; lb.dead_t = 999; lb.hp = 0; lb.saved = true; lb.caseT = 999;
     }
@@ -6162,6 +6393,8 @@
       if (wading){ hitbox.y -= 40; hitbox.h += 20; }        // you swing over the goo, not under it
     }
 
+    deflectShots();                                        // before anything thrown at you moves or lands
+
     updateIceWall(dt, hitbox);
     updateCrystalGate(dt, hitbox);
 
@@ -6268,6 +6501,7 @@
     if (gameState === "playing") shockBoss(dt);
     if (ghostBolts.length) updateGhostBolts(dt, hitbox);
     if (bullets.length && gameState === "playing") updateBullets(dt, hitbox);
+    updateReturned(dt);
     if (sludgeWaves.length) updateSludgeWaves(dt);
     if (beetleZaps.length) updateBeetleZaps(dt, hitbox);
     updateHeart(dt);
@@ -6668,6 +6902,7 @@
     drawLordAttacks();
     drawKingAttacks();
     drawBullets();
+    drawReturned();
     drawSludgeWaves();
     drawBeetleZaps();
     drawIcicles();
@@ -6801,12 +7036,22 @@
     var b = boss;
     if (!b || b.hp === undefined) return;
     if (b.shockT > 0) b.shockT -= dt;
-    if (!fieldOn() || b.shockT > 0 || b.state === "waiting" || b.state === "intro" || b.state === "rise" || b.state === "dead" || b.hp <= 0) return;
-    if (b.alpha !== undefined && b.alpha < 0.5) return;
-    var box = b.kind === "wyrm" ? wyrmBox(b) : b.kind === "wraith" ? wraithBox(b) : b.kind === "itay" ? itayBox(b) : b.kind === "queen" ? queenBox(b) : b.kind === "earth" ? earthBox(b) : b.kind === "lord" ? lordBox(b) : b.kind === "king" ? kingBox(b) : b.kind === "gunslinger" ? gunslingerBox(b) : bossBox(b);
+    if (!fieldOn() || b.shockT > 0 || !bossOpen(b)) return;
+    var box = anyBossBox(b);
     if (!fieldTouches(box)) return;
     b.shockT = SHOCK_T;
     zapTo(box.x + box.w / 2, box.y + box.h / 2);
+    hitBossOnce(b);
+  }
+  // awake, solid and in the fight: something other than your sword can hurt him
+  function bossOpen(b){
+    if (!b || b.hp === undefined || b.hp <= 0 || b.state === "waiting" || b.state === "intro" || b.state === "rise" || b.state === "dead") return false;
+    return !(b.alpha !== undefined && b.alpha < 0.5);
+  }
+  function anyBossBox(b){
+    return b.kind === "wyrm" ? wyrmBox(b) : b.kind === "wraith" ? wraithBox(b) : b.kind === "itay" ? itayBox(b) : b.kind === "queen" ? queenBox(b) : b.kind === "earth" ? earthBox(b) : b.kind === "lord" ? lordBox(b) : b.kind === "king" ? kingBox(b) : b.kind === "gunslinger" ? gunslingerBox(b) : bossBox(b);
+  }
+  function hitBossOnce(b){
     if (b.kind === "wyrm") damageWyrm(b, 22);
     else if (b.kind === "wraith") damageWraith(b, 22);
     else if (b.kind === "itay") damageItay(b);
@@ -8579,6 +8824,7 @@
       SFX.play("heal");
       player.hp = player.maxHp;                                 // like the golem's and the wyrm's: a full flask
       if (heartLook(h).field && !player.hasForceField){ player.hasForceField = true; abilityCard = { state: "pending", t: 0, kind: "field" }; }   // Itay's: ...and the force field, every third kill
+      if (h.lord && !player.canDeflect){ player.canDeflect = true; player.deflects = 0; abilityCard = { state: "pending", t: 0, kind: "deflect" }; }   // the Inferno Lord's: ...and deflection
       if (h.sweet && !player.hasHeal){ player.hasHeal = true; player.healHits = 0; abilityCard = { state: "pending", t: 0, kind: "heal" }; }   // Agam's: ...and a heal for every 5 hits
       player.invuln = Math.max(player.invuln, 30);
       shake = Math.max(shake, 8);
@@ -10466,7 +10712,7 @@
     drawHeart();
     drawIceHeart();
     drawDoorHint();
-    if (gameState !== "start"){ drawPlayer(); drawWading(); }
+    if (gameState !== "start"){ drawPlayer(); drawHandLight(); drawWading(); }
     if (gameState !== "start") drawForceField();
     if (gameState !== "start") drawFireTimer();
     drawZaps();
