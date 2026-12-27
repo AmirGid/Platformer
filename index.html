@@ -3066,7 +3066,14 @@
       ground: [[0, 345], [1498, 1840]],
       bridge: { x0: 345, x1: 1498, sag: 36, posts: [284, 1566] },
       dropPit: { pit: 0, to: 42, painted: true },
-      platforms: [],
+      topY: -150,
+      sky: "dead_end_pass_sky",          // more sky, above the top of the painting
+      // Once the bridge is down ("snapped"), the other way over: rocks that
+      // crumble, out of sight from the cliff. The first is as high as a double
+      // jump goes, the next right above it, then an arch to the far ledge.
+      platforms: [[1715, 236, 84], [1700, 112, 90], [1505, 70, 90], [1310, 42, 90], [1115, 30, 90],
+        [920, 36, 90], [725, 66, 90], [540, 130, 90], [395, 235, 90]].map(function(q){ return q.concat("crumble", "snapped"); }),
+      potion: [236, GROUND_Y, 44],       // a max-life flask, for whoever makes it over
       enemies: []
     },
     {
@@ -3278,6 +3285,7 @@
   function buildPlatforms(stage){
     var list = stage.ground.map(function(g){ var r = rect(g[0], GROUND_Y, g[1] - g[0], 70); r.ground = true; return r; });
     stage.platforms.forEach(function(p, i){
+      if (p[4] === "snapped" && !(player && player.bridgeDown)) return;      // not there until you come back to the broken bridge
       var r = rect(p[0], p[1], p[2], 22);
       r.art = i;
       r.crumble = p[3] === "crumble";
@@ -7692,13 +7700,13 @@
 
   // TESTING ONLY (see TEST_STAGE): drop straight into a stage with the
   // abilities, flasks and bosses the normal route would leave you with.
-  var TEST_ENTRY = { 2: "top", 6: "top", 7: "top", 42: "top", 8: "right", 9: "portal", 10: "below", 13: "right" };
+  var TEST_ENTRY = { 2: "top", 6: "top", 7: "top", 41: "right", 42: "top", 8: "right", 9: "portal", 10: "below", 13: "right" };
   // &all: as if you'd done everything there is before coming here
   var TEST_ALL = /[?&]all\b/.test(location.search);
   function giveEverything(at){
     var p = player;
     p.canDoubleJump = p.canDash = p.canDeflect = p.hasForceField = p.hasHeal = p.hasMap = true;
-    p.wallGone = p.crystalGone = p.barricadeGone = true;
+    p.wallGone = p.crystalGone = p.barricadeGone = p.bridgeDown = true;
     arenaFrozen = true;
     HEART_PIECES.forEach(function(q){ if (q.stage !== at) p.pieces[q.key] = true; });
     score = Math.max(score, 4);                                    // enough imps for fire form
@@ -8018,10 +8026,10 @@
     if (player.vx !== 0) player.walkCycle += 0.25 * dt; else player.walkCycle = 0;
 
     if (player.vy < 0) player.dropY = player.dropSlopes = undefined;
-    updateBridge(dt);
     if (player.plunge) updatePlunge(dt);
     moveAndCollide(player, allPlatforms);
     landOnSlope(player);
+    updateBridge(dt);                      // straight after landing: with jump held you'd be off it again next frame
     if (player.plunge && player.plunge.down === undefined && player.onGround) hitBottom();
     if (player.onGround) player.dropY = player.dropSlopes = undefined;
     updateWading(dt);
@@ -11590,6 +11598,7 @@
       var pb = BACKDROPS[backdrop];
       if (STAGES[stageIndex].ride) drawRideView();
       if (pb && pb.ready) ctx.drawImage(pb.img, -camX, -camY + (STAGES[stageIndex].paintOffsetY || 0), pb.w, pb.h);   // pinned to the world, so its ledges are the real ones
+      if (STAGES[stageIndex].sky && camY < 0) drawMoreSky(STAGES[stageIndex]);
       if (pb && pb.ready){ drawBookcase(); drawTrain(); drawStationTrain(); drawGroveTrain(); }
       else { ctx.fillStyle = "#1c3346"; ctx.fillRect(0, 0, VW, VH); }
       return;
@@ -11976,7 +11985,7 @@
   // ---------- The long road's own tricks ----------
   // Ledges that give way (a 4th value, "crumble", on a platform): stand on one
   // and it shakes, then falls out from under you. It grows back after a while.
-  var CRUMBLE_ART = loadArt("assets/crumble_ledge.png"), CRUMBLE_HOLD = 42, CRUMBLE_BACK = 190;
+  var CRUMBLE_ART = loadArt("assets/crumble_ledge.png"), CRUMBLE_RED = loadArt("assets/crumble_ledge_red.png"), SKY_ART = {}, CRUMBLE_HOLD = 42, CRUMBLE_BACK = 190;
   function updateCrumble(dt){
     allPlatforms.forEach(function(p){
       if (!p.crumble) return;
@@ -12000,8 +12009,13 @@
         life: life, maxLife: life, size: 1.5 + Math.random() * 3, color: ["118,104,94", "72,64,60", "156,140,124"][i % 3] });
     }
   }
+  function drawMoreSky(st){                        // stage.sky: a strip from topY down to where the painting starts
+    var a = SKY_ART[st.sky] || (SKY_ART[st.sky] = loadArt("assets/" + st.sky + ".jpg"));
+    if (a.ready) ctx.drawImage(a, -camX, st.topY - camY, st.width, 1 - st.topY);
+    else { ctx.fillStyle = "#3a3348"; ctx.fillRect(0, 0, VW, -camY); }
+  }
   function drawCrumble(p){
-    var a = CRUMBLE_ART, back = p.gone ? 0 : 1;
+    var a = STAGES[stageIndex].bridge ? CRUMBLE_RED : CRUMBLE_ART, back = p.gone ? 0 : 1;
     if (p.gone){ back = (p.t - CRUMBLE_BACK + 40) / 40; if (back <= 0) return; }      // fading back in, just before it can hold you
     if (!a.ready) return;
     var w = p.w * 1.08, h = w * a.naturalHeight / a.naturalWidth, j = !p.gone && p.t ? 3 : 0;
@@ -12053,10 +12067,10 @@
       if (over && !p.plunge && p.y + p.h > GROUND_Y + 14) startPlunge(0);      // stepped off the broken end
       return;
     }
-    if (!over || !p.onGround) return;                                          // jump, and it holds until you come down on it
+    if (!over || !p.onSlope) return;                                           // on its planks, that is: jump, and it holds until you come down on it
     var gone = (b.x1 - cx) / (b.x1 - b.x0);                                    // how far across, coming from the town
     if (bridge.creaks < 3 && gone > [0.2, 0.34, 0.45][bridge.creaks]){ bridge.creaks++; SFX.play("creak", 0.6 + bridge.creaks * 0.2); shake = Math.max(shake, 2 + bridge.creaks); splinter(cx, p.y + p.h, 4 + bridge.creaks * 3, 1.6); }
-    if (gone > 0.52) snapBridge(cx);
+    if (gone >= 0.5) snapBridge(cx);
   }
   function snapBridge(cx){
     var P = bridge.pts, c = 1;
