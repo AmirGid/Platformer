@@ -5904,8 +5904,9 @@
   // map, imp count) and every stage as you left it. A soul altar rises out of
   // the floor to mark the spot, and dying brings you back there. It's saved again once you've taken the boss's
   // heart, so what the heart gave you is kept. "Restart game" clears it.
-  // Pressing Down at an older altar lights that one instead: it only moves
-  // where you come back to; what was saved stays as it was.
+  // Pressing Down at any altar, the burning one too, fills your flask and saves
+  // everything as it is right then (walls you've broken, what you've found);
+  // an older altar becomes the burning one.
   var checkpoint = null, checkpointDue = 0, checkpointNoteT = 0, checkpointNote = "";
   var CHECKPOINT_NOTE_TIME = 170;
   // Copies plain objects and lists; anything else (pictures, functions) is
@@ -5971,28 +5972,31 @@
     if (was < ALTAR_LIT && a.t >= ALTAR_LIT){                                           // the souls catch: runes and flame
       SFX.play("ignite", 0.7); shake = Math.max(shake, 7); buzz(60);
       altarSparks(a.x, GROUND_Y - ALTAR_BOWL, 34, 5, ALTAR_SOUL);
-      if (altarBurns(b)){ checkpointNoteT = CHECKPOINT_NOTE_TIME; checkpointNote = "CHECKPOINT SAVED"; }
+      if (altarBurns(b)){ player.hp = player.maxHp; checkpointDue = Math.max(checkpointDue, 1); checkpointNoteT = CHECKPOINT_NOTE_TIME; checkpointNote = "CHECKPOINT SAVED"; }
     }
   }
   function altarBurns(b){ return !!checkpoint && checkpoint.name === bossTitle(b); }      // only one does at a time
-  // the dark altar you're standing at, if it can be lit (a doorway there comes first)
+  // the altar you're standing at, dark or burning (a doorway there comes first; not while the golem's room is freezing over)
   function atAltar(){
     var b = boss, a = b && b.altar;
-    if (!a || !checkpoint || b.state !== "dead" || a.t < ALTAR_LIT || altarBurns(b) || !player.onGround || atDoor()) return null;
+    if (!a || !checkpoint || b.state !== "dead" || stageIndex === 2 || a.t < ALTAR_LIT || !player.onGround || atDoor()) return null;
     return Math.abs(player.x + player.w / 2 - a.x) < 70 && player.y + player.h > GROUND_Y - 60 ? a : null;
   }
   function lightAltar(a){
-    checkpoint.name = bossTitle(boss);
-    checkpoint.stage = stageIndex === FROST_STAGE ? 2 : stageIndex;      // loadStage picks the frozen room if it was saved frozen
-    checkpoint.x = a.x;
+    player.hp = player.maxHp;
+    saveCheckpoint(bossTitle(boss), stageIndex === FROST_STAGE ? 2 : stageIndex, a.x);      // loadStage picks the frozen room if it was saved frozen
     a.t = ALTAR_LIT;                                                       // flares up again
     SFX.play("ignite", 0.8); shake = Math.max(shake, 6); buzz(60);
     altarSparks(a.x, GROUND_Y - ALTAR_BOWL, 34, 5, ALTAR_SOUL);
-    checkpointNoteT = CHECKPOINT_NOTE_TIME; checkpointNote = "CHECKPOINT SET";
+    checkpointNoteT = CHECKPOINT_NOTE_TIME; checkpointNote = "CHECKPOINT SAVED";
   }
   function drawAltarHint(){
     var b = boss, a = b && b.altar, t = timeAlive;
-    if (!a || gameState !== "playing" || !checkpoint || a.t < ALTAR_LIT || altarBurns(b)) return;
+    if (!a || gameState !== "playing" || !checkpoint || a.t < ALTAR_LIT) return;
+    if (altarBurns(b)){                                                    // burning already: use it again to save and fill up
+      if (atAltar() && checkpointNoteT <= 0) drawKeyPrompt("SAVE", "rgba(24,10,40,0.88)", "rgba(200,140,255,0.95)", "#f0e0ff");
+      return;
+    }
     var sx = a.x - camX, pulse = 0.5 + 0.5 * Math.sin(t * 0.08), here = atAltar();
     if (sx < -100 || sx > VW + 100) return;
     ctx.save();                                                            // a dim ember in the bowl: it can still be lit
@@ -6089,6 +6093,7 @@
     arrivalT = -1; checkpointDue = 0; checkpointNoteT = 0; memoryDue = null;
     abilityCard = null; itemCard = null; mapOpen = false; shake = 0;
     player = c.player;
+    player.hp = player.maxHp; player.fillShown = 1;       // always back with a full flask
     stageState.forEach(function(st){                      // an altar saved while still rising is simply up
       var b = st.boss;
       if (b && b.altar && (b.kind !== "wraith" || endingPlayed)) b.altar.t = Math.max(b.altar.t, ALTAR_LIT + 1);
