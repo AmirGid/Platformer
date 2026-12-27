@@ -6282,21 +6282,19 @@
       if (r.station && visited[k]) drawStationBadge(ox + (r.x + r.w / 2) * S, oy + r.y * S - R + 1, R);
     });
 
-    // each boss room's piece of his heart: a hollow heart, coloured once you have it
+    // each boss room's piece of his heart: grey until you have it, then red
     HEART_PIECES.forEach(function(q){
       var k = mapKey(q.stage), r = MAP_ROOMS[k];
       if (!visited[k]) return;
-      var hr = Math.max(5, 9 * S), hx = ox + (r.x + r.w) * S - hr * 0.1, hy = oy + r.y * S - hr * 0.2;
-      ctx.save();
-      ctx.translate(hx, hy);
-      heartPath(ctx, hr);
-      ctx.fillStyle = player.pieces[q.key] ? "rgb(" + q.rgb.join() + ")" : "rgba(30,14,22,0.95)"; ctx.fill();
-      ctx.strokeStyle = player.pieces[q.key] ? "#fff0e0" : "#f0a5bd"; ctx.lineWidth = 1.3; ctx.stroke();
-      ctx.restore();
+      var hh = Math.max(16, 32 * S), hx = ox + (r.x + r.w) * S - hh * 0.1, hy = oy + r.y * S - hh * 0.1, got = player.pieces[q.key];
+      var hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, hh * 0.75);      // lit from behind, or the grey ones get lost
+      hg.addColorStop(0, got ? "rgba(255,110,90,0.95)" : "rgba(225,225,235,0.85)"); hg.addColorStop(0.45, got ? "rgba(255,60,50,0.6)" : "rgba(200,200,215,0.5)"); hg.addColorStop(1, got ? "rgba(255,30,30,0)" : "rgba(190,190,205,0)");
+      ctx.fillStyle = hg; ctx.fillRect(hx - hh, hy - hh, hh * 2, hh * 2);
+      humanHeart(ctx, hx, hy, hh, got ? 1 : 0);
     });
-    // and the heart itself, filling in
+    // and the heart itself, coming back to life
     var hn = heartCount(player.pieces), hrow = py + ph - 62;
-    drawBrokenHeart(ctx, VW/2 - 82, hrow, 25, player.pieces, timeAlive);
+    drawHisHeart(ctx, VW/2 - 82, hrow, 66, hn, timeAlive);
     ctx.textAlign = "left";
     ctx.fillStyle = "#ffc4d6";
     ctx.font = "10px 'Press Start 2P', monospace";
@@ -6667,89 +6665,58 @@
   // ---------- His human heart ----------
   // The curse broke the hero's own heart, and with it went the memory of being
   // human. Each world's ruler got a piece: taking a boss's heart gives it back.
-  // The map shows it filling in, and each piece brings back a memory (MEMORIES).
-  // rgb: the piece's colour.
+  // The map shows it going from dead grey to living red and beating harder, and
+  // each piece brings back a memory (MEMORIES).
   var HEART_PIECES = [
-    { key: "magma",  stage: 2,  rgb: [255, 122, 48] },
-    { key: "frost",  stage: 7,  rgb: [130, 208, 255] },
-    { key: "itay",   stage: 13, rgb: [70, 190, 240] },
-    { key: "queen",  stage: 14, rgb: [255, 130, 205] },
-    { key: "earth",  stage: 19, rgb: [214, 150, 84] },
-    { key: "lord",   stage: 25, rgb: [236, 60, 44] },
-    { key: "king",   stage: 29, rgb: [150, 220, 70] },
-    { key: "outlaw", stage: 36, rgb: [246, 196, 92] }
+    { key: "magma",  stage: 2 },
+    { key: "frost",  stage: 7 },
+    { key: "itay",   stage: 13 },
+    { key: "queen",  stage: 14 },
+    { key: "earth",  stage: 19 },
+    { key: "lord",   stage: 25 },
+    { key: "king",   stage: 29 },
+    { key: "outlaw", stage: 36 }
   ];
-  // The cracks, in heart units (about -1..1 each way): one jagged line down the
-  // middle and three to each side make eight pieces, in HEART_PIECES' order.
-  var HEART_SHARDS = (function(){
-    var C = [[0, -1.3], [0.02, -0.5], [-0.13, -0.24], [0.1, 0.06], [-0.07, 0.42], [0.02, 1.3]];
-    var L = [[-0.52, -0.2, -1.3, -0.42], [-0.45, 0.26, -1.3, 0.12], [-0.3, 0.5, -1.3, 0.76]];
-    var R = [[0.5, -0.32, 1.3, -0.12], [0.5, 0.12, 1.3, 0.34], [0.26, 0.6, 1.3, 0.66]];
-    function side(K, X){
-      return [
-        [C[0], C[1], C[2], [K[0][0], K[0][1]], [K[0][2], K[0][3]], [X, -1.3]],
-        [C[2], C[3], [K[1][0], K[1][1]], [K[1][2], K[1][3]], [K[0][2], K[0][3]], [K[0][0], K[0][1]]],
-        [C[3], C[4], [K[2][0], K[2][1]], [K[2][2], K[2][3]], [K[1][2], K[1][3]], [K[1][0], K[1][1]]],
-        [C[4], C[5], [X, 1.3], [K[2][2], K[2][3]], [K[2][0], K[2][1]]]
-      ];
+  var HUMAN_HEART = { dead: loadArt("assets/human_heart_dead.png"), red: loadArt("assets/human_heart_red.png") };
+  // Just the picture, h tall, k (0..1) of the way from dead to alive.
+  function humanHeart(c, x, y, h, k){
+    var w = h * 0.787;
+    if (k < 1 && HUMAN_HEART.dead.ready) c.drawImage(HUMAN_HEART.dead, x - w / 2, y - h / 2, w, h);
+    if (k > 0 && HUMAN_HEART.red.ready){
+      c.save(); c.globalAlpha *= k; c.drawImage(HUMAN_HEART.red, x - w / 2, y - h / 2, w, h); c.restore();
     }
-    var l = side(L, -1.3), r = side(R, 1.3);
-    return [l[0], r[0], l[1], r[1], l[2], r[2], l[3], r[3]];
-  })();
-  function heartPath(c, r){
-    c.beginPath();
-    c.moveTo(0, -0.5 * r);
-    c.bezierCurveTo(-0.18 * r, -1.02 * r, -1.02 * r, -1.0 * r, -1.0 * r, -0.32 * r);
-    c.bezierCurveTo(-0.98 * r, 0.22 * r, -0.36 * r, 0.6 * r, 0, 1.0 * r);
-    c.bezierCurveTo(0.36 * r, 0.6 * r, 0.98 * r, 0.22 * r, 1.0 * r, -0.32 * r);
-    c.bezierCurveTo(1.02 * r, -1.0 * r, 0.18 * r, -1.02 * r, 0, -0.5 * r);
-    c.closePath();
   }
   function heartCount(have){ return HEART_PIECES.filter(function(q){ return have[q.key]; }).length; }
-  // The broken heart on any canvas. fresh: the key of a piece on its way in, and
-  // k (0..1) how far it has got.
-  function drawBrokenHeart(c, x, y, r, have, t, fresh, k){
-    var n = heartCount(have), whole = n === HEART_PIECES.length && !fresh;
+  // How long a beat lasts, in frames: slow and faint with one piece, quick and strong with all.
+  function heartPeriod(n){ return 104 - 7 * n; }
+  function heartPump(p){                                        // lub-dub: 0..1 through the beat (p 0..1)
+    function bump(at, w){ var d = (p - at) / w; return Math.exp(-d * d); }
+    return bump(0.12, 0.055) + 0.6 * bump(0.36, 0.06);
+  }
+  // His heart on any canvas, h tall. n: how many pieces it has. k (0..1): how far
+  // the last of them has got, when it's on its way in.
+  function drawHisHeart(c, x, y, h, n, t, k){
+    var all = HEART_PIECES.length, coming = k !== undefined && k < 1;
+    var life = (coming ? n - 1 + Math.max(0, k - 0.7) / 0.3 : n) / all;
+    var beats = coming ? n - 1 : n, pump = beats ? heartPump((t / heartPeriod(beats)) % 1) * (0.3 + 0.7 * beats / all) : 0;
     c.save();
     c.translate(x, y);
-    if (n){
-      var beat = Math.pow(Math.max(0, Math.sin(t * 0.09)), 6) * n / HEART_PIECES.length;    // it beats harder as it fills
-      var gl = c.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 2);
-      gl.addColorStop(0, "rgba(255,110,170," + (0.12 + 0.03 * n + 0.2 * beat).toFixed(2) + ")"); gl.addColorStop(1, "rgba(255,80,140,0)");
-      c.fillStyle = gl; c.fillRect(-r * 2, -r * 2, r * 4, r * 4);
-      c.scale(1 + beat * 0.06, 1 + beat * 0.06);
+    if (life > 0){
+      var R = h * (0.75 + 0.2 * pump), gl = c.createRadialGradient(0, 0, h * 0.15, 0, 0, R);
+      gl.addColorStop(0, "rgba(255,50,40," + (0.1 + 0.25 * life + 0.35 * pump).toFixed(3) + ")"); gl.addColorStop(1, "rgba(255,30,30,0)");
+      c.fillStyle = gl; c.fillRect(-R, -R, R * 2, R * 2);
     }
-    HEART_PIECES.forEach(function(q, i){
-      var P = HEART_SHARDS[i], got = have[q.key], arriving = fresh === q.key, e = arriving ? 1 - Math.pow(1 - k, 3) : 1;
-      function shard(){
-        c.beginPath();
-        P.forEach(function(p, j){ if (j) c.lineTo(p[0] * r, p[1] * r); else c.moveTo(p[0] * r, p[1] * r); });
-        c.closePath();
-      }
-      if (!got || e < 1){                                       // the hole it leaves
-        c.save(); heartPath(c, r); c.clip(); shard();
-        c.fillStyle = "rgba(30,14,22,0.85)"; c.fill();
-        c.strokeStyle = "rgba(225,150,175,0.38)"; c.lineWidth = Math.max(0.8, r * 0.035); c.stroke();
-        c.restore();
-      }
-      if (!got) return;
-      var g0 = whole ? [255, 96, 150] : q.rgb;
-      c.save();
-      if (e < 1){ c.globalAlpha = Math.min(1, k * 3); c.translate((1 - e) * r * (i % 2 ? 2.6 : -2.6), -(1 - e) * r * 1.6); c.rotate((1 - e) * (i % 2 ? 1.4 : -1.4)); }
-      heartPath(c, r); c.clip(); shard();
-      var g = c.createLinearGradient(-r * 0.6, -r, r * 0.5, r);
-      g.addColorStop(0, "rgb(" + g0.map(function(v){ return Math.min(255, v + 70); }).join() + ")");
-      g.addColorStop(0.45, "rgb(" + g0.join() + ")");
-      g.addColorStop(1, "rgb(" + g0.map(function(v){ return Math.round(v * 0.5); }).join() + ")");
-      c.fillStyle = g; c.fill();
-      if (!whole){ c.strokeStyle = "rgba(30,8,18,0.85)"; c.lineWidth = Math.max(1, r * 0.06); c.stroke(); }
-      if (arriving && k > 0.75){ c.fillStyle = "rgba(255,255,255," + ((1 - k) * 3).toFixed(2) + ")"; c.fill(); }
-      c.restore();
-    });
-    heartPath(c, r);
-    c.strokeStyle = n ? "rgba(255,190,210,0.9)" : "rgba(225,150,175,0.6)"; c.lineWidth = Math.max(1, r * 0.06); c.stroke();
-    c.globalAlpha = n ? 0.5 : 0.15;                             // a glint on the left lobe
-    c.fillStyle = "#fff"; c.beginPath(); c.ellipse(-r * 0.55, -r * 0.5, r * 0.2, r * 0.1, -0.7, 0, Math.PI * 2); c.fill();
+    c.save();
+    c.scale(1 + 0.15 * pump, 1 + 0.1 * pump);                   // it swells, a little wider than tall
+    humanHeart(c, 0, 0, h, life);
+    c.restore();
+    if (coming && k > 0){                                       // the piece: a drop of living red light
+      var e = Math.min(1, k / 0.75), far = 1 - e * e, a = k < 0.75 ? Math.min(1, k * 6) : (1 - k) * 4, r = h * (k < 0.75 ? 0.22 : 0.22 + (k - 0.75) * 2);
+      var px = far * h * 1.5, py = far * h * 0.9 - Math.sin(e * Math.PI) * h * 0.35;
+      var g = c.createRadialGradient(px, py, 0, px, py, r);
+      g.addColorStop(0, "rgba(255,235,215," + a.toFixed(3) + ")"); g.addColorStop(0.3, "rgba(255,80,60," + (a * 0.9).toFixed(3) + ")"); g.addColorStop(1, "rgba(255,20,30,0)");
+      c.fillStyle = g; c.fillRect(px - r, py - r, r * 2, r * 2);
+    }
     c.restore();
   }
 
@@ -6961,12 +6928,15 @@
       g.addColorStop(0, "rgba(20,6,10,0.7)"); g.addColorStop(1, "rgba(20,6,10,0)");
       c.fillStyle = g; c.fillRect(0, 0, hx + hr * 2.6, hy + hr * 2.6);
       c.restore();
-      var before = deepCopy(m.have, new Map()), k = Math.max(0, Math.min(1, (ht - 0.6) / 0.9));
-      if (k <= 0) delete before[m.key];
+      var k = Math.max(0, Math.min(1, (ht - 0.6) / 1.1)), hn = heartCount(m.have);
       c.globalAlpha = Math.min(1, ht / 0.6);
-      drawBrokenHeart(c, hx, hy, hr, before, t * 60, k > 0 && k < 1 ? m.key : null, k);
+      drawHisHeart(c, hx, hy, hr * 2.7, hn, t * 60, k);
       c.globalAlpha = 1;
-      if (k >= 1 && !m.rang){ m.rang = true; SFX.play("beat"); }
+      if (k >= 1){                                             // you hear it too, harder every time
+        var bt = t * 60 / heartPeriod(hn), half = Math.floor(bt) * 2 + (bt % 1 > 0.33 ? 2 : bt % 1 > 0.09 ? 1 : 0);
+        if (m.half !== undefined && half !== m.half && bt % 1 > 0.09) SFX.play("beat", (0.35 + 0.65 * hn / HEART_PIECES.length) * (bt % 1 > 0.33 ? 0.6 : 1) * Math.min(1, Math.max(0, m.len - t)));
+        m.half = half;
+      }
     }
     // in from the heart's burst of light, out to black
     var inA = Math.max(0, 1 - t / 1.3), outA = Math.max(0, (t - (m.len - 1)) / 0.9);
