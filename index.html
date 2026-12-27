@@ -176,6 +176,8 @@
     text-shadow:0 0 18px rgba(255,150,70,0.6), 0 2px 5px rgba(0,0,0,0.9);
     opacity:0; transform:translateY(8px); transition:opacity 0.9s ease, transform 0.9s ease; }
   .memory .line.on{ opacity:1; transform:none; }
+  .memory .line .rest{ opacity:0; transition:opacity .5s; }
+  .memory .line .rest.on{ opacity:1; }
   .memory .skipbtn{ position:absolute; right:3%; bottom:5%; padding:6px 14px; border-radius:16px;
     border:1px solid rgba(255,200,160,0.45); background:rgba(10,6,8,0.6); color:#f3e2c4;
     font:bold 12px 'IBM Plex Mono', monospace; letter-spacing:1px; cursor:pointer; }
@@ -6765,13 +6767,15 @@
   }
   var BREAD = memoryPic("bread", { fire: [0.905, 0.56], smoke: [0.835, 0.57], light: [0.13, 0.36] });
   // at: when he says it, in seconds (normally 1.9)
+  // then: [when, the rest of the line], after a pause
+  // glimpses: [from, to] the haze drifts away until it's mostly clear, then closes in again (the vaguest ones)
   var MEMORIES = [                          // the first and the last are the same moment
-    { pic: BREAD, line: "What is this?" },
-    { pic: memoryPic("hands"), line: "Hands. Not claws\u2026 It can\u2019t be." },
-    { pic: memoryPic("laugh"), line: "That laugh\u2026 I\u2019m starting to remember." },
+    { pic: BREAD, line: "What is this?", glimpses: [[2, 4.3], [4.5, 6.7]] },
+    { pic: memoryPic("hands"), line: "Hands. Not claws\u2026 It can\u2019t be.", glimpses: [[2, 4.4], [4.7, 7.1]] },
+    { pic: memoryPic("laugh"), line: "That laugh\u2026 I\u2019m starting to remember.", glimpses: [[2, 4.5], [4.9, 7.5]] },
     { pic: memoryPic("home"), line: "This place\u2026 I had a home." },
     { pic: memoryPic("face"), line: "That face\u2026 it was mine." },
-    { pic: memoryPic("her"), line: "Her. I remember her." },
+    { pic: memoryPic("her"), line: "Her.", then: [4.45, " I remember her."] },
     { pic: memoryPic("knight"), line: "He took her.", at: 6.5 },
     { pic: BREAD, line: "I was human. I\u2019ll save her." }
   ];
@@ -6823,9 +6827,15 @@
     cutscene = true;
     releaseAllKeys();
     music().pause();
-    memory = { key: key, def: M.pic, clear: clear, len: Math.min(memoryLen(clear), M.pic.vid ? 10 : 99), t: 0, n: n, voice: null, at: M.at || 1.9, spoke: -1, duck: 1, film: !!M.pic.vid, wait: 0, last: null, stop: SFX.musicBox(0.55 * musicVol, clear), have: deepCopy(player.pieces, new Map()), dust: [], smoke: [] };
+    memory = { key: key, def: M.pic, clear: clear, len: Math.min(memoryLen(clear), M.pic.vid ? 10 : 99), t: 0, n: n, voice: null, at: M.at || 1.9, glimpses: M.glimpses || [], spoke: -1, duck: 1, film: !!M.pic.vid, wait: 0, last: null, stop: SFX.musicBox(0.55 * musicVol, clear), have: deepCopy(player.pieces, new Map()), dust: [], smoke: [] };
     for (var i = 0; i < 46; i++) memory.dust.push({ x: Math.random(), y: Math.random(), r: 0.8 + Math.random() * 2.2, s: 0.4 + Math.random(), p: Math.random() * 6.3 });
     memoryLine.textContent = M.line;
+    if (M.then){                                               // there from the start but unseen, so the line doesn't shift
+      var rest = document.createElement("span");
+      rest.className = "rest"; rest.textContent = M.then[1];
+      memoryLine.appendChild(rest);
+      memory.rest = rest; memory.restAt = M.then[0];
+    }
     memoryLine.classList.remove("on");
     memoryImg.src = memoryGhost.src = M.pic.img;
     startMemoryVid(M, clear);
@@ -6866,6 +6876,7 @@
     if (memoryVidOn) memoryVid.volume = Math.max(0, Math.min(1, m.duck * m.vol * Math.min(1, (m.len - m.t) / 1.2)));
     m.t += dt;
     if (m.t >= m.len){ endMemory(); return; }
+    if (m.rest) m.rest.classList.toggle("on", m.t > m.restAt);
     memoryLine.classList.toggle("on", m.t > m.at && m.t < m.len - 1.5);
     drawMemory(dt);
     requestAnimationFrame(memoryFrame);
@@ -6875,8 +6886,12 @@
     var u = Math.min(1, t / m.len), z = 1.14 - 0.12 * (1 - Math.pow(1 - u, 2)), px = (0.5 - u) * 1.6;
     if (m.film){ z = 1.03; px = 0; }                            // a video has its own camera
     var vague = 1 - m.clear, unit = (memoryWrap.clientWidth || 960) / 960;
+    m.glimpses.forEach(function(g){                            // easing in and out, never quite sharp
+      var k = Math.max(0, Math.min(1, (t - g[0]) / 0.9, (g[1] - t) / 0.9));
+      vague *= 1 - 0.8 * k * k * (3 - 2 * k);
+    });
     // how out of focus: it starts far off, drifts, and for a moment almost comes back to him
-    var glimpse = Math.exp(-Math.pow((t - m.len * 0.55) / 0.55, 2));
+    var glimpse = m.glimpses.length ? 0 : Math.exp(-Math.pow((t - m.len * 0.55) / 0.55, 2));
     var soft = vague <= 0 ? 0 : (2 + 24 * Math.pow(vague, 1.7)) * (1 + 0.16 * Math.sin(t * 1.7)) * (1 - 0.5 * glimpse);
     var blur = (soft + Math.max(0, 1.6 - t) * 8) * unit;
     memoryImg.style.transform = "translateX(" + px.toFixed(3) + "%) scale(" + (z + soft * 0.004).toFixed(4) + ")";
