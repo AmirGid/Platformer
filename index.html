@@ -159,6 +159,26 @@
     font:bold 12px 'IBM Plex Mono', monospace; letter-spacing:1px; cursor:pointer; }
   .story .hint{ position:absolute; left:0; right:0; bottom:5.5%; text-align:center; color:rgba(220,200,255,0.4);
     font:500 11px 'IBM Plex Mono', monospace; letter-spacing:1px; pointer-events:none; }
+  /* a memory of being human, shown when you take a piece of his heart */
+  .memory{ position:absolute; inset:0; z-index:8; background:#120a06; overflow:hidden; }
+  .memory[hidden]{ display:none; }
+  .memory video[hidden]{ display:none; }
+  .memory img, .memory video{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transform-origin:52% 42%; will-change:transform; }
+  .memory .ghost{ mix-blend-mode:screen; opacity:0; }        /* a second, drifting copy: he can't quite hold on to it */
+  .memory .fog{ position:absolute; inset:0; pointer-events:none; opacity:0;
+    background:radial-gradient(ellipse at 56% 46%, transparent 8%, rgba(26,10,44,0.62) 44%, rgba(8,3,16,0.98) 78%); }
+  .memory .tint{ position:absolute; inset:0; pointer-events:none;
+    background:radial-gradient(ellipse at 50% 42%, rgba(255,190,110,0.10) 30%, rgba(90,35,10,0.42) 72%, rgba(25,8,4,0.88) 100%),
+      linear-gradient(to top, rgba(18,7,4,0.88) 0%, rgba(18,7,4,0.55) 17%, transparent 38%); }
+  .memory canvas{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+  .memory .line{ position:absolute; left:6%; right:6%; bottom:11%; margin:0; text-align:center; color:#fff1d8;
+    font:italic 500 clamp(18px, 3.4vw, 38px)/1.3 "Cormorant Garamond", Georgia, serif; letter-spacing:0.3px;
+    text-shadow:0 0 18px rgba(255,150,70,0.6), 0 2px 5px rgba(0,0,0,0.9);
+    opacity:0; transform:translateY(8px); transition:opacity 0.9s ease, transform 0.9s ease; }
+  .memory .line.on{ opacity:1; transform:none; }
+  .memory .skipbtn{ position:absolute; right:3%; bottom:5%; padding:6px 14px; border-radius:16px;
+    border:1px solid rgba(255,200,160,0.45); background:rgba(10,6,8,0.6); color:#f3e2c4;
+    font:bold 12px 'IBM Plex Mono', monospace; letter-spacing:1px; cursor:pointer; }
   .endvideo .skipbtn{ position:absolute; right:3%; bottom:5%; padding:6px 14px; border-radius:16px;
     border:1px solid rgba(255,200,160,0.45); background:rgba(10,6,8,0.6); color:#f3e2c4;
     font:bold 12px 'IBM Plex Mono', monospace; letter-spacing:1px; cursor:pointer; }
@@ -517,6 +537,16 @@
         <div class="hint" id="storyHint">TAP OR PRESS ANY KEY</div>
         <button class="skipbtn" id="skipStoryBtn" type="button">SKIP &#9654;&#9654;</button>
       </div>
+      <div class="memory" id="memoryWrap" hidden>
+        <img id="memoryImg" alt="">
+        <video id="memoryVid" playsinline preload="none" hidden></video>
+        <img id="memoryGhost" class="ghost" alt="">
+        <div class="fog" id="memoryFog"></div>
+        <div class="tint"></div>
+        <canvas id="memoryCanvas" width="1280" height="720"></canvas>
+        <p class="line" id="memoryLine"></p>
+        <button class="skipbtn" id="skipMemoryBtn" type="button">SKIP &#9654;&#9654;</button>
+      </div>
       <div class="endvideo" id="endVideoWrap" hidden>
         <video id="introVideo" src="assets/intro.mp4?v=2" playsinline preload="auto" hidden></video>
         <video id="endVideo" src="assets/ending.mp4?v=2" playsinline preload="none" hidden></video>
@@ -738,6 +768,15 @@
   var SFX_FILES = {
     trainRide: "assets/sfx_train_ride.mp3",   // the ride, a loop; trainPull: a train slowing to a stop (both played by hold)
     trainPull: "assets/sfx_train_stop.mp3",
+    // the hero's monster voice, one line for each memory (played by voice)
+    memory1: "assets/voice_memory1.mp3",
+    memory2: "assets/voice_memory2.mp3",
+    memory3: "assets/voice_memory3.mp3",
+    memory4: "assets/voice_memory4.mp3",
+    memory5: "assets/voice_memory5.mp3",
+    memory6: "assets/voice_memory6.mp3",
+    memory7: "assets/voice_memory7.mp3",
+    memory8: "assets/voice_memory8.mp3",
     roar: "",        // golem wakes up
     bossDeath: ""    // golem is shattered
   };
@@ -972,6 +1011,47 @@
       h.g.gain.setTargetAtTime(0, now + 0.2, 0.08);
       h.src.stop(now + 1.2);
     }
+    // A little music box for the memories, on its own volume so a skip can hush
+    // it. vol follows the Music slider; clear (0..1) goes from a few muffled notes
+    // to the whole tune. Returns the function that stops it.
+    // a recorded line of speech, once; gives back its length in seconds and a stop
+    function voice(name, vol){
+      var b = buffers[name];
+      if (!ac || !b) return null;
+      var src = ac.createBufferSource(), g = ac.createGain();
+      src.buffer = b; g.gain.value = vol;
+      src.connect(g); g.connect(out); src.start();
+      return { len: b.duration, stop: function(){ g.gain.setTargetAtTime(0, ac.currentTime, 0.05); try { src.stop(ac.currentTime + 0.3); } catch(e){} } };
+    }
+    function musicBox(vol, clear){
+      if (!ac || !out) return function(){};
+      if (ac.state === "suspended") ac.resume();
+      var g = ac.createGain(), t0 = ac.currentTime + 0.35;
+      g.gain.value = muted ? 0 : vol;
+      var lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 520 * Math.pow(18, clear);
+      g.connect(lp); lp.connect(ac.destination);
+      var drift = 1 - (1 - clear) * 0.06;                                 // a worn-out box: flat at first
+      function pluck(f, at, len, v){
+        [[1, 1], [2, 0.28], [4.1, 0.10]].forEach(function(p){          // the bell-like overtones of a tine
+          var o = ac.createOscillator(), e = ac.createGain();
+          o.type = "sine"; o.frequency.value = f * p[0] * drift;
+          env(e, t0 + at, 0.006, len / Math.sqrt(p[0]), v * p[1]);
+          o.connect(e); e.connect(g); o.start(t0 + at); o.stop(t0 + at + len + 0.05);
+        });
+      }
+      // [beat, note in Hz]; a slow lullaby in F, three beats to the bar
+      var B = 0.52, C5 = 523.25, D5 = 587.33, E5 = 659.25, F5 = 698.46, G5 = 783.99, A5 = 880, Bb5 = 932.33, C6 = 1046.5;
+      [[0, A5], [2, G5], [3, F5], [5, C5], [6, D5], [7, F5], [8, A5], [9, G5], [12, Bb5], [14, A5], [15, G5], [16, F5], [17, E5], [18, F5], [18.5, A5], [19, C6]]
+        .slice(0, Math.round(5 + clear * 11)).forEach(function(n){ pluck(n[1], n[0] * B, 2.4, 0.17); });
+      [[0, 174.61, 261.63, 349.23], [3, 146.83, 220, 349.23], [6, 116.54, 233.08, 293.66], [9, 130.81, 261.63, 329.63],
+       [12, 116.54, 233.08, 293.66], [15, 130.81, 261.63, 329.63], [18, 174.61, 261.63, 349.23]].slice(0, Math.round(2 + clear * 5)).forEach(function(c){
+        for (var i = 1; i < 4; i++) pluck(c[i], (c[0] + i - 1) * B, 2, 0.075);
+      });
+      return function(){
+        g.gain.setTargetAtTime(0, ac.currentTime, 0.12);
+        setTimeout(function(){ g.disconnect(); lp.disconnect(); }, 900);
+      };
+    }
     function letGo(h, now){
       h.g.gain.cancelScheduledValues(now); h.g.gain.setTargetAtTime(0, now, 0.05);
       try { h.src.stop(now + 0.4); } catch(e){}
@@ -991,7 +1071,7 @@
       sfxIce.volume = 0.9 * sfxVol;
       sfxDoor.volume = 0.9 * sfxVol;
     }
-    return { init: init, play: play, hold: hold, held: held, setMuted: setMuted, setVolumes: setVolumes, isMuted: function(){ return muted; } };
+    return { init: init, play: play, musicBox: musicBox, voice: voice, hold: hold, held: held, setMuted: setMuted, setVolumes: setVolumes, isMuted: function(){ return muted; } };
   })();
   ["pointerdown", "keydown", "touchstart"].forEach(function(evt){
     document.addEventListener(evt, SFX.init, { capture: true });
@@ -4640,6 +4720,7 @@
     }
     if (gameState === "playing" && intersects(player, heartBox())){
       heart.state = "taken"; heart.t = 0;
+      takePiece("magma");
       SFX.play("heal");
       // the golem's heart fills the flask and grants the double jump; the
       // flask keeps its size (growFlask is for a separate max-life pickup)
@@ -4776,6 +4857,7 @@
     }
     if (gameState === "playing" && intersects(player, iceHeartBox())){
       h.state = "taken"; h.t = 0;
+      takePiece("frost");
       SFX.play("heal");
       player.hp = player.maxHp;          // the frozen heart fills the flask
       if (!player.canDash){ player.canDash = true; abilityCard = { state: "pending", t: 0, kind: "dash" }; }
@@ -4894,10 +4976,11 @@
       wallHits:0, wallHitCd:0, wallBreakT:-1, wallGone:false,  // the Frozen Den's breakable ice wall
       hasForceField:false, ffKills:0, ffT:0,                   // Itay's heart: a force field every third kill
       canDeflect:false, deflects:0,                           // the Inferno Lord's heart: a well-timed hit sends shots back
+      pieces:{},                                              // the pieces of his human heart taken so far (HEART_PIECES keys)
       hasHeal:false, healHits:0, heals:0,                     // Agam's heart: heal 1 for every 5 sword hits
       crystalHits:0, crystalCd:0, crystalT:-1, crystalGone:false, barricadeGone:false   // Glacier Falls' breakable crystals
     };
-    checkpoint = null; checkpointDue = 0; checkpointNoteT = 0;
+    checkpoint = null; checkpointDue = 0; checkpointNoteT = 0; memoryDue = null;
     mapOpen = false;
     itemCard = null;
     syncMapBtn();
@@ -5569,7 +5652,7 @@
     stageState = c.stageState; score = c.score;
     arenaFrozen = c.arenaFrozen; freezeT = c.freezeT; heart = c.heart; iceHeart = c.iceHeart;
     portalShut = c.portalShut; endingPlayed = c.endingPlayed; cathedralDawn = c.cathedralDawn;
-    arrivalT = -1; checkpointDue = 0; checkpointNoteT = 0;
+    arrivalT = -1; checkpointDue = 0; checkpointNoteT = 0; memoryDue = null;
     abilityCard = null; itemCard = null; mapOpen = false; shake = 0;
     player = c.player;
     stageState.forEach(function(st){                      // an altar saved while still rising is simply up
@@ -5630,6 +5713,7 @@
     bossTrack = null;
     if (index === 2 && arenaFrozen) index = FROST_STAGE;   // the golem's room stays frozen
     stageIndex = index;
+    if (HEART_PIECES.some(function(q){ return q.stage === index && !player.pieces[q.key]; })) loadMemoryVid(nextMemory());
     player.visited[mapKey(index)] = true;
     var stage = STAGES[index];
     labBolts = []; labWaves = []; queenHearts = []; queenRollers = []; earthRocks = []; earthWaves = []; lordEmbers = []; lordWaves = []; clearKingAttacks(); sludgeWaves = []; beetleZaps = []; bullets = []; returned = []; deflectRings = []; deflectGlow = 0;
@@ -6105,9 +6189,10 @@
     });
     // the panel grows to fit what's been explored (title above, hint below),
     // shrinking the map once it would no longer fit on screen
-    var S = Math.min(1, 860 / (maxX - minX), (VH - 16 - 110) / (maxY - minY));
+    var HEART_ROW = 62;                                        // under the map: his heart
+    var S = Math.min(1, 860 / (maxX - minX), (VH - 16 - 110 - HEART_ROW) / (maxY - minY));
     var mapH = (maxY - minY) * S;
-    var pw = Math.max(600, (maxX - minX) * S + 60), ph = Math.max(330, mapH + 110);
+    var pw = Math.max(600, (maxX - minX) * S + 60), ph = Math.max(330, mapH + 110 + HEART_ROW);
     var px = VW/2 - pw/2, py = VH/2 - ph/2;
     ctx.save();
     ctx.fillStyle = "rgba(0,0,0,0.5)";
@@ -6127,7 +6212,7 @@
     ctx.font = "14px 'Press Start 2P', monospace";
     ctx.fillText("WORLD MAP", VW/2, py + 34);
 
-    var ox = px + (pw - (maxX - minX) * S) / 2 - minX * S, oy = py + 66 + (ph - 110 - mapH) / 2 - minY * S;
+    var ox = px + (pw - (maxX - minX) * S) / 2 - minX * S, oy = py + 66 + (ph - 110 - HEART_ROW - mapH) / 2 - minY * S;
     // the shadow realm: a violet haze and a name over its lonely corner
     var realmSeen = visited["9"] || visited["10"] || visited["11"];
     if (realmSeen){
@@ -6195,6 +6280,30 @@
       if (r.station && visited[k]) drawStationBadge(ox + (r.x + r.w / 2) * S, oy + r.y * S - R + 1, R);
     });
 
+    // each boss room's piece of his heart: a hollow heart, coloured once you have it
+    HEART_PIECES.forEach(function(q){
+      var k = mapKey(q.stage), r = MAP_ROOMS[k];
+      if (!visited[k]) return;
+      var hr = Math.max(5, 9 * S), hx = ox + (r.x + r.w) * S - hr * 0.1, hy = oy + r.y * S - hr * 0.2;
+      ctx.save();
+      ctx.translate(hx, hy);
+      heartPath(ctx, hr);
+      ctx.fillStyle = player.pieces[q.key] ? "rgb(" + q.rgb.join() + ")" : "rgba(30,14,22,0.95)"; ctx.fill();
+      ctx.strokeStyle = player.pieces[q.key] ? "#fff0e0" : "#f0a5bd"; ctx.lineWidth = 1.3; ctx.stroke();
+      ctx.restore();
+    });
+    // and the heart itself, filling in
+    var hn = heartCount(player.pieces), hrow = py + ph - 62;
+    drawBrokenHeart(ctx, VW/2 - 82, hrow, 25, player.pieces, timeAlive);
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#ffc4d6";
+    ctx.font = "10px 'Press Start 2P', monospace";
+    ctx.fillText("YOUR HEART", VW/2 - 40, hrow - 2);
+    ctx.fillStyle = "rgba(255,225,232,0.8)";
+    ctx.font = "8px 'Press Start 2P', monospace";
+    ctx.fillText(hn === HEART_PIECES.length ? "WHOLE AGAIN" : hn + " OF " + HEART_PIECES.length + " PIECES", VW/2 - 40, hrow + 15);
+    ctx.textAlign = "center";
+
     // you are here: a tiny player with a pulsing ring
     var room = MAP_ROOMS[here];
     if (room){
@@ -6236,6 +6345,7 @@
   function pressKey(code){
     if (paused){ if (code === "KeyP" || code === "Escape") togglePause(); return; }
     if (storyActive){ storyKey(code); return; }
+    if (memory){ memoryKey(code); return; }
     if (cutscene){ if (code === "Escape" || code === "Enter" || code === "Space") endEnding(); return; }
     if (transformT >= 0 && gameState === "playing") return;   // hold still while changing
     keys[code] = true;
@@ -6264,6 +6374,11 @@
     if (storyActive){
       e.preventDefault();
       if (!e.repeat) storyKey(e.code);
+      return;
+    }
+    if (memory){
+      e.preventDefault();
+      if (!e.repeat) memoryKey(e.code);
       return;
     }
     if (cutscene){
@@ -6449,6 +6564,7 @@
   // "Enter the Void" from the title screen plays the intro first. Test links
   // (?stage=) skip it.
   function enterTheVoid(){
+    if (!memory && !storyActive && !cutscene){ loadMemoryVid(nextMemory()); primeVideo(memoryVid); }
     if (gameState !== "start" || TEST_STAGE !== null){ tryAgain(); return; }
     if (storyActive || cutscene) return;
     overlay.hidden = true;
@@ -6472,7 +6588,7 @@
   function primeVideo(v){
     try {
       var pr = v.play();
-      if (pr && pr.then) pr.then(function(){ if (activeVideo !== v) v.pause(); }).catch(function(){});
+      if (pr && pr.then) pr.then(function(){ if (activeVideo !== v && !(memory && v === memoryVid)) v.pause(); }).catch(function(){});
       else if (activeVideo !== v) v.pause();
     } catch(e){}
   }
@@ -6546,6 +6662,304 @@
   introVideo.addEventListener("ended", endEnding);
   document.getElementById("skipVideoBtn").addEventListener("click", function(e){ e.stopPropagation(); endEnding(); });
 
+  // ---------- His human heart ----------
+  // The curse broke the hero's own heart, and with it went the memory of being
+  // human. Each world's ruler got a piece: taking a boss's heart gives it back.
+  // The map shows it filling in, and each piece brings back a memory (MEMORIES).
+  // rgb: the piece's colour.
+  var HEART_PIECES = [
+    { key: "magma",  stage: 2,  rgb: [255, 122, 48] },
+    { key: "frost",  stage: 7,  rgb: [130, 208, 255] },
+    { key: "itay",   stage: 13, rgb: [70, 190, 240] },
+    { key: "queen",  stage: 14, rgb: [255, 130, 205] },
+    { key: "earth",  stage: 19, rgb: [214, 150, 84] },
+    { key: "lord",   stage: 25, rgb: [236, 60, 44] },
+    { key: "king",   stage: 29, rgb: [150, 220, 70] },
+    { key: "outlaw", stage: 36, rgb: [246, 196, 92] }
+  ];
+  // The cracks, in heart units (about -1..1 each way): one jagged line down the
+  // middle and three to each side make eight pieces, in HEART_PIECES' order.
+  var HEART_SHARDS = (function(){
+    var C = [[0, -1.3], [0.02, -0.5], [-0.13, -0.24], [0.1, 0.06], [-0.07, 0.42], [0.02, 1.3]];
+    var L = [[-0.52, -0.2, -1.3, -0.42], [-0.45, 0.26, -1.3, 0.12], [-0.3, 0.5, -1.3, 0.76]];
+    var R = [[0.5, -0.32, 1.3, -0.12], [0.5, 0.12, 1.3, 0.34], [0.26, 0.6, 1.3, 0.66]];
+    function side(K, X){
+      return [
+        [C[0], C[1], C[2], [K[0][0], K[0][1]], [K[0][2], K[0][3]], [X, -1.3]],
+        [C[2], C[3], [K[1][0], K[1][1]], [K[1][2], K[1][3]], [K[0][2], K[0][3]], [K[0][0], K[0][1]]],
+        [C[3], C[4], [K[2][0], K[2][1]], [K[2][2], K[2][3]], [K[1][2], K[1][3]], [K[1][0], K[1][1]]],
+        [C[4], C[5], [X, 1.3], [K[2][2], K[2][3]], [K[2][0], K[2][1]]]
+      ];
+    }
+    var l = side(L, -1.3), r = side(R, 1.3);
+    return [l[0], r[0], l[1], r[1], l[2], r[2], l[3], r[3]];
+  })();
+  function heartPath(c, r){
+    c.beginPath();
+    c.moveTo(0, -0.5 * r);
+    c.bezierCurveTo(-0.18 * r, -1.02 * r, -1.02 * r, -1.0 * r, -1.0 * r, -0.32 * r);
+    c.bezierCurveTo(-0.98 * r, 0.22 * r, -0.36 * r, 0.6 * r, 0, 1.0 * r);
+    c.bezierCurveTo(0.36 * r, 0.6 * r, 0.98 * r, 0.22 * r, 1.0 * r, -0.32 * r);
+    c.bezierCurveTo(1.02 * r, -1.0 * r, 0.18 * r, -1.02 * r, 0, -0.5 * r);
+    c.closePath();
+  }
+  function heartCount(have){ return HEART_PIECES.filter(function(q){ return have[q.key]; }).length; }
+  // The broken heart on any canvas. fresh: the key of a piece on its way in, and
+  // k (0..1) how far it has got.
+  function drawBrokenHeart(c, x, y, r, have, t, fresh, k){
+    var n = heartCount(have), whole = n === HEART_PIECES.length && !fresh;
+    c.save();
+    c.translate(x, y);
+    if (n){
+      var beat = Math.pow(Math.max(0, Math.sin(t * 0.09)), 6) * n / HEART_PIECES.length;    // it beats harder as it fills
+      var gl = c.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 2);
+      gl.addColorStop(0, "rgba(255,110,170," + (0.12 + 0.03 * n + 0.2 * beat).toFixed(2) + ")"); gl.addColorStop(1, "rgba(255,80,140,0)");
+      c.fillStyle = gl; c.fillRect(-r * 2, -r * 2, r * 4, r * 4);
+      c.scale(1 + beat * 0.06, 1 + beat * 0.06);
+    }
+    HEART_PIECES.forEach(function(q, i){
+      var P = HEART_SHARDS[i], got = have[q.key], arriving = fresh === q.key, e = arriving ? 1 - Math.pow(1 - k, 3) : 1;
+      function shard(){
+        c.beginPath();
+        P.forEach(function(p, j){ if (j) c.lineTo(p[0] * r, p[1] * r); else c.moveTo(p[0] * r, p[1] * r); });
+        c.closePath();
+      }
+      if (!got || e < 1){                                       // the hole it leaves
+        c.save(); heartPath(c, r); c.clip(); shard();
+        c.fillStyle = "rgba(30,14,22,0.85)"; c.fill();
+        c.strokeStyle = "rgba(225,150,175,0.38)"; c.lineWidth = Math.max(0.8, r * 0.035); c.stroke();
+        c.restore();
+      }
+      if (!got) return;
+      var g0 = whole ? [255, 96, 150] : q.rgb;
+      c.save();
+      if (e < 1){ c.globalAlpha = Math.min(1, k * 3); c.translate((1 - e) * r * (i % 2 ? 2.6 : -2.6), -(1 - e) * r * 1.6); c.rotate((1 - e) * (i % 2 ? 1.4 : -1.4)); }
+      heartPath(c, r); c.clip(); shard();
+      var g = c.createLinearGradient(-r * 0.6, -r, r * 0.5, r);
+      g.addColorStop(0, "rgb(" + g0.map(function(v){ return Math.min(255, v + 70); }).join() + ")");
+      g.addColorStop(0.45, "rgb(" + g0.join() + ")");
+      g.addColorStop(1, "rgb(" + g0.map(function(v){ return Math.round(v * 0.5); }).join() + ")");
+      c.fillStyle = g; c.fill();
+      if (!whole){ c.strokeStyle = "rgba(30,8,18,0.85)"; c.lineWidth = Math.max(1, r * 0.06); c.stroke(); }
+      if (arriving && k > 0.75){ c.fillStyle = "rgba(255,255,255," + ((1 - k) * 3).toFixed(2) + ")"; c.fill(); }
+      c.restore();
+    });
+    heartPath(c, r);
+    c.strokeStyle = n ? "rgba(255,190,210,0.9)" : "rgba(225,150,175,0.6)"; c.lineWidth = Math.max(1, r * 0.06); c.stroke();
+    c.globalAlpha = n ? 0.5 : 0.15;                             // a glint on the left lobe
+    c.fillStyle = "#fff"; c.beginPath(); c.ellipse(-r * 0.55, -r * 0.5, r * 0.2, r * 0.1, -0.7, 0, Math.PI * 2); c.fill();
+    c.restore();
+  }
+
+  // ---------- Memories ----------
+  // The hero slowly remembers he was human. The memories come in this order
+  // whatever order the bosses fall in: the first heart brings only warmth and a
+  // blur, the eighth the same moment perfectly clear. Each is a video
+  // (vid) that starts on its picture (img). Without a video, or while it's
+  // loading, the picture is brought to life instead: a slow camera, dust in the
+  // light, and a glow and smoke where it has fire (points are fractions of it).
+  function memoryPic(name, more){
+    var M = { img: "assets/memory_" + name + ".jpg", vid: "assets/memory_" + name + ".mp4" };
+    for (var k in more) M[k] = more[k];
+    return M;
+  }
+  var BREAD = memoryPic("bread", { fire: [0.905, 0.56], smoke: [0.835, 0.57], light: [0.13, 0.36] });
+  // at: when he says it, in seconds (normally 1.9)
+  var MEMORIES = [                          // the first and the last are the same moment
+    { pic: BREAD, line: "What is this?" },
+    { pic: memoryPic("hands"), line: "Hands. Not claws\u2026 It can\u2019t be." },
+    { pic: memoryPic("laugh"), line: "That laugh\u2026 I\u2019m starting to remember." },
+    { pic: memoryPic("home"), line: "This place\u2026 I had a home." },
+    { pic: memoryPic("face"), line: "That face\u2026 it was mine." },
+    { pic: memoryPic("her"), line: "Her. I remember her." },
+    { pic: memoryPic("knight"), line: "He took her.", at: 6.5 },
+    { pic: BREAD, line: "I was human. I\u2019ll save her." }
+  ];
+  function memoryLen(clear){ return 7.5 + 3 * clear; }      // seconds: the first ones slip away sooner
+  var memory = null, memoryDue = null;      // memoryDue: { key, n, t } once a heart is taken, until its burst is over
+  var memoryWrap = document.getElementById("memoryWrap"), memoryImg = document.getElementById("memoryImg");
+  var memoryGhost = document.getElementById("memoryGhost"), memoryFog = document.getElementById("memoryFog");
+  var memoryLine = document.getElementById("memoryLine"), memoryCv = document.getElementById("memoryCanvas"), memoryCtx = memoryCv.getContext("2d");
+  var memoryVid = document.getElementById("memoryVid"), memoryVidOn = false;
+  memoryVid.addEventListener("playing", function(){ if (memory && memory.def.vid) memoryVidOn = true; });
+  memoryVid.addEventListener("error", function(){ if (memory) memory.film = false; });        // the picture takes over
+  function loadMemoryVid(M){                                    // start fetching it ahead of time
+    if (!M.pic.vid || memoryVid.getAttribute("src") === M.pic.vid) return;
+    memoryVid.src = M.pic.vid; memoryVid.preload = "auto"; memoryVid.load();
+  }
+  function nextMemory(){ return MEMORIES[Math.min(heartCount(player.pieces), MEMORIES.length - 1)]; }
+  function startMemoryVid(M, clear){
+    memoryVidOn = false; memoryVid.hidden = true; memoryImg.style.visibility = "";
+    if (!M.pic.vid) return;
+    if (memoryVid.error) memoryVid.removeAttribute("src");          // failed earlier: one more try
+    loadMemoryVid(M);
+    memoryVid.muted = SFX.isMuted();
+    memory.vol = (0.3 + 0.6 * clear) * sfxVol;                                     // far away at first
+    memoryVid.volume = Math.max(0, Math.min(1, memory.vol));
+    memoryVid.playbackRate = 0.8 + 0.2 * clear;                                   // and slow, like a dream
+    try { memoryVid.currentTime = 0; } catch(e){}
+    var pr = memoryVid.play();
+    if (pr && pr.catch) pr.catch(function(){
+      if (!memory) return;
+      memoryVid.muted = true;                                   // a browser that refuses sound still plays it silently
+      var p2 = memoryVid.play(); if (p2 && p2.catch) p2.catch(function(){});
+    });
+  }
+  function takePiece(key){
+    if (player.pieces[key]) return;
+    player.pieces[key] = true;
+    var n = heartCount(player.pieces);                          // the how-many-th memory this is
+    memoryDue = { key: key, n: n, t: 42 };
+    var pre = new Image(); pre.src = MEMORIES[n - 1].pic.img;         // start fetching it during the burst
+    loadMemoryVid(MEMORIES[n - 1]);
+  }
+  function updateMemory(dt){
+    if (!memoryDue || transformT >= 0) return;
+    memoryDue.t -= dt;
+    if (memoryDue.t <= 0){ var d = memoryDue; memoryDue = null; playMemory(d.key, d.n); }
+  }
+  function playMemory(key, n){
+    var M = MEMORIES[n - 1], clear = (n - 1) / (MEMORIES.length - 1);
+    cutscene = true;
+    releaseAllKeys();
+    music().pause();
+    memory = { key: key, def: M.pic, clear: clear, len: Math.min(memoryLen(clear), M.pic.vid ? 10 : 99), t: 0, n: n, voice: null, at: M.at || 1.9, spoke: -1, duck: 1, film: !!M.pic.vid, wait: 0, last: null, stop: SFX.musicBox(0.55 * musicVol, clear), have: deepCopy(player.pieces, new Map()), dust: [], smoke: [] };
+    for (var i = 0; i < 46; i++) memory.dust.push({ x: Math.random(), y: Math.random(), r: 0.8 + Math.random() * 2.2, s: 0.4 + Math.random(), p: Math.random() * 6.3 });
+    memoryLine.textContent = M.line;
+    memoryLine.classList.remove("on");
+    memoryImg.src = memoryGhost.src = M.pic.img;
+    startMemoryVid(M, clear);
+    drawMemory();
+    memoryWrap.hidden = false;
+    root.classList.add("cutscene");
+    requestAnimationFrame(memoryFrame);
+  }
+  function endMemory(){
+    if (!memory) return;
+    memory.stop();
+    if (memory.voice) memory.voice.stop();
+    memoryVid.pause();
+    memory = null; cutscene = false;
+    memoryWrap.hidden = true;
+    memoryLine.classList.remove("on");
+    root.classList.remove("cutscene");
+    releaseAllKeys();
+    if (gameState === "playing") resumeMusic();
+    canvas.focus();
+  }
+  function memoryKey(code){                  // not Space: you're often still swinging as it starts
+    if (memory && memory.t + memory.wait > 0.6 && (code === "Escape" || code === "Enter")) endMemory();
+  }
+  function memoryFrame(ts){
+    var m = memory;
+    if (!m) return;
+    var dt = m.last === null ? 0 : Math.min(0.1, (ts - m.last) / 1000);
+    m.last = ts;
+    if (!memoryImg.complete && m.t > 0.4) dt = 0;              // still loading: stay on the warm glow
+    if (m.film && !memoryVidOn && m.t > 0.4){                  // the same for its video, but not for ever
+      m.wait += dt; dt = 0;
+      if (m.wait > 4) m.film = false;
+    }
+    if (m.spoke < 0 && m.t > m.at){ m.spoke = m.t; m.voice = SFX.voice("memory" + m.n, 1.5); }     // he says the line as it appears
+    var talking = m.voice && m.t < m.spoke + m.voice.len - 0.8;
+    m.duck += ((talking ? 0.4 : 1) - m.duck) * Math.min(1, dt * 5);                                // the memory's own sound dips under him
+    if (memoryVidOn) memoryVid.volume = Math.max(0, Math.min(1, m.duck * m.vol * Math.min(1, (m.len - m.t) / 1.2)));
+    m.t += dt;
+    if (m.t >= m.len){ endMemory(); return; }
+    memoryLine.classList.toggle("on", m.t > m.at && m.t < m.len - 1.5);
+    drawMemory(dt);
+    requestAnimationFrame(memoryFrame);
+  }
+  function drawMemory(dt){
+    var m = memory, M = m.def, t = m.t, c = memoryCtx, W = memoryCv.width, H = memoryCv.height;
+    var u = Math.min(1, t / m.len), z = 1.14 - 0.12 * (1 - Math.pow(1 - u, 2)), px = (0.5 - u) * 1.6;
+    if (m.film){ z = 1.03; px = 0; }                            // a video has its own camera
+    var vague = 1 - m.clear, unit = (memoryWrap.clientWidth || 960) / 960;
+    // how out of focus: it starts far off, drifts, and for a moment almost comes back to him
+    var glimpse = Math.exp(-Math.pow((t - m.len * 0.55) / 0.55, 2));
+    var soft = vague <= 0 ? 0 : (2 + 24 * Math.pow(vague, 1.7)) * (1 + 0.16 * Math.sin(t * 1.7)) * (1 - 0.5 * glimpse);
+    var blur = (soft + Math.max(0, 1.6 - t) * 8) * unit;
+    memoryImg.style.transform = "translateX(" + px.toFixed(3) + "%) scale(" + (z + soft * 0.004).toFixed(4) + ")";
+    memoryImg.style.filter = blur > 0.05 || vague > 0 ? "blur(" + blur.toFixed(1) + "px) saturate(" + (1 - 0.72 * vague * (1 - 0.5 * glimpse)).toFixed(2) + ") brightness(" + (1 - 0.18 * vague + Math.max(0, 1.6 - t) * 0.3).toFixed(2) + ")" : "";
+    if (memoryVidOn){
+      memoryVid.style.transform = memoryImg.style.transform; memoryVid.style.filter = memoryImg.style.filter;
+      if (memoryVid.hidden){ memoryVid.hidden = false; memoryImg.style.visibility = "hidden"; }
+    }
+    memoryGhost.style.opacity = ((m.film ? 0.25 : 0.42) * vague * (0.75 + 0.25 * Math.sin(t * 1.1))).toFixed(3);
+    if (vague > 0){
+      memoryGhost.style.transform = "translate(" + (4.5 * vague * Math.sin(t * 0.8 + 1)).toFixed(2) + "%," + (2 * vague * Math.sin(t * 0.55)).toFixed(2) + "%) scale(" + (z + 0.05 * vague).toFixed(4) + ")";
+      memoryGhost.style.filter = "blur(" + (blur * 0.8).toFixed(1) + "px) saturate(" + (1 - 0.6 * vague).toFixed(2) + ")";
+    }
+    memoryFog.style.opacity = Math.min(1, 1.05 * vague * (1 - 0.3 * glimpse)).toFixed(3);   // the curse closing in from the edges
+    // where a point of the picture is on screen, following the camera
+    function at(p){ return [(0.52 + (p[0] - 0.52) * z + px / 100) * W, (0.42 + (p[1] - 0.42) * z) * H]; }
+    c.clearRect(0, 0, W, H);
+    c.globalCompositeOperation = "lighter";
+    var g, q;
+    var still = !memoryVidOn;                                  // the picture's own fire, smoke and light
+    if (still && M.fire){                                               // firelight, flickering
+      q = at(M.fire);
+      var fl = (0.45 + 0.55 * m.clear) * (0.62 + 0.14 * Math.sin(t * 9.1) + 0.1 * Math.sin(t * 17.3 + 1) + 0.06 * Math.sin(t * 31));
+      var R = H * (0.52 + 0.05 * fl);
+      g = c.createRadialGradient(q[0], q[1], 0, q[0], q[1], R);
+      g.addColorStop(0, "rgba(255,150,50," + (0.42 * fl).toFixed(3) + ")"); g.addColorStop(0.35, "rgba(255,110,30," + (0.2 * fl).toFixed(3) + ")"); g.addColorStop(1, "rgba(255,80,20,0)");
+      c.fillStyle = g; c.fillRect(q[0] - R, q[1] - R, R * 2, R * 2);
+    }
+    if (still && M.light){                                              // sun rays slanting in from the window
+      q = at(M.light);
+      for (var i = 0; i < 4; i++){
+        var a = m.clear * (0.05 + 0.022 * Math.sin(t * 0.7 + i * 1.9)), y0 = q[1] + (i - 1.5) * H * 0.085, w0 = H * 0.035, L = W * 0.62, d = H * (0.34 + i * 0.05);
+        g = c.createLinearGradient(q[0], 0, q[0] + L, 0);
+        g.addColorStop(0, "rgba(255,225,150," + a.toFixed(3) + ")"); g.addColorStop(1, "rgba(255,210,130,0)");
+        c.fillStyle = g; c.beginPath(); c.moveTo(q[0], y0 - w0); c.lineTo(q[0] + L, y0 + d - w0 * 2.4); c.lineTo(q[0] + L, y0 + d + w0 * 2.4); c.lineTo(q[0], y0 + w0); c.closePath(); c.fill();
+      }
+    }
+    m.dust.forEach(function(p){                                // dust and flour in the air
+      var x = ((p.x + t * 0.006 * p.s + 0.012 * Math.sin(t * 0.6 + p.p)) % 1) * W, y = ((p.y - t * 0.012 * p.s + 10) % 1) * H;
+      c.fillStyle = "rgba(255,226,165," + (0.22 + 0.22 * Math.sin(t * 1.4 + p.p)).toFixed(3) + ")";
+      c.beginPath(); c.arc(x, y, p.r * 1.4, 0, Math.PI * 2); c.fill();
+    });
+    if (still && M.fire && dt && Math.random() < dt * 7) m.smoke.push({ ember: true, x: M.fire[0] + (Math.random() - 0.5) * 0.06, y: M.fire[1], t: 0, s: Math.random() });
+    if (still && M.smoke && dt && Math.random() < dt * 9) m.smoke.push({ x: M.smoke[0] + (Math.random() - 0.5) * 0.05, y: M.smoke[1], t: 0, s: Math.random() });
+    m.smoke = m.smoke.filter(function(p){ return p.t < (p.ember ? 1.8 : 3); });
+    m.smoke.forEach(function(p){
+      p.t += dt || 0;
+      if (p.ember){
+        q = at([p.x + 0.012 * Math.sin(p.t * 5 + p.s * 6), p.y - p.t * (0.07 + p.s * 0.06)]);
+        c.fillStyle = "rgba(255,170,70," + (0.9 * (0.3 + 0.7 * m.clear) * (1 - p.t / 1.8)).toFixed(3) + ")";
+        c.beginPath(); c.arc(q[0], q[1], 1.8 + p.s * 1.6, 0, Math.PI * 2); c.fill();
+      } else {
+        q = at([p.x + 0.014 * Math.sin(p.t * 1.8 + p.s * 6), p.y - 0.03 - p.t * (0.075 + p.s * 0.02)]);
+        var sr = 10 + p.t * 17, sa = 0.085 * m.clear * Math.sin(Math.PI * p.t / 3);
+        g = c.createRadialGradient(q[0], q[1], 0, q[0], q[1], sr);
+        g.addColorStop(0, "rgba(225,215,205," + sa.toFixed(3) + ")"); g.addColorStop(1, "rgba(225,215,205,0)");
+        c.fillStyle = g; c.fillRect(q[0] - sr, q[1] - sr, sr * 2, sr * 2);
+      }
+    });
+    c.globalCompositeOperation = "source-over";
+    // towards the end the piece flies into his heart, up in the corner
+    var ht = t - (m.len - 4.6);
+    if (ht > 0){
+      c.save(); c.globalAlpha = Math.min(1, ht / 0.6);
+      var hx = W * 0.09, hy = H * 0.155, hr = H * 0.07;
+      g = c.createRadialGradient(hx, hy, 0, hx, hy, hr * 2.6);
+      g.addColorStop(0, "rgba(20,6,10,0.7)"); g.addColorStop(1, "rgba(20,6,10,0)");
+      c.fillStyle = g; c.fillRect(0, 0, hx + hr * 2.6, hy + hr * 2.6);
+      c.restore();
+      var before = deepCopy(m.have, new Map()), k = Math.max(0, Math.min(1, (ht - 0.6) / 0.9));
+      if (k <= 0) delete before[m.key];
+      c.globalAlpha = Math.min(1, ht / 0.6);
+      drawBrokenHeart(c, hx, hy, hr, before, t * 60, k > 0 && k < 1 ? m.key : null, k);
+      c.globalAlpha = 1;
+      if (k >= 1 && !m.rang){ m.rang = true; SFX.play("beat"); }
+    }
+    // in from the heart's burst of light, out to black
+    var inA = Math.max(0, 1 - t / 1.3), outA = Math.max(0, (t - (m.len - 1)) / 0.9);
+    if (inA > 0){ c.fillStyle = "rgba(255,214,150," + inA.toFixed(3) + ")"; c.fillRect(0, 0, W, H); }
+    if (outA > 0){ c.fillStyle = "rgba(10,5,6," + Math.min(1, outA).toFixed(3) + ")"; c.fillRect(0, 0, W, H); }
+  }
+  document.getElementById("skipMemoryBtn").addEventListener("click", function(e){ e.stopPropagation(); endMemory(); });
+
   function setPaused(p){
     if (p && cutscene) return;
     if (p && gameState !== "playing") return;
@@ -6610,6 +7024,7 @@
     p.canDoubleJump = p.canDash = p.canDeflect = p.hasForceField = p.hasHeal = p.hasMap = true;
     p.wallGone = p.crystalGone = p.barricadeGone = true;
     arenaFrozen = true;
+    HEART_PIECES.forEach(function(q){ if (q.stage !== at) p.pieces[q.key] = true; });
     score = Math.max(score, 4);                                    // enough imps for fire form
     STAGES.forEach(function(st, k){
       if (st.potion && k !== at) p.potions[k] = true;
@@ -6621,21 +7036,21 @@
   function jumpToStage(i){
     var p = player;
     if (STAGES[i].prologue){ loadStage(i, "left"); return; }   // where the game starts anyway
-    if (i >= 3){ p.canDoubleJump = true; arenaFrozen = true; }      // golem beaten
+    if (i >= 3){ p.canDoubleJump = true; arenaFrozen = true; p.pieces.magma = true; }      // golem beaten
     if (i >= 4 && !STAGES[i].mapItem) p.hasMap = true;            // leave the scroll to find in the Frozen Den
     if (i >= 8){                                                   // frost wyrm beaten
-      p.canDash = true;
+      p.canDash = true; p.pieces.frost = true;
       var w = stageState[7].boss;
       if (w){ w.state = "dead"; w.dead_t = 999; w.hp = 0; w.saved = true; }
     }
     if (STAGES[i].ride || i === STATION){                            // the train: out in the town, as it comes in
       var gb = stageState[36].boss;
-      gb.state = "dead"; gb.dead_t = 999; gb.hp = 0; gb.saved = true;
+      gb.state = "dead"; gb.dead_t = 999; gb.hp = 0; gb.saved = true; p.pieces.outlaw = true;
     }
     if (i >= 31 && i <= 38){
       p.canDeflect = true;                                                 // the inferno lord beaten, his bookcase burnt
       var lb = stageState[25].boss;
-      lb.state = "dead"; lb.dead_t = 999; lb.hp = 0; lb.saved = true; lb.caseT = 999;
+      lb.state = "dead"; lb.dead_t = 999; lb.hp = 0; lb.saved = true; lb.caseT = 999; p.pieces.lord = true;
     }
     if (i >= 8) p.potions[0] = true;                               // first-screen flask
     if (i >= 9) p.potions[8] = true;                               // Frozen Den flask
@@ -6653,12 +7068,17 @@
   }
 
   function startGame(){
-    endEnding(); endingPlayed = false; cathedralDawn = 0; transformT = -1; transformParts = [];
+    endMemory(); endEnding(); endingPlayed = false; cathedralDawn = 0; transformT = -1; transformParts = [];
     paused = false;
     pauseMenu.hidden = true;
     root.classList.remove("paused");
     resetGame();
     if (TEST_STAGE !== null) jumpToStage(TEST_STAGE);
+    var tm = TEST_STAGE !== null && /[?&]memory=([1-8])\b/.exec(location.search);      // TESTING ONLY: &memory=3 plays the third memory at once
+    if (tm){
+      HEART_PIECES.forEach(function(q, k){ if (k < +tm[1]) player.pieces[q.key] = true; });
+      memoryDue = { key: HEART_PIECES[tm[1] - 1].key, n: +tm[1], t: 30 };
+    }
     syncStageMusic();                  // the first stage's track (the village's)
     releaseAllKeys();
     overlay.hidden = true;
@@ -7090,7 +7510,7 @@
     updateHealPops(dt);
     updateIceHeart(dt);
     updateFlask(dt);
-    if (gameState === "playing"){ updateCheckpoint(dt); updateBookcase(dt); updateTrain(dt); updateRide(dt); }
+    if (gameState === "playing"){ updateCheckpoint(dt); updateMemory(dt); updateBookcase(dt); updateTrain(dt); updateRide(dt); }
 
     var targetCam = player.x + player.w/2 - VW/2;
     targetCam = clampCam(pullingIn() ? 0 : targetCam);
@@ -9405,6 +9825,7 @@
     }
     if (h.state !== "fly" && gameState === "playing" && intersects(player, rect(h.x - 26, GROUND_Y - 58, 52, 58))){
       h.state = "taken"; h.t = 0;
+      takePiece(h.lord ? "lord" : h.king ? "king" : h.outlaw ? "outlaw" : h.earth ? "earth" : h.sweet ? "queen" : "itay");
       SFX.play("heal");
       player.hp = player.maxHp;                                 // like the golem's and the wyrm's: a full flask
       if (heartLook(h).field && !player.hasForceField){ player.hasForceField = true; abilityCard = { state: "pending", t: 0, kind: "field" }; }   // Itay's: ...and the force field, every third kill
