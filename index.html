@@ -191,6 +191,17 @@
   .rideskip small{ font:inherit; opacity:0.6; margin-left:8px; }
   html.touch .rideskip small{ display:none; }
   html.cutscene .touchpad, html.cutscene .mutebtn{ visibility:hidden; }
+  /* the train's menu: the map (drawn on the canvas) with the stations in a row along its foot */
+  #trainMenu{ background:none; backdrop-filter:none; align-items:flex-end; padding-bottom:4%; }
+  .trainbar{ display:flex; align-items:stretch; gap:10px; width:90%; }
+  .trainline{ flex:1; display:flex; gap:10px; }
+  button.trainstop{ flex:1 1 0; min-width:0; padding:13px 8px; border-radius:6px; border:1px solid #7a4a22; background:rgba(20,10,8,0.85);
+    color:#e6d3b0; font:11px/1.35 'Press Start 2P', monospace; text-align:center; cursor:pointer; touch-action:manipulation; }
+  button.trainstop.on{ border-color:#ffd690; color:#fff0cf; background:#a04c14; box-shadow:0 0 16px rgba(255,150,50,0.55); }
+  button.trainstop:disabled{ cursor:default; color:#8a7460; border-color:#4a3020; }
+  button.trainstop small{ display:block; margin-top:5px; font-size:8px; color:#a98f6c; }
+  .trainbar .textbtn{ background:rgba(20,10,8,0.85); }
+  html.trainmenu .touchpad{ visibility:hidden; }
   .pausepanel .setting{ display:flex; align-items:center; justify-content:space-between; gap:14px; margin:0 0 14px; color:#e6d3b0; font-size:13px; text-align:left; }
   .pausepanel .setting[hidden]{ display:none; }
   .pausepanel input[type=range]{ flex:1; max-width:190px; accent-color:#ff7a1f; }
@@ -494,6 +505,10 @@
     .pausepanel .setting{ margin-bottom:8px; font-size:12px; }
     .pausepanel .actions{ margin-top:10px; gap:8px; }
     .pausepanel .hint{ display:none; }
+    .trainbar, .trainline{ gap:6px; }
+    button.trainstop{ font-size:8px; padding:8px 4px; }
+    button.trainstop small{ font-size:6px; margin-top:3px; }
+    .trainbar .textbtn{ font-size:10px; padding:4px 8px; }
   }
   @media (max-width:420px){
     .tbtn{ width:64px; height:64px; font-size:22px; }
@@ -553,6 +568,12 @@
         <video id="introVideo" src="assets/intro.mp4?v=2" playsinline preload="auto" hidden></video>
         <video id="endVideo" src="assets/ending.mp4?v=2" playsinline preload="none" hidden></video>
         <button class="skipbtn" id="skipVideoBtn" type="button">SKIP &#9654;&#9654;</button>
+      </div>
+      <div class="overlay" id="trainMenu" hidden>
+        <div class="trainbar" role="dialog" aria-label="Midnight Train: choose a station">
+          <div class="trainline" id="trainStops"></div>
+          <button class="textbtn" id="trainStayBtn" type="button">Stay here</button>
+        </div>
       </div>
       <div class="overlay" id="pauseMenu" hidden>
         <div class="panel pausepanel" role="dialog" aria-label="Paused">
@@ -1212,6 +1233,10 @@
    ["cathedral_dawn", "assets/cathedral_dawn.jpg", 1.12, 0.22, "8,10,24"],
    // the prologue: the hero's home village, burning on the night of the attack
    ["village", "assets/village_background.jpg", 1.12, 0.16, "10,6,22"],
+   // the way into it, west of its street: drawn 1:1 with the world
+   ["grove", "assets/farmer_grove_background.jpg", 580 / 540, 0, "10,6,22"],
+   // and its little railway station, further west
+   ["grovestation", "assets/farmer_grove_station.jpg", 580 / 540, 0, "10,6,22"],
    // Itay's Secret Lab: a machine works buried in the ice cave
    ["lab", "assets/lab_background.jpg", 1.12, 0.22, "4,8,14"],
    // the same lab with its east door half shut and shut (Itay's fight locks it)
@@ -2149,7 +2174,8 @@
       backdrop: "village",
       tiles: "village",             // its cobbled street art instead of the lava rock
       music: "village",             // its own track (village_music.mp3)
-      exits: {},                    // the east end is a wall: the vortex is the way on
+      exits: { left: 39 },          // Farmer Grove, once its fence is broken from the other side; the east end is a wall: the vortex is the way on
+      fenceLeft: true,
       vortex: { x: 3430, to: 0 },   // swirling portal (centre x) into Moonlit Ridge
       // the villagers who didn't make it: [art, x, height, flip]
       props: [
@@ -2947,6 +2973,45 @@
         [790, 242, 174], [917, 184, 114],             // the lookout's decks
         [926, 418, 58], [981, 388, 50]                // crates by the station house
       ],
+      enemies: []
+    },
+    {
+      // Farmer Grove (index 39): the gate of the hero's village, west of its
+      // street. A scorched welcome sign hangs over the way in and a burnt
+      // farmhouse stands beside the road. Nothing to fight. A fence shuts the
+      // road at the east end: break it down (fence) and the way into the
+      // village is open for good, both ways. Until then you can't get here from
+      // the village, only from the station.
+      name: "Farmer Grove",
+      prologue: true,
+      exits: { left: 40, right: 12 },
+      backdrop: "grove",
+      paintedLevel: true,
+      paintOffsetY: -25,            // so his feet are on the cobbles, not on their far edge
+      music: "village",
+      fence: { x: 1072, base: 516 },       // its left end, and the foot of its nearest post
+      look: { x0: 290, x1: 700, door: 558 },   // the farmhouse: a prompt as you pass. (Later it will bring back a memory.)
+      width: 1181,
+      ground: [[0, 1181]],
+      platforms: [],
+      enemies: []
+    },
+    {
+      // Farmer Grove Station (index 40): the village's burnt little railway
+      // station, west of its gate. The Midnight Train stands at the end of the
+      // line (drawGroveTrain): its carriage is how you get here, and away.
+      // Nothing to fight. East is Farmer Grove.
+      name: "Farmer Grove Station",
+      prologue: true,
+      exits: { right: 39 },
+      backdrop: "grovestation",
+      paintedLevel: true,
+      paintOffsetY: -32,            // so his feet are well onto the platform
+      doors: [{ x0: 20, x1: 106, to: 37, sign: true }],   // aboard, by the carriage's end steps
+      music: "village",
+      width: 1353,
+      ground: [[0, 1353]],
+      platforms: [],
       enemies: []
     }
   ];
@@ -4981,7 +5046,7 @@
       canDeflect:false, deflects:0,                           // the Inferno Lord's heart: a well-timed hit sends shots back
       pieces:{},                                              // the pieces of his human heart taken so far (HEART_PIECES keys)
       hasHeal:false, healHits:0, heals:0,                     // Agam's heart: heal 1 for every 5 sword hits
-      crystalHits:0, crystalCd:0, crystalT:-1, crystalGone:false, barricadeGone:false   // Glacier Falls' breakable crystals
+      crystalHits:0, crystalCd:0, crystalT:-1, crystalGone:false, barricadeGone:false, fenceHits:0, fenceCd:0, fenceJolt:0, fenceGone:false   // Glacier Falls' breakable crystals
     };
     checkpoint = null; checkpointDue = 0; checkpointNoteT = 0; memoryDue = null;
     mapOpen = false;
@@ -5035,7 +5100,7 @@
   // the bend (TRAIN_BEND) moves it along the painted rails; TRAIN_STOP is
   // where it halts. All in a 2576-wide copy of the painting's pixels.
   // stageState[35].train holds how far along it is, so checkpoints keep it.
-  var TOWN = 35, TRAIN_ART = loadArt("assets/train.webp"), TRAIN_VIEW = loadArt("assets/train_view.jpg");
+  var TOWN = 35, TRAIN_CAR = 37, TRAIN_ART = loadArt("assets/train.webp"), TRAIN_VIEW = loadArt("assets/train_view.jpg");
   var TRAIN_K = 1031 / 2576, TRAIN_BEND = [1616, 994], TRAIN_AT = [672, 646, 1144, 756], TRAIN_STOP = 0.72;
   var TRAIN_WAIT = 70, TRAIN_COME = 500;             // frames: a beat after you walk out, then the run in
   function gunslingerDown(){ var g = stageState[36].boss; return !!g && g.state === "dead"; }
@@ -5101,12 +5166,108 @@
     ctx.restore();
   }
 
-  // Aboard: it pulls out, runs from the desert past the burning village and
-  // through the lava lands into the snow, and pulls up at the Frozen Station;
-  // then the door opens. Got on at the station? The same ride backwards.
-  var STATION = 38, RIDE_WAIT = 80, RIDE_UP = 260, RIDE_RUN = 1500, RIDE_DOWN = 300, RIDE_SPEED = 7;
-  var RIDE_DIST = RIDE_SPEED * (RIDE_UP / 2 + RIDE_RUN + RIDE_DOWN / 2);
-  var RIDE_LEN = RIDE_WAIT + RIDE_UP + RIDE_RUN + RIDE_DOWN;
+  // Aboard: it pulls out, runs through the country between the two stations
+  // and pulls up; then the door opens. The line goes from the desert past the
+  // burning village and through the lava lands into the snow. TRAIN_STOPS
+  // lists the stations along it: at = how far down the line (0 to 1), the part
+  // of the strip of country (RIDE_LANDS) that's outside there.
+  // stageState[37].ride: { from, to: stages, len: frames, dist, t, x, v }.
+  var STATION = 38, GROVE_STATION = 40, RIDE_WAIT = 80, RIDE_UP = 260, RIDE_RUN = 1500, RIDE_DOWN = 300, RIDE_SPEED = 7;
+  var TRAIN_STOPS = [
+    { stage: TOWN, name: "GHOST TOWN", at: 0 },
+    { stage: GROVE_STATION, name: "GROVE STATION", at: 0.245 },
+    { stage: STATION, name: "FROZEN STATION", at: 1 }
+  ];
+  var rideTo = null;                                   // the station picked from the menu, for loadStage
+  function trainStop(stage){ return TRAIN_STOPS.filter(function(s){ return s.stage === stage; })[0] || null; }
+  function newRide(from, to){
+    if (!trainStop(from)) from = TOWN;
+    if (!trainStop(to) || to === from) to = from === STATION ? TOWN : STATION;
+    var run = Math.max(500, RIDE_RUN * Math.abs(trainStop(to).at - trainStop(from).at));   // a short hop is a shorter ride
+    return { t: 0, x: 0, v: 0, chuff: 0, clack: 0, from: from, to: to,
+      len: RIDE_WAIT + RIDE_UP + run + RIDE_DOWN, dist: RIDE_SPEED * (RIDE_UP / 2 + run + RIDE_DOWN / 2) };
+  }
+  function crashIn(q){ return q.to === STATION && !player.barricadeGone; }   // the first time into the Frozen Station: seen from outside
+
+  // Press Down at the train, at any station, and you're asked where to.
+  var trainMenu = document.getElementById("trainMenu"), trainStopsEl = document.getElementById("trainStops"), trainPick = 0;
+  function trainMenuOpen(){ return !trainMenu.hidden; }
+  function openTrainMenu(){
+    if (trainMenuOpen()) return;
+    trainStopsEl.innerHTML = "";
+    TRAIN_STOPS.forEach(function(s, i){
+      var b = document.createElement("button"), here = s.stage === stageIndex;
+      b.type = "button"; b.className = "trainstop"; b.disabled = here;
+      b.textContent = s.name;
+      if (here){ var h = document.createElement("small"); h.textContent = "YOU ARE HERE"; b.appendChild(h); }
+      b.addEventListener("click", function(){ rideToStop(i); });
+      b.addEventListener("mouseenter", function(){ if (!here) pickStop(i); });
+      trainStopsEl.appendChild(b);
+    });
+    releaseAllKeys();
+    trainMenu.hidden = false;
+    root.classList.add("trainmenu");
+    SFX.play("trainWhistle", 0.35);
+    pickStop(TRAIN_STOPS[0].stage === stageIndex ? 1 : 0);
+  }
+  function closeTrainMenu(){
+    if (!trainMenuOpen()) return;
+    trainMenu.hidden = true;
+    root.classList.remove("trainmenu");
+    releaseAllKeys();
+    canvas.focus();
+  }
+  function pickStop(i){
+    trainPick = i;
+    [].forEach.call(trainStopsEl.children, function(b, j){ b.classList.toggle("on", j === i); });
+  }
+  function rideToStop(i){
+    var s = TRAIN_STOPS[i];
+    if (!trainMenuOpen() || !s || s.stage === stageIndex) return;
+    closeTrainMenu();
+    rideTo = s.stage;
+    loadStage(TRAIN_CAR, "door");
+  }
+  function trainMenuKey(code){
+    var d = code === "ArrowDown" || code === "KeyS" || code === "ArrowRight" ? 1 : code === "ArrowUp" || code === "KeyW" || code === "ArrowLeft" ? -1 : 0, i = trainPick;
+    if (d){
+      do i = (i + d + TRAIN_STOPS.length) % TRAIN_STOPS.length; while (TRAIN_STOPS[i].stage === stageIndex);
+      pickStop(i); SFX.play("swing", 0.3);
+    } else if (code === "Enter" || code === "Space") rideToStop(trainPick);
+    else if (code === "Escape" || code === "KeyP") closeTrainMenu();
+  }
+  document.getElementById("trainStayBtn").addEventListener("click", closeTrainMenu);
+  // the stations on the map itself can be pointed at and tapped too
+  function spotAt(e){
+    var c = canvas.getBoundingClientRect(), x = (e.clientX - c.left) * VW / c.width, y = (e.clientY - c.top) * VH / c.height, hit = -1;
+    trainSpots.forEach(function(q, i){ if (TRAIN_STOPS[i].stage !== stageIndex && x > q.x - 8 && x < q.x + q.w + 8 && y > q.y - 8 && y < q.y + q.h + 8) hit = i; });
+    return hit;
+  }
+  trainMenu.addEventListener("mousemove", function(e){ if (e.target !== trainMenu) return; var i = spotAt(e); trainMenu.style.cursor = i < 0 ? "" : "pointer"; if (i >= 0 && i !== trainPick) pickStop(i); });
+  trainMenu.addEventListener("click", function(e){ if (e.target !== trainMenu) return; var i = spotAt(e); if (i >= 0) rideToStop(i); });
+
+  // Farmer Grove Station's train: side on, standing at the buffer.
+  var GROVE_TRAIN = loadArt("assets/grove_train.png"), GROVE_TRAIN_S = 0.58, GROVE_TRAIN_Y = 268;
+  function drawGroveTrain(){
+    if (stageIndex !== GROVE_STATION || !GROVE_TRAIN.ready) return;
+    var k = GROVE_TRAIN_S, lx = 814 * k, ly = GROVE_TRAIN_Y + 61 * k, R = 34 + 3 * Math.sin(timeAlive * 0.13), L = 170, g;
+    ctx.save();
+    ctx.translate(-camX, -camY);
+    ctx.drawImage(GROVE_TRAIN, 0, GROVE_TRAIN_Y, GROVE_TRAIN.naturalWidth * k, GROVE_TRAIN.naturalHeight * k);
+    ctx.globalCompositeOperation = "lighter";          // the lamp, and its beam down the platform
+    g = ctx.createRadialGradient(lx, ly, 0, lx, ly, R);
+    g.addColorStop(0, "rgba(255,225,150,0.7)"); g.addColorStop(0.3, "rgba(255,180,80,0.25)"); g.addColorStop(1, "rgba(255,140,40,0)");
+    ctx.fillStyle = g; ctx.fillRect(lx - R, ly - R, R * 2, R * 2);
+    g = ctx.createLinearGradient(lx, 0, lx + L, 0);
+    g.addColorStop(0, "rgba(255,225,160,0.2)"); g.addColorStop(1, "rgba(255,225,160,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(lx, ly - 4); ctx.lineTo(lx + L, ly - 24); ctx.lineTo(lx + L, ly + 50); ctx.lineTo(lx, ly + 5); ctx.fill();
+    ctx.restore();
+  }
+  function updateGroveTrain(dt){                       // it breathes: smoke from the chimney, steam round the wheels
+    if (stageIndex !== GROVE_STATION) return;
+    if (Math.random() < 0.06 * dt) steamPuff(757 * GROVE_TRAIN_S, GROVE_TRAIN_Y, 0.2 + Math.random() * 0.4, -0.7 - Math.random() * 0.5, 3 + Math.random() * 3, 50 + Math.random() * 30, true);
+    if (Math.random() < 0.02 * dt) steamPuff(740 * GROVE_TRAIN_S, GROVE_TRAIN_Y + 245 * GROVE_TRAIN_S, (Math.random() - 0.3) * 1.2, -0.2 - Math.random() * 0.4, 3 + Math.random() * 4, 40 + Math.random() * 20);
+  }
   function rideHere(){ return STAGES[stageIndex].ride ? stageState[stageIndex].ride : null; }
   // The recordings: the train running (looped; higher and louder with speed),
   // and one pulling up, lined up so that it falls still (PULL_AT seconds in)
@@ -5114,23 +5275,23 @@
   var PULL_AT = 6.5, RIDE_LOOP = [0.2, 7.19];
   function trainRunning(k){ if (k > 0.02) SFX.hold("trainRide", 0.62 * Math.min(1, k * 1.4), 0.6 + 0.4 * k, 0.2, RIDE_LOOP); }
   function trainPulling(toStop, vol){ var at = PULL_AT - toStop / 60; if (at >= 0) SFX.hold("trainPull", vol, 1, at); }
-  function rideOver(){ var q = rideHere(); return !!q && q.t >= RIDE_LEN; }
+  function rideOver(){ var q = rideHere(); return !!q && q.t >= q.len; }
   function updateRide(dt){
     var q = rideHere();
     if (!q) return;
     var was = q.t;
     q.t += dt;
     function at(f){ return was < f && q.t >= f; }
-    var up = Math.max(0, Math.min(1, (q.t - RIDE_WAIT) / RIDE_UP)), dn = Math.max(0, Math.min(1, (RIDE_LEN - q.t) / RIDE_DOWN));
+    var up = Math.max(0, Math.min(1, (q.t - RIDE_WAIT) / RIDE_UP)), dn = Math.max(0, Math.min(1, (q.len - q.t) / RIDE_DOWN));
     q.v = RIDE_SPEED * Math.min(up * up * (3 - 2 * up), dn * dn * (3 - 2 * dn));
     q.x += q.v * dt;
     if (at(10)) SFX.play("trainWhistle", 0.6);
     if (at(RIDE_WAIT)){ SFX.play("trainStop", 0.5); shake = Math.max(shake, 5); }
-    if (at(RIDE_LEN - RIDE_DOWN - 60)) SFX.play("trainWhistle", 0.6);
-    if (!q.home && !player.barricadeGone && q.t >= RIDE_LEN - RIDE_DOWN + 40){ loadStage(STATION, "door"); return; }   // the first time in: see it from outside
-    if (q.t > RIDE_LEN - PULL_AT * 60 && (q.home || player.barricadeGone)) trainPulling(RIDE_LEN - q.t, 0.95);
+    if (at(q.len - RIDE_DOWN - 60)) SFX.play("trainWhistle", 0.6);
+    if (crashIn(q) && q.t >= q.len - RIDE_DOWN + 40){ loadStage(STATION, "door"); return; }   // the first time in: see it from outside
+    if (q.t > q.len - PULL_AT * 60 && !crashIn(q)) trainPulling(q.len - q.t, 0.95);
     else trainRunning(q.v / RIDE_SPEED);
-    if (at(RIDE_LEN)){ SFX.play("trainStop", 0.8); shake = Math.max(shake, 7); }
+    if (at(q.len)){ SFX.play("trainStop", 0.8); shake = Math.max(shake, 7); }
     if (q.v > 0.05){
       q.chuff += q.v * dt; q.clack += q.v * dt;
       if (q.chuff > 80){ q.chuff -= 80; SFX.play("chuff", 0.12); }
@@ -5160,17 +5321,17 @@
   }
   // Skipping the ride: a blink of black, and the train is already pulling in.
   // The first time that's the view from outside, through the barricade.
-  var RIDE_SKIP_TO = RIDE_LEN - 90, rideSkipBtn = document.getElementById("rideSkipBtn");
+  var RIDE_SKIP_LEFT = 90, rideSkipBtn = document.getElementById("rideSkipBtn");
   function canSkipRide(){
     var q = rideHere();
-    return !!q && q.t > 20 && q.t < RIDE_SKIP_TO - 60 && gameState === "playing" && !paused && !cutscene && !mapOpen;
+    return !!q && q.t > 20 && q.t < q.len - RIDE_SKIP_LEFT - 60 && gameState === "playing" && !paused && !cutscene && !mapOpen;
   }
   function skipRide(){
     if (!canSkipRide()) return;
     var q = rideHere(), left = 0, f, d;
-    if (!q.home && !player.barricadeGone){ loadStage(STATION, "door"); return; }
-    for (f = 0; f < RIDE_LEN - RIDE_SKIP_TO; f++){ d = f / RIDE_DOWN; left += RIDE_SPEED * d * d * (3 - 2 * d); }
-    q.t = RIDE_SKIP_TO; q.x = RIDE_DIST - left;        // so the country outside is where the whole ride would have left it
+    if (crashIn(q)){ loadStage(STATION, "door"); return; }
+    for (f = 0; f < RIDE_SKIP_LEFT; f++){ d = f / RIDE_DOWN; left += RIDE_SPEED * d * d * (3 - 2 * d); }
+    q.t = q.len - RIDE_SKIP_LEFT; q.x = q.dist - left;        // so the country outside is where the whole ride would have left it
     stageFade = 1;
   }
   function syncRideSkip(){
@@ -5184,8 +5345,8 @@
     if (!q) return;
     ctx.save();
     ctx.beginPath(); ctx.rect(0, y0 - 4, VW, H + 8); ctx.clip();
-    var dir = q.home ? -1 : 1, k = Math.min(1, q.x / RIDE_DIST), end = RIDE_STEP * (RIDE_LANDS.length - 1) + RIDE_VW - 1031;
-    var off = end * (q.home ? 1 - k : k);
+    var a = trainStop(q.from).at, b = trainStop(q.to).at, dir = b < a ? -1 : 1, k = Math.min(1, q.x / q.dist), end = RIDE_STEP * (RIDE_LANDS.length - 1) + RIDE_VW - 1031;
+    var off = end * (a + (b - a) * k);
     for (i = 0; i < RIDE_LANDS.length; i++){
       x = i * RIDE_STEP - off - camX;
       if (x + RIDE_VW < 0 || x > VW) continue;
@@ -5778,10 +5939,10 @@
       if (stage.entryLeft){ player.x = stage.entryLeft.x; player.y = stage.entryLeft.y - player.h; }   // e.g. through Glacier Falls' crystal gap
     }
     if (stage.ride){                                   // all aboard: the train leaves wherever you got on
-      var home = cameFrom === STATION;
-      stageState[index].ride = { t: 0, x: 0, v: 0, chuff: 0, clack: 0, home: home };
-      stage.door.to = home ? TOWN : STATION;
+      stageState[index].ride = newRide(cameFrom, rideTo);
+      stage.door.to = stageState[index].ride.to;
       stageState[TOWN].train = null;                   // walk back to town some other way and it comes in again
+      rideTo = null;
     } else if (index === TOWN && STAGES[cameFrom].ride) stageState[TOWN].train = { t: TRAIN_WAIT + TRAIN_COME + 1, chuff: 0 };
     if (index === STATION) stageState[index].barr = STAGES[cameFrom].ride && !player.barricadeGone ? { t: 0, chuff: 0, pieces: null } : null;
     player.entryX = player.x;   // where to put the player back after a lava fall
@@ -5986,7 +6147,7 @@
   function mapKey(index){ return index === 2 || index === FROST_STAGE ? "boss" : String(index); }
 
   function toggleMap(){
-    if (!player || !player.hasMap || gameState !== "playing") return;
+    if (!player || !player.hasMap || gameState !== "playing" || trainMenuOpen()) return;
     mapOpen = !mapOpen;
     itemCard = null;
     SFX.play(mapOpen ? "ability" : "swing", 0.6);
@@ -6110,6 +6271,8 @@
   // narrow shaft between Cinder Cliffs and the Frostwyrm Lair.
   var MAP_ROOMS = {
     "12":   { x: -130, y: 0,  w: 112, h: 56, name: "Village",       color: "#3a2450" },
+    "39":   { x: -260, y: 0,  w: 112, h: 56, name: "Farmer Grove",  color: "#2e2140" },
+    "40":   { x: -390, y: 0,  w: 112, h: 56, name: "Grove Station", color: "#281d3a", station: true },
     "0":    { x: 0,   y: 0,   w: 112, h: 56, name: "Moonlit Ridge", color: "#26385a" },
     "1":    { x: 130, y: 0,   w: 112, h: 56, name: "Ember Hollow",  color: "#6a2616" },
     "4":    { x: 260, y: 0,   w: 112, h: 56, name: "Ashen Woods",   color: "#6a2616" },
@@ -6153,7 +6316,7 @@
   };
   // doors between rooms: [roomA, roomB, x, y, vertical]
   var MAP_DOORS = [
-    ["12", "0", -9, 28, false], ["0", "1", 121, 28, false], ["1", "4", 251, 28, false], ["4", "5", 381, 28, false],
+    ["40", "39", -269, 28, false], ["39", "12", -139, 28, false], ["12", "0", -9, 28, false], ["0", "1", 121, 28, false], ["1", "4", 251, 28, false], ["4", "5", 381, 28, false],
     ["1", "boss", 186, 60, true], ["8", "boss", 121, 132, false], ["13", "8", -9, 132, false], ["5", "14", 511, 14, false], ["15", "7", 381, 132, false], ["7", "38", 511, 132, false], ["boss", "15", 251, 120, false], ["15", "16", 316, 170, true], ["16", "17", 316, 240, true], ["17", "18", 381, 272, false], ["18", "19", 511, 272, false], ["16", "20", 381, 202, false], ["0", "21", 56, -7, true], ["21", "22", 56, -77, true], ["23", "22", -9, -112, false], ["24", "23", -139, -126, false], ["25", "24", -269, -112, false], ["32", "25", -399, -112, false], ["31", "32", -529, -112, false], ["33", "31", -659, -112, false], ["34", "33", -789, -112, false], ["35", "34", -919, -112, false], ["35", "36", -984, -77, true], 
     ["17", "26", 316, 310, true], ["26", "27", 381, 342, false], ["27", "28", 511, 342, false], ["28", "29", 641, 342, false], ["26", "30", 316, 380, true],
     ["5", "6", 446, 60, true], ["6", "7", 446, 100, true],
@@ -6179,14 +6342,45 @@
     ctx.restore();
   }
 
-  function drawWorldMap(){
+  // The Midnight Train's line across the map, station to station; the part
+  // from here to the chosen station is lit, its lights running that way.
+  var trainSpots = [];                                 // where the stations are on the menu's map, for taps
+  function drawTrainLine(ox, oy, S){
+    var pts = TRAIN_STOPS.map(function(t){ var r = MAP_ROOMS[t.stage]; return [ox + (r.x + r.w / 2) * S, oy + (r.y + r.h / 2) * S]; });
+    var from = 0, i;
+    TRAIN_STOPS.forEach(function(t, j){ if (t.stage === stageIndex) from = j; });
+    function leg(j, back){                             // from stop j to the next, sagging a little
+      var a = pts[j + (back ? 1 : 0)], b = pts[j + (back ? 0 : 1)];
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo((a[0] + b[0]) / 2, Math.max(a[1], b[1]) + 14, b[0], b[1]);
+    }
+    ctx.save();
+    for (i = 0; i < pts.length - 1; i++){
+      var lit = i >= Math.min(from, trainPick) && i < Math.max(from, trainPick);
+      ctx.setLineDash([]); ctx.lineCap = "butt";
+      leg(i); ctx.lineWidth = 11; ctx.strokeStyle = "#1a100a"; ctx.stroke();
+      ctx.setLineDash([2.5, 4.5]); ctx.lineWidth = 9; ctx.strokeStyle = lit ? "#c9772c" : "#6b4a30"; ctx.stroke();     // sleepers
+      ctx.setLineDash([]); ctx.lineWidth = 5; ctx.strokeStyle = lit ? "#ffd690" : "#9a8468"; ctx.stroke();             // the rails: a stripe with its middle taken out
+      ctx.lineWidth = 2.6; ctx.strokeStyle = lit ? "#7a3c12" : "#2c1c12"; ctx.stroke();
+      if (lit){
+        leg(i, trainPick < from);
+        ctx.lineCap = "round"; ctx.setLineDash([0.1, 26]); ctx.lineDashOffset = -performance.now() * 0.035;
+        ctx.shadowColor = "#ffb040"; ctx.shadowBlur = 10; ctx.lineWidth = 6; ctx.strokeStyle = "#fff2c8"; ctx.stroke(); ctx.shadowBlur = 0;
+      }
+    }
+    ctx.restore();
+  }
+
+  // menu: the same map as the Midnight Train's (openTrainMenu): every station
+  // is on it, the rest is dimmed, and the line lights up as far as the pick.
+  function drawWorldMap(menu){
     var visited = player.visited, here = mapKey(stageIndex), riding = STAGES[stageIndex].ride;
-    if (riding){ var q0 = stageState[stageIndex].ride; here = mapKey(q0 && q0.home ? STATION : TOWN); }   // aboard the train: shown at the station it left
+    if (riding){ var q0 = stageState[stageIndex].ride; here = mapKey(q0 ? q0.from : TOWN); }   // aboard the train: shown at the station it left
+    function seen(k){ return visited[k] || (menu && MAP_ROOMS[k].station); }
     // Fit whatever has been visited: once the far-off shadow realm is found
     // the map widens and shrinks a little to show it in its distant corner.
     var minX = 0, minY = 0, maxX = 502, maxY = 160;
     Object.keys(MAP_ROOMS).forEach(function(k){
-      if (!visited[k]) return;
+      if (!seen(k)) return;
       var r = MAP_ROOMS[k];
       minX = Math.min(minX, r.x); minY = Math.min(minY, r.y);
       maxX = Math.max(maxX, r.x + r.w); maxY = Math.max(maxY, r.y + r.h);
@@ -6196,7 +6390,7 @@
     var HEART_ROW = 62;                                        // under the map: his heart
     var S = Math.min(1, 860 / (maxX - minX), (VH - 16 - 110 - HEART_ROW) / (maxY - minY));
     var mapH = (maxY - minY) * S;
-    var pw = Math.max(600, (maxX - minX) * S + 60), ph = Math.max(330, mapH + 110 + HEART_ROW);
+    var pw = Math.max(600, (maxX - minX) * S + 60), ph = menu ? VH - 16 : Math.max(330, mapH + 110 + HEART_ROW);
     var px = VW/2 - pw/2, py = VH/2 - ph/2;
     ctx.save();
     ctx.fillStyle = "rgba(0,0,0,0.5)";
@@ -6214,7 +6408,8 @@
     ctx.textAlign = "center";
     ctx.fillStyle = "#f3d58e";
     ctx.font = "14px 'Press Start 2P', monospace";
-    ctx.fillText("WORLD MAP", VW/2, py + 34);
+    ctx.fillText(menu ? "MIDNIGHT TRAIN" : "WORLD MAP", VW/2, py + 34);
+    if (menu){ ctx.fillStyle = "#e6d3b0"; ctx.font = "10px 'Press Start 2P', monospace"; ctx.fillText("WHERE TO?", VW/2, py + 56); }
 
     var ox = px + (pw - (maxX - minX) * S) / 2 - minX * S, oy = py + 66 + (ph - 110 - HEART_ROW - mapH) / 2 - minY * S;
     // the shadow realm: a violet haze and a name over its lonely corner
@@ -6238,22 +6433,32 @@
       ctx.fillText("SHADOW REALM", hcx, oy + ry1 * S + 16);
     }
     var nameFont = Math.max(6, Math.round(7 * S));
+    if (menu) ctx.globalAlpha = 0.38;
     // doors first, under the rooms
     MAP_DOORS.forEach(function(d){
       if (!visited[d[0]] || !visited[d[1]]) return;
       ctx.fillStyle = "#e9d6a6";
       ctx.fillRect(ox + d[2] * S - 7 * S, oy + d[3] * S - 6 * S, 14 * S, 12 * S);
     });
-    Object.keys(MAP_ROOMS).forEach(function(k){
-      if (!visited[k]) return;
+    var rooms = Object.keys(MAP_ROOMS).filter(seen);
+    if (menu){                                                 // the stations last, on top of the line
+      rooms = rooms.filter(function(k){ return !MAP_ROOMS[k].station; }).concat("line", rooms.filter(function(k){ return MAP_ROOMS[k].station; }));
+    }
+    rooms.forEach(function(k){
+      if (k === "line"){ ctx.globalAlpha = 1; drawTrainLine(ox, oy, S); return; }
       var r = MAP_ROOMS[k], rx = ox + r.x * S, ry = oy + r.y * S, rw = r.w * S, rh = r.h * S;
       var color = r.color, name = r.name;
       if (k === "boss" && arenaFrozen){ color = "#2f6080"; name = "Frozen Spire"; }
       roundRect(rx, ry, rw, rh, 5);
       ctx.fillStyle = color;
       ctx.fill();
-      ctx.lineWidth = k === here ? 3 : 1.5;
-      ctx.strokeStyle = k === here ? "rgba(255,240,190," + (0.6 + 0.4 * Math.sin(timeAlive * 0.15)).toFixed(2) + ")" : "rgba(233,214,166,0.7)";
+      var picked = menu && k === String(TRAIN_STOPS[trainPick].stage);
+      if (picked){                                             // lit up
+        ctx.save(); ctx.shadowColor = "rgba(255,170,60,1)"; ctx.shadowBlur = 22 + 8 * Math.sin(performance.now() * 0.006);
+        ctx.fillStyle = "#b4581a"; ctx.fill(); ctx.fill(); ctx.restore();
+      }
+      ctx.lineWidth = k === here || picked ? 3 : 1.5;
+      ctx.strokeStyle = picked ? "#ffe0a0" : k === here ? "rgba(255,240,190," + (0.6 + 0.4 * Math.sin(timeAlive * 0.15)).toFixed(2) + ")" : "rgba(233,214,166,0.7)";
       ctx.stroke();
       if (name){
         ctx.fillStyle = "rgba(255,244,220,0.9)";
@@ -6281,9 +6486,14 @@
     var R = Math.max(9, 13 * S);
     Object.keys(MAP_ROOMS).forEach(function(k){
       var r = MAP_ROOMS[k];
-      if (r.station && visited[k]) drawStationBadge(ox + (r.x + r.w / 2) * S, oy + r.y * S - R + 1, R);
+      if (!r.station || !seen(k)) return;
+      var big = menu && k === String(TRAIN_STOPS[trainPick].stage) ? 1.35 + 0.08 * Math.sin(performance.now() * 0.006) : 1;
+      drawStationBadge(ox + (r.x + r.w / 2) * S, oy + r.y * S - R * big + 1, R * big);
     });
 
+    if (menu){
+      trainSpots = TRAIN_STOPS.map(function(t){ var r = MAP_ROOMS[t.stage]; return { x: ox + r.x * S, y: oy + r.y * S - R * 2, w: r.w * S, h: r.h * S + R * 2 }; });
+    } else {
     // each boss room's piece of his heart: grey until you have it, then red
     HEART_PIECES.forEach(function(q){
       var k = mapKey(q.stage), r = MAP_ROOMS[k];
@@ -6305,6 +6515,7 @@
     ctx.font = "8px 'Press Start 2P', monospace";
     ctx.fillText(hn === HEART_PIECES.length ? "WHOLE AGAIN" : hn + " OF " + HEART_PIECES.length + " PIECES", VW/2 - 40, hrow + 15);
     ctx.textAlign = "center";
+    }
 
     // you are here: a tiny player with a pulsing ring
     var room = MAP_ROOMS[here];
@@ -6333,7 +6544,7 @@
 
     ctx.fillStyle = "rgba(230,211,176,0.85)";
     ctx.font = "8px 'Press Start 2P', monospace";
-    ctx.fillText(root.classList.contains("touch") ? "TAP THE MAP BUTTON TO CLOSE" : "PRESS M TO CLOSE", VW/2, py + ph - 18);
+    if (!menu) ctx.fillText(root.classList.contains("touch") ? "TAP THE MAP BUTTON TO CLOSE" : "PRESS M TO CLOSE", VW/2, py + ph - 18);
     ctx.textAlign = "left";
     ctx.restore();
   }
@@ -6350,6 +6561,7 @@
     if (storyActive){ storyKey(code); return; }
     if (memory){ memoryKey(code); return; }
     if (cutscene){ if (code === "Escape" || code === "Enter" || code === "Space") endEnding(); return; }
+    if (trainMenuOpen()){ trainMenuKey(code); return; }
     if (transformT >= 0 && gameState === "playing") return;   // hold still while changing
     if ((code === "ArrowDown" || code === "KeyS") && !keys[code]){      // a new press, not one held down
       downTwice = Math.abs(timeAlive - lastDown) <= DOUBLE_TAP;
@@ -6396,6 +6608,11 @@
     if (paused){
       // let the menu's sliders and buttons use the keyboard normally
       if (e.code === "KeyP" || e.code === "Escape"){ e.preventDefault(); togglePause(); }
+      return;
+    }
+    if (trainMenuOpen()){
+      if (e.code !== "Tab") e.preventDefault();
+      if (!e.repeat) trainMenuKey(e.code);
       return;
     }
     if (WATCHED.indexOf(e.code) !== -1) e.preventDefault();
@@ -6486,7 +6703,7 @@
   function updateTouchUi(){
     var canDash = gameState === "playing" && !!player.canDash;
     if (canDash !== dashShown){ dashShown = canDash; dashBtn.classList.toggle("ready", canDash); }
-    var canDown = gameState === "playing" && !!(atDoor() || atAltar() || canDrop());
+    var canDown = gameState === "playing" && !!(atDoor() || atAltar() || atLook() || canDrop());
     if (canDown !== downShown){ downShown = canDown; downBtn.classList.toggle("ready", canDown); }
     var ready = gameState === "playing" && !player.superMode && score >= 4;
     if (ready !== igniteShown){
@@ -6956,6 +7173,7 @@
     if (p && cutscene) return;
     if (p && gameState !== "playing") return;
     if (p === paused) return;
+    if (p) closeTrainMenu();
     paused = p;
     pauseMenu.hidden = !p;
     root.classList.toggle("paused", p);
@@ -7183,7 +7401,32 @@
     return openDoors().filter(function(d){ return cx >= d.x0 && cx <= d.x1 && (Math.abs(feet - (d.y === undefined ? GROUND_Y : d.y)) <= 4 || (d.street && Math.abs(feet - GROUND_Y) <= 4)); })[0] || null;
   }
   function drawDoorHint(){
-    if (gameState !== "start") openDoors().forEach(drawDoorway);
+    if (gameState !== "start"){ openDoors().forEach(drawDoorway); drawLook(); }
+  }
+  // Somewhere to look at rather than go through (stage.look: { x0, x1, door }):
+  // Farmer Grove's burnt house. For now it's only the arrow and the prompt.
+  function atLook(){
+    var l = STAGES[stageIndex].look, cx = player ? player.x + player.w / 2 : 0;
+    return l && player && player.onGround && cx >= l.x0 && cx <= l.x1 ? l : null;
+  }
+  function drawLook(){
+    var l = STAGES[stageIndex].look;
+    if (!l) return;
+    var here = !!atLook();
+    drawArrows(l.door - camX, GROUND_Y - 118, here);
+    if (here) drawKeyPrompt("LOOK", "rgba(8,16,26,0.85)", "rgba(160,225,255,0.9)", "#dff6ff");
+  }
+  // two chevrons bobbing downwards
+  function drawArrows(cx, top, here){
+    var pulse = 0.5 + 0.5 * Math.sin(timeAlive * 0.08), bob = 4 * Math.sin(timeAlive * 0.1);
+    ctx.save();
+    ctx.strokeStyle = "rgba(200,240,255," + ((here ? 0.9 : 0.45) * (0.6 + 0.4 * pulse)).toFixed(2) + ")";
+    ctx.lineWidth = 3; ctx.lineCap = "round";
+    for (var c = 0; c < 2; c++){
+      var y = top + c * 13 + bob;
+      ctx.beginPath(); ctx.moveTo(cx - 11, y); ctx.lineTo(cx, y + 9); ctx.lineTo(cx + 11, y); ctx.stroke();
+    }
+    ctx.restore();
   }
   function drawDoorway(d){
     var cx = (d.x0 + d.x1) / 2 - camX, here = atDoor() === d, t = timeAlive, floorY = d.y === undefined ? GROUND_Y : d.y;
@@ -7194,17 +7437,8 @@
     g.addColorStop(0, "rgba(150,220,255," + ((here ? 0.28 : 0.12) + 0.08 * pulse).toFixed(2) + ")");
     g.addColorStop(1, "rgba(120,200,255,0)");
     ctx.fillStyle = g; ctx.fillRect(cx - 70, gy - 70, 140, 140);
-    // bobbing down-chevrons in the doorway
     var bob = 4 * Math.sin(t * 0.1);
-    ctx.save();
-    if (d.sign) ctx.globalAlpha = 0;      // its own arrow, below, does this job
-    ctx.strokeStyle = "rgba(200,240,255," + ((here ? 0.9 : 0.45) * (0.6 + 0.4 * pulse)).toFixed(2) + ")";
-    ctx.lineWidth = 3; ctx.lineCap = "round";
-    for (var c = 0; c < 2; c++){
-      var y = floorY - 92 + c * 13 + bob;
-      ctx.beginPath(); ctx.moveTo(cx - 11, y); ctx.lineTo(cx, y + 9); ctx.lineTo(cx + 11, y); ctx.stroke();
-    }
-    ctx.restore();
+    if (!d.sign) drawArrows(cx, floorY - 92, here);      // (a sign's own arrow, below, does this job)
     // a door that's easy to miss (the saloon's): a lit arrow bobs over it
     if (d.sign && !here){
       var ay = floorY - 112 + bob;
@@ -7238,7 +7472,7 @@
   // ---------- Update ----------
   function update(dt){
     if (gameState !== "playing") return;
-    if (mapOpen) return;               // the world map pauses the game
+    if (mapOpen || trainMenuOpen()) return;   // the world map and the train's menu pause the game
     updateMapItem(dt);
     updatePotion(dt);
     updatePortalShut(dt);
@@ -7314,6 +7548,7 @@
     downTapped = downTwice = false;
     if (dr && (tapped || (downNow && !player.downHeld)) && gameState === "playing"){
       player.downHeld = true;
+      if (STAGES[dr.to].ride){ openTrainMenu(); return; }
       SFX.play("stage", 0.7);
       loadStage(dr.to, "door");
       return;
@@ -7344,6 +7579,7 @@
       player.x = cg.edge; if (player.vx < 0) player.vx = 0;
     }
     blockAtBarricade();
+    blockAtFence();
     var aw = STAGES[stageIndex].arenaWall;
     if (aw && arenaWallUp() && player.x < aw[1] + 6){ player.x = aw[1] + 6; if (player.vx < 0) player.vx = 0; }
     if (player.x + player.w > WORLD_W) player.x = WORLD_W - player.w;
@@ -7425,6 +7661,7 @@
     updateIceWall(dt, hitbox);
     updateCrystalGate(dt, hitbox);
     updateBarricade(dt, hitbox);
+    updateFence(dt, hitbox);
 
     for (var i=0;i<enemies.length;i++){
       var en = enemies[i];
@@ -7536,7 +7773,7 @@
     updateHealPops(dt);
     updateIceHeart(dt);
     updateFlask(dt);
-    if (gameState === "playing"){ updateCheckpoint(dt); updateMemory(dt); updateBookcase(dt); updateTrain(dt); updateRide(dt); }
+    if (gameState === "playing"){ updateCheckpoint(dt); updateMemory(dt); updateBookcase(dt); updateTrain(dt); updateGroveTrain(dt); updateRide(dt); }
 
     var targetCam = player.x + player.w/2 - VW/2;
     targetCam = clampCam(pullingIn() ? 0 : targetCam);
@@ -10603,7 +10840,7 @@
       var pb = BACKDROPS[backdrop];
       if (STAGES[stageIndex].ride) drawRideView();
       if (pb && pb.ready) ctx.drawImage(pb.img, -camX, -camY + (STAGES[stageIndex].paintOffsetY || 0), pb.w, pb.h);   // pinned to the world, so its ledges are the real ones
-      if (pb && pb.ready){ drawBookcase(); drawTrain(); drawStationTrain(); }
+      if (pb && pb.ready){ drawBookcase(); drawTrain(); drawStationTrain(); drawGroveTrain(); }
       else { ctx.fillStyle = "#1c3346"; ctx.fillRect(0, 0, VW, VH); }
       return;
     }
@@ -11785,6 +12022,7 @@
     drawCrystalGate();
     drawFrostWall();
     drawBarricade();
+    drawFence();
     drawRightWall();
     drawSummit();
     drawFinishGate();
@@ -11798,7 +12036,7 @@
     drawIceHeart();
     drawDoorHint();
     drawAltarHint();
-    if (gameState !== "start" && !pullingIn()){ drawPlayer(); drawHandLight(); drawWading(); }
+    if (gameState !== "start" && !pullingIn()){ drawPlayer(); drawHandLight(); drawWading(); drawFence(true); }
     if (gameState !== "start") drawForceField();
     if (gameState !== "start") drawFireTimer();
     drawZaps();
@@ -11820,7 +12058,7 @@
       drawBossBar();
     }
     if (gameState === "playing"){ drawStageBanner(); drawCheckpointNote(); drawAbilityCard(); drawItemCard(); }
-    if (mapOpen && gameState === "playing") drawWorldMap();
+    if ((mapOpen || trainMenuOpen()) && gameState === "playing") drawWorldMap(trainMenuOpen());
   }
 
   // While the frost spreads, the new ice ledges grow inside the frozen area.
@@ -12172,6 +12410,7 @@
   function gateOpen(side, forHint){
     var st = STAGES[stageIndex], cg = st.crystalGate;
     if (st.barricade && side === (st.barricade.side > 0 ? "right" : "left") && (!player.barricadeGone || pullingIn())) return false;
+    if ((st.fence && side === "right") || (st.fenceLeft && side === "left")) return !!player.fenceGone;
     if (st.boss === "wyrm" && side === "right") return !!boss && boss.state === "dead";   // no way past it while it lives
     if (cg && side === "left"){
       if (!player.crystalGone) return false;
@@ -12181,6 +12420,45 @@
     // an exit that only opens from up on a ledge (the Rune Ramparts' slab)
     if (side === "left" && st.leftExitMaxY !== undefined) return forHint || player.y + player.h <= st.leftExitMaxY + 12;
     return true;
+  }
+  // Farmer Grove's fence across the road (stage.fence): the first hit cracks it,
+  // the second shakes it, the third brings it down for good.
+  var FENCE_ART = [0, 1, 2].map(function(i){ return loadArt("assets/grove_fence_" + i + ".png"); }), FENCE_S = 0.41, FENCE_HP = 3;
+  function blockAtFence(){
+    var f = STAGES[stageIndex].fence;
+    if (f && !player.fenceGone && player.x + player.w > f.x + 12){ player.x = f.x + 12 - player.w; if (player.vx > 0) player.vx = 0; }
+  }
+  function updateFence(dt, hitbox){
+    var f = STAGES[stageIndex].fence, p = player;
+    if (!f) return;
+    if (p.fenceCd > 0) p.fenceCd -= dt;
+    if (p.fenceJolt > 0) p.fenceJolt = Math.max(0, p.fenceJolt - dt * 0.08);
+    if (p.fenceGone || !hitbox || p.fenceCd > 0 || !intersects(hitbox, rect(f.x, f.base - 210, 110, 210))) return;
+    p.fenceCd = 20; p.fenceJolt = 1; p.fenceHits += 1;
+    var last = p.fenceHits >= FENCE_HP;
+    if (last) p.fenceGone = true;
+    SFX.play(last ? "slam" : "bossHit", last ? 1 : 0.7);
+    if (last) SFX.play("explosion", 0.35);
+    shake = Math.max(shake, last ? 12 : 5); buzz(last ? [60, 40, 120] : [40]); hitStop = Math.max(hitStop, last ? 5 : 3);
+    for (var i = 0; i < (last ? 60 : 16); i++){                 // splinters
+      var life = 20 + Math.random() * 28, sp = last ? 7 : 3.5;
+      explosionParticles.push({ x: f.x + 15 + Math.random() * (last ? 100 : 30), y: f.base - 40 - Math.random() * (last ? 160 : 90), vx: (Math.random() - (last ? 0.3 : 0.7)) * sp, vy: -Math.random() * sp * 0.9,
+        life: life, maxLife: life, size: 1.5 + Math.random() * 3.2, color: ["122,84,56", "84,56,38", "160,118,80"][i % 3] });
+    }
+  }
+  // front: just the broken fence's near stump, drawn again over you as you step through
+  function drawFence(front){
+    var f = STAGES[stageIndex].fence, p = player;
+    if (!f || !p || (front && !p.fenceGone)) return;
+    var a = FENCE_ART[p.fenceGone ? 2 : p.fenceHits ? 1 : 0];
+    if (!a.ready) return;
+    var w = a.naturalWidth * FENCE_S, h = a.naturalHeight * FENCE_S, x = f.x - camX - (p.fenceGone ? 15 : 0);
+    ctx.save();
+    if (front){ ctx.beginPath(); ctx.rect(x + w * 0.62, f.base - h, w, h + 4); ctx.clip(); }
+    ctx.translate(x + w / 2, f.base);
+    if (!p.fenceGone) ctx.rotate(Math.sin(timeAlive * 1.3) * 0.02 * p.fenceJolt);
+    ctx.drawImage(a, -w / 2, -h, w, h);
+    ctx.restore();
   }
   function updateCrystalGate(dt, hitbox){
     var cg = STAGES[stageIndex].crystalGate, p = player;
