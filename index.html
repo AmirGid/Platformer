@@ -2983,7 +2983,6 @@
       // village is open for good, both ways. Until then you can't get here from
       // the village, only from the station.
       name: "Farmer Grove",
-      prologue: true,
       exits: { left: 40, right: 12 },
       backdrop: "grove",
       paintedLevel: true,
@@ -3002,7 +3001,6 @@
       // line (drawGroveTrain): its carriage is how you get here, and away.
       // Nothing to fight. East is Farmer Grove.
       name: "Farmer Grove Station",
-      prologue: true,
       exits: { right: 39 },
       backdrop: "grovestation",
       paintedLevel: true,
@@ -7255,7 +7253,7 @@
   }
   function jumpToStage(i){
     var p = player;
-    if (STAGES[i].prologue){ loadStage(i, "left"); return; }   // where the game starts anyway
+    if (STAGES[i].prologue && !TEST_ALL){ loadStage(i, "left"); return; }   // where the game starts anyway
     if (i >= 3){ p.canDoubleJump = true; arenaFrozen = true; p.pieces.magma = true; }      // golem beaten
     if (i >= 4 && !STAGES[i].mapItem) p.hasMap = true;            // leave the scroll to find in the Frozen Den
     if (i >= 8){                                                   // frost wyrm beaten
@@ -7263,11 +7261,11 @@
       var w = stageState[7].boss;
       if (w){ w.state = "dead"; w.dead_t = 999; w.hp = 0; w.saved = true; }
     }
-    if (STAGES[i].ride || i === STATION){                            // the train: out in the town, as it comes in
+    if (STAGES[i].ride || i >= STATION){                             // the train: out in the town, as it comes in
       var gb = stageState[36].boss;
       gb.state = "dead"; gb.dead_t = 999; gb.hp = 0; gb.saved = true; p.pieces.outlaw = true;
     }
-    if (i >= 31 && i <= 38){
+    if (i >= 31){
       p.canDeflect = true;                                                 // the inferno lord beaten, his bookcase burnt
       var lb = stageState[25].boss;
       lb.state = "dead"; lb.dead_t = 999; lb.hp = 0; lb.saved = true; lb.caseT = 999; p.pieces.lord = true;
