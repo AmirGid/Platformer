@@ -968,7 +968,7 @@
         for (var i = 0; i < 7; i++) hiss({ filter: "bandpass", f0: 700 + Math.random() * 1200, q: 2, dur: 0.07, vol: 0.2 * v, delay: 0.1 + i * 0.09 });
       },
       plunge: function(v){
-        hiss({ filter: "bandpass", f0: 260, f1: 1100, q: 0.7, dur: 3.6, vol: 0.2 * v, attack: 0.9 });
+        hiss({ filter: "bandpass", f0: 260, f1: 1100, q: 0.7, dur: 5, vol: 0.2 * v, attack: 1.2 });
       },
       slam: function(v){
         tone({ type: "sine", f0: 90, f1: 35, dur: 0.55, vol: 0.55 * v });
@@ -1280,8 +1280,8 @@
    // the desert west of the mine, and the inside of the town's saloon
    ["crossroads", "assets/crossroads_background.jpg", 580 / 540, 0, "14,8,6"],
    ["waterfall", "assets/waterfall_background.jpg", 580 / 540, 0, "14,8,6"],
-   ["dead_end_pass", "assets/dead_end_pass_background.jpg", 928 / 540, 0, "14,8,6"],
-   ["long_drop", "assets/long_drop_background.jpg", 2165 / 540, 0, "14,8,6"],
+   ["dead_end_pass", "assets/dead_end_pass_background.jpg", 2228 / 540, 0, "14,8,6"],
+   ["long_drop", "assets/long_drop_background.jpg", 1525 / 540, 0, "14,8,6"],
    ["dry_riverbed", "assets/dry_riverbed_background.jpg", 580 / 540, 0, "8,8,14"],
    ["sunken_canyon", "assets/sunken_canyon_background.jpg", 580 / 540, 0, "8,8,14"],
    ["climb", "assets/climb_background.jpg", 1832 / 540, 0, "14,8,6"],
@@ -3041,33 +3041,37 @@
     {
       // (41) West of the Ghost Town: a rope bridge over a chasm, the only way
       // on. Past the middle it snaps (stage.bridge) and you fall: into the
-      // Long Drop. botY lets the camera follow you down.
+      // Long Drop. The bridge is high in the picture, with three screens of
+      // depth under it, and botY lets the camera follow you down them.
       name: "Dead End Pass",
       exits: { right: 35 },
       backdrop: "dead_end_pass",
       paintedLevel: true,
       oneWay: true,
-      width: 1910,
-      botY: 388,
-      ground: [[0, 345], [1560, 1910]],
-      bridge: { x0: 345, x1: 1560, sag: 36, posts: [287, 1622] },
+      width: 1840,
+      botY: 1688,
+      ground: [[0, 345], [1498, 1840]],
+      bridge: { x0: 345, x1: 1498, sag: 36, posts: [284, 1566] },
       dropPit: { pit: 0, to: 42, painted: true },
       platforms: [],
       enemies: []
     },
     {
-      // (42) The fall itself: four screens with nothing to hold on to, out of
-      // the red canyon into the dark under it. No way back up.
+      // (42) The rest of the fall: three more screens with nothing to hold on
+      // to, from the bottom of the canyon into the dark under it. No way back up.
       name: "The Long Drop",
       exits: { right: 43 },
       backdrop: "long_drop",
       paintedLevel: true,
-      paintOffsetY: -1625,
-      topY: -1625,
+      paintOffsetY: -985,
+      topY: -985,
       oneWay: true,
       width: 1250,
       plunge: true,                      // you fall in helpless (player.plunge)
-      entryTop: { x: 605, y: -1690 },
+      entryTop: { x: 605, y: -1050 },
+      doorway: { from: 1146, jamb: 1182, top: 270 },   // the arch: out through it, not past it
+      entryRight: { x: 1104, y: 470 },
+      hintX: { right: 1186 },
       ground: [[0, 1250]],
       platforms: [],
       enemies: []
@@ -3109,7 +3113,7 @@
       exitTop: { y: 40, to: 43, x0: 290, x1: 490 },   // the hole in the roof
       ground: [[0, 1354]],
       look: { x0: 590, x1: 775, door: 682, memory: 5 },   // the well: his own face in the water
-      slopes: [[[46, 470], [145, 332], [230, 332]]],      // the lowest steps
+      slopes: [[[46, 470], [145, 330], [230, 330]]],      // the lowest steps
       platforms: [
         [205, 330, 190], [120, 222, 220], [300, 138, 225],   // the stone stairs, up to the hole
         [600, 265, 165],            // the well's roof
@@ -3125,6 +3129,7 @@
       name: "The Climb",
       exits: { left: 44, right: 46 },
       rightExitMaxY: -855,
+      leftExitMinY: GROUND_Y - 60,    // back to the canyon only from the floor: higher up it's rock
       hintY: { right: -855 },
       entryRight: { x: 950, y: -855 },
       backdrop: "climb",
@@ -3179,6 +3184,9 @@
       width: 1031,
       entryTop: { x: 585, y: -870 },
       exitTop: { y: -695, to: 46, x0: 390, x1: 680 },   // the hole in the roof
+      doorway: { from: 885, jamb: 956, top: 290, lift: 30, under: 115 },   // the cave mouth, below the lowest right-hand ledge
+      entryRight: { x: 850, y: 470 },
+      hintX: { right: 940 },
       ground: [[0, 1031]],
       platforms: [
         [550, -518, 481], [0, -353, 480], [548, -200, 483], [0, -40, 483], [552, 115, 479], [0, 265, 415]
@@ -6062,7 +6070,7 @@
       if (boss.altar){ boss.altar.t = ALTAR_LIT + 1; SFX.play("ignite", 0.5); altarSparks(boss.altar.x, GROUND_Y - ALTAR_BOWL, 24, 4, ALTAR_SOUL); }   // the altar flares as you step out of it
     }
     camX = clampCam(player.x + player.w / 2 - VW / 2);
-    camY = Math.max(STAGES[stageIndex].topY || 0, Math.min(0, player.y + player.h / 2 - VH * 0.6));
+    camY = camAimY();
     syncMapBtn();
     releaseAllKeys();
     overlay.hidden = true;
@@ -6182,8 +6190,8 @@
     player.entryX = player.x;   // where to put the player back after a lava fall
     enemies.forEach(function(en){ if (en.bandit){ en.state = "patrol"; en.atkCd = Math.max(en.atkCd, 70); } });   // nobody draws on you the moment you walk in
     camX = clampCam(player.x + player.w/2 - VW/2);
-    camY = Math.max(stage.topY || 0, Math.min(0, player.y + player.h/2 - VH * 0.6));
-    stageFade = index === PROLOGUE_STAGE && from === "left" && timeAlive === 0 ? 0 : 1;
+    camY = camAimY();
+    stageFade = player.plunge && cameFrom === index - 1 ? 0 : index === PROLOGUE_STAGE && from === "left" && timeAlive === 0 ? 0 : 1;
     stageBannerT = STAGE_BANNER_TIME;
     if (gameState === "playing") syncStageMusic();   // each stage's own track (startGame handles the first)
   }
@@ -7614,6 +7622,16 @@
       e.y = sy - e.h; e.vy = 0; e.onGround = true; e.onSlope = true;
       return;
     }
+    // Just walked off the top step: finish the climb, level with the end of
+    // the slope, or your feet are a few pixels under the floor you're
+    // stepping onto and you drop through it.
+    if (!was) return;
+    var cx = e.x + e.w / 2;
+    for (var j = 0; j < list.length; j++){
+      if (e.dropSlopes && e.dropSlopes.indexOf(list[j]) !== -1) continue;
+      var end = cx < list[j][0][0] ? list[j][0] : list[j][list[j].length - 1], past = Math.abs(cx - end[0]);
+      if (past > 0 && past < 16 && feet >= end[1] && feet < end[1] + 28){ e.y = end[1] - e.h; e.vy = 0; e.onGround = true; return; }
+    }
   }
 
   // Double-tap Down on a platform or a slanted catwalk to drop through it. Not on
@@ -7828,7 +7846,9 @@
 
     // Walking off an edge that has an exit moves to that stage.
     var exits = STAGES[stageIndex].exits || {};
-    if (player.x + player.w >= WORLD_W && player.vx > 0 && exits.right !== undefined && !labLocked() && gateOpen("right")){
+    var dw = doorwayHere();
+    if (dw && player.y < dw.top && player.x + player.w > dw.from){ player.x = Math.max(dw.from - player.w, player.x - 12); if (player.vx > 0) player.vx = 0; }   // too high: that's wall
+    if (player.x + player.w >= (dw ? dw.jamb + 30 : WORLD_W) && (dw || !STAGES[stageIndex].doorway) && player.vx > 0 && exits.right !== undefined && !labLocked() && gateOpen("right")){
       loadStage(exits.right, "left");
       return;
     }
@@ -8052,8 +8072,7 @@
     targetCam = clampCam(pullingIn() ? 0 : targetCam);
     camX += (targetCam - camX) * Math.min(1, 0.18*dt);
     // tall stages scroll up with the player (keeps them a bit below centre)
-    var topY = STAGES[stageIndex].topY || 0;
-    var targetY = Math.max(topY, Math.min(player.plunge && STAGES[stageIndex].botY || 0, player.y + player.h/2 - VH * 0.6));
+    var targetY = camAimY();
     camY += (targetY - camY) * Math.min(1, 0.12*dt);
 
     // jumping up out of the top of a tall stage climbs into the stage above
@@ -11473,7 +11492,7 @@
     var exits = STAGES[stageIndex].exits || {};
     var hx = STAGES[stageIndex].hintX || {};
     if (exits.left !== undefined && gateOpen("left", true)) hint(hx.left || 0, -1);
-    if (exits.right !== undefined && !labLocked() && !STAGES[stageIndex].rightWall && !STAGES[stageIndex].secretRight && gateOpen("right", true)) hint(WORLD_W, 1);   // over the tree is a secret
+    if (exits.right !== undefined && !labLocked() && !STAGES[stageIndex].rightWall && !STAGES[stageIndex].secretRight && gateOpen("right", true)) hint(hx.right || WORLD_W, 1);   // over the tree is a secret
   }
 
   function drawStageBanner(){
@@ -11526,7 +11545,7 @@
     for (var i = 0; i < n; i++){
       var life = 22 + Math.random() * 24;
       explosionParticles.push({ x: p.x + Math.random() * p.w, y: p.y + 6 + Math.random() * 14, vx: (Math.random() - 0.5) * sp, vy: Math.random() * sp,
-        life: life, maxLife: life, size: 1.5 + Math.random() * 3, color: ["150,78,54", "96,48,38", "196,122,82"][i % 3] });
+        life: life, maxLife: life, size: 1.5 + Math.random() * 3, color: ["118,104,94", "72,64,60", "156,140,124"][i % 3] });
     }
   }
   function drawCrumble(p){
@@ -11582,7 +11601,7 @@
       if (over && !p.plunge && p.y + p.h > GROUND_Y + 14) startPlunge(0);      // stepped off the broken end
       return;
     }
-    if (!over) return;
+    if (!over || !p.onGround) return;                                          // jump, and it holds until you come down on it
     var gone = (b.x1 - cx) / (b.x1 - b.x0);                                    // how far across, coming from the town
     if (bridge.creaks < 3 && gone > [0.2, 0.34, 0.45][bridge.creaks]){ bridge.creaks++; SFX.play("creak", 0.6 + bridge.creaks * 0.2); shake = Math.max(shake, 2 + bridge.creaks); splinter(cx, p.y + p.h, 4 + bridge.creaks * 3, 1.6); }
     if (gone > 0.52) snapBridge(cx);
@@ -11598,7 +11617,7 @@
     splinter(cx, GROUND_Y + 30, 40, 5);
     SFX.play("ropeSnap"); SFX.play("slam", 0.4);
     shake = Math.max(shake, 14); buzz([50, 30, 120]); hitStop = Math.max(hitStop, 5);
-    startPlunge(player.onGround ? 20 : 0);
+    startPlunge(20);
   }
   function splinter(x, y, n, sp){
     for (var i = 0; i < n; i++){
@@ -11607,10 +11626,19 @@
         life: life, maxLife: life, size: 1.5 + Math.random() * 3, color: ["122,84,56", "84,56,38", "160,118,80"][i % 3] });
     }
   }
+  // Where the camera wants to be. Usually you're low in the picture and it
+  // never goes below the floor. On the bridge you're high in it, with the
+  // depth under you, and it follows you down as you fall.
+  var BRIDGE_VIEW = 270;
+  function camAimY(){
+    var st = STAGES[stageIndex], falling = player.plunge && player.plunge.down === undefined;
+    var low = !st.botY ? 0 : player.plunge ? st.botY : BRIDGE_VIEW;
+    return Math.max(st.topY || 0, Math.min(low, player.y + player.h / 2 - VH * (st.bridge || falling ? 0.33 : 0.6)));
+  }
   // Falling (player.plunge): nothing you press does anything until you've hit
   // the bottom and picked yourself up. hang: frames before you really drop;
   // down: frames since you landed.
-  var PLUNGE_FALL = 10.5, PLUNGE_LIE = 62, PLUNGE_UP = 104;
+  var PLUNGE_FALL = 12, PLUNGE_LIE = 62, PLUNGE_UP = 104;
   function startPlunge(hang){
     var p = player;
     p.plunge = { t: 0, hang: hang };
@@ -12226,6 +12254,22 @@
 
   function drawPlayer(){
     if (player.plunge && gameState !== "gameover"){ drawPlunge(); return; }
+    // stage.doorway (an arch painted facing us): he steps up into it, into the
+    // dark, and behind the stones on its far side
+    var dw = doorwayHere(), into = dw ? Math.max(0, Math.min(1, (player.x + player.w / 2 - dw.from) / (dw.jamb + 12 - dw.from))) : 0;
+    if (!into){ drawHero(1); return; }
+    ctx.save();
+    ctx.beginPath(); ctx.rect(-100, -4000, dw.jamb - camX + 100, 8000); ctx.clip();
+    ctx.translate(0, -(dw.lift || 12) * into);
+    drawHero(1 - 0.85 * into);
+    ctx.restore();
+  }
+  // the stage's doorway, unless you're up on a ledge over it (doorway.under)
+  function doorwayHere(){
+    var dw = STAGES[stageIndex].doorway;
+    return dw && (dw.under === undefined || player.y + player.h > dw.under + 2) ? dw : null;
+  }
+  function drawHero(seen){
     var sx = player.x - camX;
     var blink = (player.invuln > 0 && player.invuln <= 50 && Math.floor(player.invuln/4) % 2 === 0) ||
       (player.superMode && player.superTimer < FIRE_WARN && Math.floor(player.superTimer / (player.superTimer < 60 ? 4 : 7)) % 2 === 0);   // fire form running out
@@ -12247,7 +12291,7 @@
     }
 
     ctx.save();
-    ctx.globalAlpha = (blink ? 0.4 : 1) * (vortexEnterT >= 0 ? Math.max(0, 1 - vortexEnterT / VORTEX_ENTER) : 1);
+    ctx.globalAlpha = seen * (blink ? 0.4 : 1) * (vortexEnterT >= 0 ? Math.max(0, 1 - vortexEnterT / VORTEX_ENTER) : 1);
 
     if (img && img.ready){
       var dW = img.naturalWidth / 2;
@@ -13059,6 +13103,7 @@
     if (st.crystalBehind && side === "right") return !!player.crystalGone;
     // an exit that only opens from up on a ledge (the Rune Ramparts' slab)
     if (side === "left" && st.leftExitMaxY !== undefined) return forHint || player.y + player.h <= st.leftExitMaxY + 12;
+    if (side === "left" && st.leftExitMinY !== undefined) return forHint || player.y + player.h >= st.leftExitMinY;
     if (side === "right" && st.rightExitMaxY !== undefined) return forHint || player.y + player.h <= st.rightExitMaxY + 12;
     return true;
   }
