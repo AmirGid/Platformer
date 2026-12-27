@@ -191,6 +191,13 @@
   .rideskip small{ font:inherit; opacity:0.6; margin-left:8px; }
   html.touch .rideskip small{ display:none; }
   html.cutscene .touchpad, html.cutscene .mutebtn{ visibility:hidden; }
+  /* playing with a game controller */
+  html.pad .rideskip small{ display:none; }
+  html.pad .rideskip::after, html.pad .skipbtn::after{ content:"\25B3"; margin-left:8px; color:#8fe3c0; }
+  html.pad .padsel{ outline:3px solid #ffd690; outline-offset:3px; border-radius:6px; }
+  .padnote{ position:absolute; left:50%; bottom:5%; transform:translateX(-50%); z-index:30; padding:10px 18px; border-radius:8px; pointer-events:none;
+    border:1px solid #7a4a22; background:rgba(14,8,8,0.9); color:#f3e2c4; white-space:nowrap; font:10px/1.5 'Press Start 2P', monospace; text-align:center; }
+  .padnote[hidden]{ display:none; }
   /* the train's menu: the map (drawn on the canvas) with the stations in a row along its foot */
   #trainMenu{ background:none; backdrop-filter:none; align-items:flex-end; padding-bottom:4%; }
   .trainbar{ display:flex; align-items:stretch; gap:10px; width:90%; }
@@ -586,9 +593,10 @@
             <button class="playbtn" id="resumeBtn" type="button">Resume</button>
             <button class="textbtn" id="restartBtn" type="button">Restart game</button>
           </div>
-          <p class="hint">P or Esc to resume</p>
+          <p class="hint" id="pauseHint">P or Esc to resume</p>
         </div>
       </div>
+      <div class="padnote" id="padNote" role="status" hidden></div>
     </div>
   </div>
 
@@ -623,6 +631,7 @@
     <div class="ctrl"><span class="key">F</span> full screen</div>
     <div class="ctrl"><span class="key">&#8595;</span> go through a doorway</div>
     <div class="ctrl"><span class="key">&#8595;</span><span class="key">&#8595;</span> drop off a platform</div>
+    <div class="ctrl">or a <span class="key">PS5</span> controller</div>
   </div>
 </div>
 
@@ -728,6 +737,7 @@
     if (b.kind === "lord") return lordMusic;
     if (b.kind === "king") return kingMusic;
     if (b.kind === "gunslinger") return gunslingerMusic;
+    if (b.kind === "straw") return b.state === "waiting" ? null : earthMusic;   // nor the Harvester on his pole ("Boulders Buckling" too, until he has his own)
     if (b.kind === "earth") return b.state === "waiting" ? null : earthMusic;   // not while he's buried: it would give him away
     if (!b.kind) return golemMusic;          // the Magma Golem
     return null;
@@ -1174,7 +1184,9 @@
   try { vibeOn = localStorage.getItem("df_vibe") !== "0"; } catch(e){}
   var canVibrate = typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
   function buzz(pattern){
-    if (!vibeOn || !canVibrate) return;
+    if (!vibeOn) return;
+    padRumble(pattern);
+    if (!canVibrate) return;
     try { navigator.vibrate(pattern); } catch(e){}
   }
   function impact(frames, vib){
@@ -1288,6 +1300,7 @@
    ["windy_ridge", "assets/windy_ridge_background.jpg", 580 / 540, 0, "10,8,16"],
    ["dark_descent", "assets/dark_descent_background.jpg", 1374 / 540, 0, "8,6,12"],
    ["withered_hills", "assets/withered_hills_background.jpg", 1560 / 540, 0, "14,10,10"],
+   ["scarecrow_field", "assets/scarecrow_field_background.jpg", 580 / 540, 0, "14,10,10"],
    ["ghost_town", "assets/ghost_town_background.jpg", 580 / 540, 0, "14,8,6"],
    ["saloon", "assets/saloon_background.jpg", 580 / 540, 0, "12,8,6"],
    ["train_car", "assets/train_car.webp", 580 / 540, 0, "12,8,6"],
@@ -3023,7 +3036,7 @@
       // Nothing to fight. East is Farmer Grove; west, the long road to the
       // Ghost Town.
       name: "Farmer Grove Station",
-      exits: { left: 48, right: 39 },
+      exits: { left: 49, right: 39 },
       backdrop: "grovestation",
       paintedLevel: true,
       paintOffsetY: -32,            // so his feet are well onto the platform
@@ -3043,7 +3056,7 @@
       // on. Past the middle it snaps (stage.bridge) and you fall: into the
       // Long Drop. The bridge is high in the picture, with three screens of
       // depth under it, and botY lets the camera follow you down them.
-      name: "Dead End Pass",
+      name: "Breakneck Bridge",
       exits: { right: 35 },
       backdrop: "dead_end_pass",
       paintedLevel: true,
@@ -3202,9 +3215,10 @@
       ]
     },
     {
-      // (48) Up and out, off the top ledge, to Farmer Grove Station.
+      // (48) Up and out, off the top ledge, to the Scarecrow Field.
       name: "Withered Hills",
-      exits: { left: 47, right: 40 },
+      leftExitMinY: GROUND_Y - 60,    // back to the dark cave only from the ground, not off the fields above
+      exits: { left: 47, right: 49 },
       rightExitMaxY: -453,            // out along the top field only
       hintY: { right: -453 },
       entryRight: { x: 1490, y: -453 },
@@ -3236,6 +3250,24 @@
         [830, 690, 940, -323],
         [1250, 0, 0, -453, "dud"]
       ]
+    },
+    {
+      // (49) The wide field over the top step, the village burning behind it.
+      // One of the scarecrows is far too big. He keeps the way to Farmer Grove
+      // Station shut (gateOpen) until he's down; the small ones only wake when
+      // he calls them.
+      name: "Scarecrow Field",
+      exits: { left: 48, right: 40 },
+      backdrop: "scarecrow_field",
+      paintedLevel: true,
+      paintOffsetY: -40,
+      width: 1353,
+      boss: "straw",
+      strawX: 660,
+      ground: [[0, 1353]],
+      platforms: [],
+      enemies: [],
+      scarecrows: [[210, 40, 1310, 470, "dud"], [400, 40, 1310, 470, "dud"], [930, 40, 1310, 470, "dud"], [1180, 40, 1310, 470, "dud"]]
     }
   ];
 
@@ -4496,7 +4528,7 @@
     return { x: x, dashing: dashing, walking: tt < DASH_DEMO_GO };
   }
   function drawDashBadge(x, y, lit){
-    var label = root.classList.contains("touch") ? "DASH" : "SHIFT";
+    var label = padMode ? "R2" : root.classList.contains("touch") ? "DASH" : "SHIFT";
     ctx.save();
     roundRect(x - 30, y - 15, 60, 30, 8);
     ctx.fillStyle = lit ? "rgba(205,170,255,0.95)" : "rgba(40,24,70,0.9)";
@@ -4888,7 +4920,7 @@
       ctx.fillStyle = "#e6daf7";
       ctx.font = "9px 'Press Start 2P', monospace";
       ctx.textAlign = "center";
-      ctx.fillText(root.classList.contains("touch") ? "TAP DASH TO BURST THROUGH ENEMIES" : "SHIFT OR C TO BURST THROUGH ENEMIES", VW/2, y + CARD_H - 18);
+      ctx.fillText(padMode ? "CIRCLE OR R2 TO BURST THROUGH ENEMIES" : root.classList.contains("touch") ? "TAP DASH TO BURST THROUGH ENEMIES" : "SHIFT OR C TO BURST THROUGH ENEMIES", VW/2, y + CARD_H - 18);
       ctx.restore();
       return;
     }
@@ -5295,7 +5327,7 @@
                    .concat((s.stalkers || []).map(makeWalker("stalker")))
                    .concat((s.hounds || []).map(makeBandit("hound")))
                    .concat((s.coyotes || []).map(makeBandit("coyote"))),
-        boss: s.boss === "wyrm" ? makeWyrm(s) : s.boss === "wraith" ? makeWraith(s) : s.boss === "itay" ? makeItay(s) : s.boss === "queen" ? makeQueen(s) : s.boss === "earth" ? makeEarth(s) : s.boss === "lord" ? makeLord(s) : s.boss === "king" ? makeKing(s) : s.boss === "gunslinger" ? makeGunslinger(s) : s.boss ? makeBoss(s.width) : null
+        boss: s.boss === "wyrm" ? makeWyrm(s) : s.boss === "wraith" ? makeWraith(s) : s.boss === "itay" ? makeItay(s) : s.boss === "queen" ? makeQueen(s) : s.boss === "earth" ? makeEarth(s) : s.boss === "lord" ? makeLord(s) : s.boss === "king" ? makeKing(s) : s.boss === "gunslinger" ? makeGunslinger(s) : s.boss === "straw" ? makeStraw(s) : s.boss ? makeBoss(s.width) : null
       };
     });
     icicles = [];
@@ -5889,7 +5921,7 @@
     return c;
   }
   function bossTitle(b){
-    return { wyrm: WYRM_NAME, wraith: WRAITH_NAME, itay: ITAY_NAME, queen: QUEEN_NAME, earth: EARTH_NAME, lord: LORD_NAME, king: KING_NAME, gunslinger: GUNSLINGER_NAME }[b.kind] || BOSS_NAME;
+    return { wyrm: WYRM_NAME, wraith: WRAITH_NAME, itay: ITAY_NAME, queen: QUEEN_NAME, earth: EARTH_NAME, lord: LORD_NAME, king: KING_NAME, gunslinger: GUNSLINGER_NAME, straw: STRAW_NAME }[b.kind] || BOSS_NAME;
   }
   // The soul altar: art drawn at twice its size in the game, base at the bottom
   var ALTAR_S = 0.48, ALTAR_WAIT = 40, ALTAR_RISE = 90, ALTAR_LIT = ALTAR_WAIT + ALTAR_RISE + 12, ALTAR_BOWL = 122;
@@ -6115,16 +6147,17 @@
     bossTrack = null;
     if (index === 2 && arenaFrozen) index = FROST_STAGE;   // the golem's room stays frozen
     stageIndex = index;
-    if (HEART_PIECES.some(function(q){ return q.memory && q.stage === index && !player.pieces[q.key]; })) loadMemoryVid(MEMORIES[nextHeartMemory() - 1]);
+    var mq = HEART_PIECES.filter(function(q){ return q.memory && q.stage === index && !player.pieces[q.key]; })[0];
+    if (mq) loadMemoryVid(MEMORIES[nextHeartMemory(mq.key) - 1]);
     else if (STAGES[index].look) loadMemoryVid(MEMORIES[STAGES[index].look.memory - 1]);
     player.visited[mapKey(index)] = true;
     var stage = STAGES[index];
-    labBolts = []; labWaves = []; queenHearts = []; queenRollers = []; earthRocks = []; earthWaves = []; lordEmbers = []; lordWaves = []; clearKingAttacks(); sludgeWaves = []; beetleZaps = []; bullets = []; returned = []; deflectRings = []; deflectGlow = 0;
+    labBolts = []; labWaves = []; queenHearts = []; queenRollers = []; earthRocks = []; earthWaves = []; lordEmbers = []; lordWaves = []; clearKingAttacks(); sludgeWaves = []; beetleZaps = []; bullets = []; crows = []; strawFires = []; returned = []; deflectRings = []; deflectGlow = 0;
     if (stage.boss === "queen" && queenMusic.preload !== "auto"){ queenMusic.preload = "auto"; queenMusic.load(); }
     if (stage.boss === "lord" && lordMusic.preload !== "auto"){ lordMusic.preload = "auto"; lordMusic.load(); }
     if ((stage.boss === "gunslinger" || (stage.doors && stage.doors.some(function(d){ return STAGES[d.to].boss === "gunslinger"; }))) && gunslingerMusic.preload !== "auto"){ gunslingerMusic.preload = "auto"; gunslingerMusic.load(); }
     if (stage.boss === "king" && kingMusic.preload !== "auto"){ kingMusic.preload = "auto"; kingMusic.load(); }
-    if (stage.boss === "earth" && earthMusic.preload !== "auto"){ earthMusic.preload = "auto"; earthMusic.load(); }
+    if ((stage.boss === "earth" || stage.boss === "straw") && earthMusic.preload !== "auto"){ earthMusic.preload = "auto"; earthMusic.load(); }
     if (stage.boss === "itay" && itayMusic.preload !== "auto"){ itayMusic.preload = "auto"; itayMusic.load(); }
     if (stage.boss === "wraith" && bossMusic.preload !== "auto"){ bossMusic.preload = "auto"; bossMusic.load(); }
     if (stage.boss === true && golemMusic.preload !== "auto"){ golemMusic.preload = "auto"; golemMusic.load(); }
@@ -6503,72 +6536,77 @@
     ctx.fillText(dash ? "DASH" : "WORLD MAP", x + 104, y + 64);
     ctx.fillStyle = "#e6d3b0";
     ctx.font = "9px 'Press Start 2P', monospace";
-    ctx.fillText(dash ? (root.classList.contains("touch") ? "TAP THE DASH BUTTON" : "PRESS SHIFT TO DASH")
-                      : (root.classList.contains("touch") ? "TAP THE MAP BUTTON" : "PRESS M TO OPEN"), x + 104, y + 90);
+    ctx.fillText(dash ? (padMode ? "PRESS CIRCLE TO DASH" : root.classList.contains("touch") ? "TAP THE DASH BUTTON" : "PRESS SHIFT TO DASH")
+                      : (padMode ? "PRESS THE TOUCHPAD" : root.classList.contains("touch") ? "TAP THE MAP BUTTON" : "PRESS M TO OPEN"), x + 104, y + 90);
     ctx.restore();
   }
 
   // Map layout (map units), following the hand-drawn plan: the top row runs
   // west to east, the golem's room hangs below Ember Hollow, The Chute is a
   // narrow shaft between Cinder Cliffs and the Frostwyrm Lair.
+  // A room's colour says which world it's in: fire red, ice light blue, caves
+  // brown, sewers green, Wild West sand, sunken ruins teal, stormy ridges slate,
+  // the village's land plum, the shadow realm violet, the lab and Agam's forest
+  // their own. Neighbours in a world differ only by a shade.
   var MAP_ROOMS = {
-    "12":   { x: -130, y: 0,  w: 112, h: 56, name: "Village",       color: "#3a2450" },
-    "39":   { x: -260, y: 0,  w: 112, h: 56, name: "Farmer Grove",  color: "#2e2140" },
-    "40":   { x: -390, y: 0,  w: 112, h: 56, name: "Grove Station", color: "#281d3a", station: true },
-    "0":    { x: 0,   y: 0,   w: 112, h: 56, name: "Moonlit Ridge", color: "#26385a" },
-    "1":    { x: 130, y: 0,   w: 112, h: 56, name: "Ember Hollow",  color: "#6a2616" },
-    "4":    { x: 260, y: 0,   w: 112, h: 56, name: "Ashen Woods",   color: "#6a2616" },
-    "5":    { x: 390, y: 0,   w: 112, h: 56, name: "Cinder Cliffs", color: "#7a2a10" },
-    "boss": { x: 130, y: 64,  w: 112, h: 96, name: "Molten Core",   color: "#7a3410" },
-    "8":    { x: 0,   y: 104, w: 112, h: 56, name: "Frozen Den",    color: "#2f6080" },
-    "13":   { x: -130, y: 104, w: 112, h: 56, name: "Itay's Secret Lab", color: "#24506e" },
-    "14":   { x: 520, y: 0,   w: 112, h: 56, name: "Agam's squishy forest", color: "#a0508a" },
-    "15":   { x: 260, y: 104, w: 112, h: 56, name: "Glacier Falls", color: "#3f7898" },
-    "16":   { x: 260, y: 174, w: 112, h: 56, name: "Sunken River", color: "#5a3a22" },
-    "17":   { x: 260, y: 244, w: 112, h: 56, name: "Root Hollow",   color: "#3e2a1c" },
-    "18":   { x: 390, y: 244, w: 112, h: 56, name: "Dark Burrow",   color: "#2a1e18" },
-    "19":   { x: 520, y: 244, w: 112, h: 56, name: "Deep Tunnels",  color: "#33241a" },
-    "20":   { x: 390, y: 174, w: 56,  h: 56, name: "Hidden Grotto", color: "#120c0a" },
-    "21":   { x: 0,   y: -70, w: 112, h: 56, name: "Infernal Forge", color: "#6a2a12" },
-    "22":   { x: 0,   y: -140, w: 112, h: 56, name: "Burning Citadel", color: "#3a2420" },
-    "23":   { x: -130, y: -140, w: 112, h: 56, name: "Rune Ramparts", color: "#4a2418" },
-    "24":   { x: -260, y: -140, w: 112, h: 56, name: "Molten Harbor", color: "#5a2a14" },
-    "25":   { x: -390, y: -140, w: 112, h: 56, name: "Burning Library", color: "#4e2410" },
-    "32":   { x: -520, y: -140, w: 112, h: 56, name: "Mine Tunnel", color: "#5a3420" },
-    "31":   { x: -650, y: -140, w: 112, h: 56, name: "Gold Gulch Mine", color: "#7a4a1e" },
-    "33":   { x: -780, y: -140, w: 112, h: 56, name: "Crossroads", color: "#7a3e22" },
-    "34":   { x: -910, y: -140, w: 112, h: 56, name: "Dead Man's Falls", color: "#3a5a62" },
+    "12":   { x: -130, y: 0,  w: 112, h: 56, name: "Village",       color: "#84405a" },
+    "39":   { x: -260, y: 0,  w: 112, h: 56, name: "Farmer Grove",  color: "#7a3c56" },
+    "40":   { x: -390, y: 0,  w: 112, h: 56, name: "Grove Station", color: "#6e3450", station: true },
+    "0":    { x: 0,   y: 0,   w: 112, h: 56, name: "Moonlit Ridge", color: "#7e2610" },
+    "1":    { x: 130, y: 0,   w: 112, h: 56, name: "Ember Hollow",  color: "#8a2c12" },
+    "4":    { x: 260, y: 0,   w: 112, h: 56, name: "Ashen Woods",   color: "#8a2c12" },
+    "5":    { x: 390, y: 0,   w: 112, h: 56, name: "Cinder Cliffs", color: "#9a3410" },
+    "boss": { x: 130, y: 64,  w: 112, h: 96, name: "Molten Core",   color: "#a53c0e" },
+    "8":    { x: 0,   y: 104, w: 112, h: 56, name: "Frozen Den",    color: "#4384aa" },
+    "13":   { x: -130, y: 104, w: 112, h: 56, name: "Itay's Secret Lab", color: "#1f7f86" },
+    "14":   { x: 520, y: 0,   w: 112, h: 56, name: "Agam's squishy forest", color: "#b0589a" },
+    "15":   { x: 260, y: 104, w: 112, h: 56, name: "Glacier Falls", color: "#5a9fc4" },
+    "16":   { x: 260, y: 174, w: 112, h: 56, name: "Sunken River", color: "#5c4026" },
+    "17":   { x: 260, y: 244, w: 112, h: 56, name: "Root Hollow",   color: "#664629" },
+    "18":   { x: 390, y: 244, w: 112, h: 56, name: "Dark Burrow",   color: "#4e3620" },
+    "19":   { x: 520, y: 244, w: 112, h: 56, name: "Deep Tunnels",  color: "#583c22" },
+    "20":   { x: 390, y: 174, w: 56,  h: 56, name: "Hidden Grotto", color: "#46301e" },
+    "21":   { x: 0,   y: -70, w: 112, h: 56, name: "Infernal Forge", color: "#9a3410" },
+    "22":   { x: 0,   y: -140, w: 112, h: 56, name: "Burning Citadel", color: "#8a2c12" },
+    "23":   { x: -130, y: -140, w: 112, h: 56, name: "Rune Ramparts", color: "#96300f" },
+    "24":   { x: -260, y: -140, w: 112, h: 56, name: "Molten Harbor", color: "#a53c0e" },
+    "25":   { x: -390, y: -140, w: 112, h: 56, name: "Burning Library", color: "#8a2c12" },
+    "32":   { x: -520, y: -140, w: 112, h: 56, name: "Mine Tunnel", color: "#8e6024" },
+    "31":   { x: -650, y: -140, w: 112, h: 56, name: "Gold Gulch Mine", color: "#a8742c" },
+    "33":   { x: -780, y: -140, w: 112, h: 56, name: "Crossroads", color: "#a8742c" },
+    "34":   { x: -910, y: -140, w: 112, h: 56, name: "Dead Man's Falls", color: "#96702e" },
     // (the Midnight Train isn't a place, so it has no room; its two stations have a badge)
-    "35":   { x: -1040, y: -140, w: 112, h: 56, name: "Ghost Town", color: "#5c3a24", station: true },
+    "35":   { x: -1040, y: -140, w: 112, h: 56, name: "Ghost Town", color: "#a8742c", station: true },
     // the long road, Ghost Town to Grove Station
-    "41":   { x: -1170, y: -140, w: 112, h: 56, name: "Dead End Pass", color: "#5c3426" },
-    "42":   { x: -1170, y: -70, w: 112, h: 126, name: "The Long Drop", color: "#4a2a24" },
-    "43":   { x: -1040, y: 0,   w: 112, h: 56, name: "Dry Riverbed",  color: "#33303e" },
-    "44":   { x: -1040, y: 70,  w: 112, h: 56, name: "Sunken Canyon", color: "#3a2622" },
-    "45":   { x: -910, y: -70,  w: 112, h: 196, name: "The Climb",    color: "#4a3040" },
-    "46":   { x: -780, y: -70,  w: 242, h: 56, name: "Windy Ridge",   color: "#3a3558" },
-    "47":   { x: -650, y: 0,    w: 112, h: 126, name: "Dark Descent", color: "#241e34" },
-    "48":   { x: -520, y: 0,    w: 112, h: 126, name: "Withered Hills", color: "#33283a" },
-    "36":   { x: -1040, y: -70, w: 112, h: 56, name: "Saloon", color: "#6a4018" },
-    "38":   { x: 520, y: 104, w: 112, h: 56, name: "Frozen Station", color: "#3a6480", station: true },
+    "41":   { x: -1170, y: -140, w: 112, h: 56, name: "Breakneck Bridge", color: "#a06428" },
+    "42":   { x: -1170, y: -70, w: 112, h: 126, name: "The Long Drop", color: "#2c5a55" },
+    "43":   { x: -1040, y: 0,   w: 112, h: 56, name: "Dry Riverbed",  color: "#33645f" },
+    "44":   { x: -1040, y: 70,  w: 112, h: 56, name: "Sunken Canyon", color: "#2c5a55" },
+    "45":   { x: -910, y: -70,  w: 112, h: 196, name: "The Climb",    color: "#386a62" },
+    "46":   { x: -780, y: -70,  w: 242, h: 56, name: "Windy Ridge",   color: "#474a6a" },
+    "47":   { x: -650, y: 0,    w: 112, h: 126, name: "Dark Descent", color: "#3a3c58" },
+    "48":   { x: -520, y: 0,    w: 112, h: 126, name: "Withered Hills", color: "#6e3450" },
+    "49":   { x: -520, y: -70,  w: 242, h: 56, name: "Scarecrow Field", color: "#7a3c56" },
+    "36":   { x: -1040, y: -70, w: 112, h: 56, name: "Saloon", color: "#96601f" },
+    "38":   { x: 520, y: 104, w: 112, h: 56, name: "Frozen Station", color: "#4a8fb5", station: true },
     // the sewers, under the Root Hollow and running east
-    "26":   { x: 260, y: 314, w: 112, h: 56, name: "Sewer Shaft",   color: "#2f4420" },
-    "27":   { x: 390, y: 314, w: 112, h: 56, name: "Toxic Sewers",  color: "#3f5c1e" },
-    "28":   { x: 520, y: 314, w: 112, h: 56, name: "Sludge Works",  color: "#3f5c1e" },
-    "29":   { x: 650, y: 314, w: 112, h: 56, name: "Pump Room",     color: "#2f4420" },
-    "30":   { x: 260, y: 384, w: 112, h: 56, name: "Drain Tunnel",  color: "#26361c" },
-    "6":    { x: 429, y: 64,  w: 34,  h: 32, name: "",              color: "#6a2616" },
-    "7":    { x: 390, y: 104, w: 112, h: 56, name: "Frostwyrm Lair", color: "#2f5a7a" },
+    "26":   { x: 260, y: 314, w: 112, h: 56, name: "Sewer Shaft",   color: "#4c6e22" },
+    "27":   { x: 390, y: 314, w: 112, h: 56, name: "Toxic Sewers",  color: "#567c26" },
+    "28":   { x: 520, y: 314, w: 112, h: 56, name: "Sludge Works",  color: "#567c26" },
+    "29":   { x: 650, y: 314, w: 112, h: 56, name: "Pump Room",     color: "#4c6e22" },
+    "30":   { x: 260, y: 384, w: 112, h: 56, name: "Drain Tunnel",  color: "#4c6e22" },
+    "6":    { x: 429, y: 64,  w: 34,  h: 32, name: "",              color: "#8a2c12" },
+    "7":    { x: 390, y: 104, w: 112, h: 56, name: "Frostwyrm Lair", color: "#4a8fb5" },
     // the shadow realm, reached only through the Frozen Den's portal:
     // far off in the top right corner, cut off from the rest of the world
-    "9":    { x: 760, y: -150, w: 112, h: 56, name: "Haunted Graves", color: "#3b2d55", realm: true },
-    "10":   { x: 760, y: -250, w: 112, h: 56, name: "Shadow Cliffs",  color: "#2c2342", realm: true },
-    "11":   { x: 890, y: -250, w: 112, h: 56, name: "Cathedral",      color: "#4b2a62", realm: true }
+    "9":    { x: 760, y: -150, w: 112, h: 56, name: "Haunted Graves", color: "#5a34a0", realm: true },
+    "10":   { x: 760, y: -250, w: 112, h: 56, name: "Shadow Cliffs",  color: "#4c2c8c", realm: true },
+    "11":   { x: 890, y: -250, w: 112, h: 56, name: "Cathedral",      color: "#6a3eb4", realm: true }
   };
   // doors between rooms: [roomA, roomB, x, y, vertical]
   var MAP_DOORS = [
     ["35", "41", -1049, -112, false], ["41", "42", -1114, -77, true], ["42", "43", -1049, 28, false], ["43", "44", -984, 63, true], ["44", "45", -919, 98, false],
-    ["45", "46", -789, -42, false], ["46", "47", -594, -7, true], ["47", "48", -529, 98, false], ["48", "40", -399, 28, false],
+    ["45", "46", -789, -42, false], ["46", "47", -594, -7, true], ["47", "48", -529, 98, false], ["48", "49", -464, -7, true], ["49", "40", -334, -7, true],
     ["40", "39", -269, 28, false], ["39", "12", -139, 28, false], ["12", "0", -9, 28, false], ["0", "1", 121, 28, false], ["1", "4", 251, 28, false], ["4", "5", 381, 28, false],
     ["1", "boss", 186, 60, true], ["8", "boss", 121, 132, false], ["13", "8", -9, 132, false], ["5", "14", 511, 14, false], ["15", "7", 381, 132, false], ["7", "38", 511, 132, false], ["boss", "15", 251, 120, false], ["15", "16", 316, 170, true], ["16", "17", 316, 240, true], ["17", "18", 381, 272, false], ["18", "19", 511, 272, false], ["16", "20", 381, 202, false], ["0", "21", 56, -7, true], ["21", "22", 56, -77, true], ["23", "22", -9, -112, false], ["24", "23", -139, -126, false], ["25", "24", -269, -112, false], ["32", "25", -399, -112, false], ["31", "32", -529, -112, false], ["33", "31", -659, -112, false], ["34", "33", -789, -112, false], ["35", "34", -919, -112, false], ["35", "36", -984, -77, true], 
     ["17", "26", 316, 310, true], ["26", "27", 381, 342, false], ["27", "28", 511, 342, false], ["28", "29", 641, 342, false], ["26", "30", 316, 380, true],
@@ -6703,7 +6741,7 @@
       if (k === "line"){ ctx.globalAlpha = 1; drawTrainLine(ox, oy, S); return; }
       var r = MAP_ROOMS[k], rx = ox + r.x * S, ry = oy + r.y * S, rw = r.w * S, rh = r.h * S;
       var color = r.color, name = r.name;
-      if (k === "boss" && arenaFrozen){ color = "#2f6080"; name = "Frozen Spire"; }
+      if (k === "boss" && arenaFrozen){ color = "#3f7ea6"; name = "Frozen Spire"; }
       roundRect(rx, ry, rw, rh, 5);
       ctx.fillStyle = color;
       ctx.fill();
@@ -6799,7 +6837,7 @@
 
     ctx.fillStyle = "rgba(230,211,176,0.85)";
     ctx.font = "8px 'Press Start 2P', monospace";
-    if (!menu) ctx.fillText(root.classList.contains("touch") ? "TAP THE MAP BUTTON TO CLOSE" : "PRESS M TO CLOSE", VW/2, py + ph - 18);
+    if (!menu) ctx.fillText(padMode ? "PRESS CIRCLE TO CLOSE" : root.classList.contains("touch") ? "TAP THE MAP BUTTON TO CLOSE" : "PRESS M TO CLOSE", VW/2, py + ph - 18);
     ctx.textAlign = "left";
     ctx.restore();
   }
@@ -6967,6 +7005,160 @@
       igniteBtn.classList.toggle("ready", ready);
     }
   }
+
+  // ---------- Game controller ----------
+  // A PS5 controller (or any the browser knows: button numbers follow the
+  // "standard" layout, so an Xbox pad works from the same places). Read once
+  // per frame; its buttons press the same key codes as the keyboard.
+  //   0 cross  1 circle  2 square  3 triangle  4 L1  5 R1  6 L2  7 R2
+  //   8 create  9 options  12-15 d-pad  17 touchpad
+  // (var padMode: the controller was the last thing touched, so prompts name its buttons)
+  var padMode = false, padIndex = -1, padWas = {}, padDir = { l: false, r: false, u: false, d: false };
+  var padSel = -1, padEndT = 0, padNoteT = null;
+  var PAD_KEYS = { 0: "ArrowUp", 1: "ShiftLeft", 2: "Space", 3: "KeyX", 5: "ShiftLeft", 7: "ShiftLeft", 8: "KeyM", 9: "KeyP", 17: "KeyM" };
+  var padNote = document.getElementById("padNote");
+
+  function setPadMode(on){
+    if (padMode === on) return;
+    padMode = on;
+    root.classList.toggle("pad", on);
+    document.getElementById("storyHint").textContent = on ? "PRESS \u2715" : "TAP OR PRESS ANY KEY";
+    document.getElementById("pauseHint").textContent = on ? "\u25CB to resume" : "P or Esc to resume";
+    if (on) document.getElementById("vibeRow").hidden = false;
+    else padSelect(-1);
+  }
+  window.addEventListener("keydown", function(){ setPadMode(false); }, true);
+  window.addEventListener("pointerdown", function(){ setPadMode(false); }, true);
+
+  function showPadNote(text, ms){
+    clearTimeout(padNoteT);
+    padNote.textContent = text; padNote.hidden = false;
+    padNoteT = setTimeout(function(){ padNote.hidden = true; }, ms);
+  }
+  // Browsers keep a page silent until it's been clicked or a key pressed, and
+  // a controller doesn't count.
+  function soundLocked(){ return !!navigator.userActivation && !navigator.userActivation.hasBeenActive; }
+
+  function padRumble(pattern){
+    if (!padMode || padIndex < 0) return;
+    var gp = navigator.getGamepads()[padIndex], act = gp && gp.vibrationActuator;
+    if (!act || !act.playEffect) return;
+    var ms = [].concat(pattern).reduce(function(a, b){ return a + b; }, 0), k = Math.min(1, 0.25 + ms / 260);
+    try {
+      var pr = act.playEffect("dual-rumble", { duration: Math.max(60, Math.min(500, ms)), strongMagnitude: k, weakMagnitude: Math.min(1, k * 0.8) });
+      if (pr && pr.catch) pr.catch(function(){});
+    } catch(e){}
+  }
+
+  // the pause menu: up and down choose, left and right move a slider
+  function padItems(){
+    return [].filter.call(pauseMenu.querySelectorAll("input, button"), function(el){ return el.offsetParent !== null; });
+  }
+  function padSelect(i){
+    var old = document.querySelector(".padsel");
+    if (old) old.classList.remove("padsel");
+    padSel = i;
+    if (i < 0) return;
+    var el = padItems()[i];
+    if (el){ el.classList.add("padsel"); el.focus(); }
+  }
+  function padMenu(hit, dir){
+    var it = padItems(), n = it.length;
+    if (padSel < 0 || padSel >= n) padSelect(it.indexOf(document.getElementById("resumeBtn")));
+    var el = it[padSel];
+    if (dir.u) padSelect((padSel + n - 1) % n);
+    else if (dir.d) padSelect((padSel + 1) % n);
+    else if ((dir.l || dir.r) && el.type === "range"){
+      el.value = +el.value + (dir.r ? 10 : -10);
+      el.dispatchEvent(new Event("input")); el.dispatchEvent(new Event("change"));
+    } else if (dir.l || dir.r) padSelect((padSel + (dir.r ? 1 : n - 1)) % n);
+    else if (hit[0] && el.type !== "range") el.click();
+    else if (hit[1] || hit[9]) setPaused(false);
+  }
+
+  function padDrop(){                    // let go of everything it was holding
+    Object.keys(padWas).forEach(function(i){ if (padWas[i] && PAD_KEYS[i]) releaseKey(PAD_KEYS[i]); });
+    if (padDir.l) releaseKey("ArrowLeft");
+    if (padDir.r) releaseKey("ArrowRight");
+    if (padDir.d) releaseKey("ArrowDown");
+    padWas = {}; padDir = { l: false, r: false, u: false, d: false };
+  }
+  function padInUse(gp){
+    return gp.buttons.some(function(b){ return b.pressed; }) || Math.abs(gp.axes[0] || 0) > 0.5 || Math.abs(gp.axes[1] || 0) > 0.5;
+  }
+
+  function pollPad(){
+    if (!navigator.getGamepads) return;
+    var list = navigator.getGamepads(), gp = padIndex >= 0 ? list[padIndex] : null, i;
+    if (!gp || !gp.connected || !padInUse(gp)){           // whichever controller is being played
+      for (i = 0; i < list.length; i++) if (list[i] && list[i].connected && i !== padIndex && padInUse(list[i])){ padDrop(); gp = list[i]; padIndex = i; break; }
+    }
+    if (!gp || !gp.connected) return;
+
+    var now = {}, hit = {}, any = false;
+    for (i = 0; i < gp.buttons.length; i++){
+      now[i] = gp.buttons[i].pressed || gp.buttons[i].value > 0.5;
+      hit[i] = now[i] && !padWas[i];
+      any = any || hit[i];
+    }
+    // the stick needs a firmer push to start than to keep going, and Down has
+    // to be clearly down, so running doesn't drop you through platforms
+    var ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+    var d = {
+      l: now[14] || ax < (padDir.l ? -0.25 : -0.4), r: now[15] || ax > (padDir.r ? 0.25 : 0.4),
+      u: now[12] || (ay < (padDir.u ? -0.4 : -0.6) && -ay > Math.abs(ax)), d: now[13] || (ay > (padDir.d ? 0.4 : 0.6) && ay > Math.abs(ax))
+    };
+    var dh = {};
+    ["l", "r", "u", "d"].forEach(function(k){ d[k] = !!d[k]; dh[k] = d[k] && !padDir[k]; any = any || dh[k]; });
+    var was = padWas, dirWas = padDir;
+    padWas = now; padDir = d;
+    if (any) setPadMode(true);
+
+    // let go first, whatever is on screen (another button may hold the same key)
+    Object.keys(PAD_KEYS).forEach(function(k){
+      if (was[k] && !now[k] && !Object.keys(PAD_KEYS).some(function(j){ return now[j] && PAD_KEYS[j] === PAD_KEYS[k]; })) releaseKey(PAD_KEYS[k]);
+    });
+    if (dirWas.l && !d.l) releaseKey("ArrowLeft");
+    if (dirWas.r && !d.r) releaseKey("ArrowRight");
+    if (dirWas.d && !d.d) releaseKey("ArrowDown");
+
+    if (overlay.hidden) padEndT = 0; else if (!padEndT) padEndT = performance.now();
+    if (!any && !d.l && !d.r) return;
+    if (any && soundLocked()) showPadNote("CLICK ONCE FOR SOUND", 5000);
+
+    // films, story lines and memories: triangle skips (not the sword or jump, you're often still pressing those)
+    if (storyActive){ if (hit[3]) storyKey("Escape"); else if (hit[0]) storyKey("Enter"); return; }
+    if (memory){ if (hit[3]) memoryKey("Escape"); return; }
+    if (cutscene){ if (hit[3]) endEnding(); return; }
+    if (paused){ if (any) padMenu(hit, dh); return; }
+    if (!overlay.hidden){                                  // title, game over, the end (those two wait a moment, so a last jump doesn't press it)
+      if ((hit[0] || hit[9]) && (gameState === "start" || performance.now() - padEndT > 700)) overlayBtn.click();
+      return;
+    }
+    if (trainMenuOpen()){
+      if (dh.l || dh.u) trainMenuKey("ArrowLeft");
+      else if (dh.r || dh.d) trainMenuKey("ArrowRight");
+      else if (hit[0]) trainMenuKey("Enter");
+      else if (hit[1] || hit[9]) trainMenuKey("Escape");
+      return;
+    }
+    if (mapOpen){ if (hit[1] || hit[8] || hit[9] || hit[17]) toggleMap(); return; }
+    if (hit[3] && canSkipRide()){ skipRide(); return; }
+
+    if (d.l && !keys.ArrowLeft) pressKey("ArrowLeft");    // still held after a menu or a fall: carry on walking
+    if (d.r && !keys.ArrowRight) pressKey("ArrowRight");
+    if (dh.d) pressKey("ArrowDown");
+    Object.keys(PAD_KEYS).forEach(function(k){ if (hit[k]) pressKey(PAD_KEYS[k]); });
+    if (paused) padSelect(padItems().indexOf(document.getElementById("resumeBtn")));
+  }
+
+  window.addEventListener("gamepadconnected", function(){ showPadNote(soundLocked() ? "CONTROLLER READY - CLICK ONCE FOR SOUND" : "CONTROLLER READY", 4000); });
+  window.addEventListener("gamepaddisconnected", function(e){
+    if (e.gamepad.index !== padIndex) return;
+    padDrop(); padIndex = -1;
+    if (padMode){ setPaused(true); showPadNote("CONTROLLER DISCONNECTED", 4000); }
+    setPadMode(false);
+  });
 
   // ---------- Pause menu ----------
   // P / Esc / the pause button. Also pauses by itself when the tab or app is
@@ -7150,18 +7342,20 @@
   // brings HEART_MEMORIES[0], and so on, whichever boss it was. The plan is for
   // each heart to give an ability or a memory, not both: every time a memory
   // gets a place of its own (stage.look), take its number out of HEART_MEMORIES
-  // and memory: true off one more boss that gives an ability.
+  // and memory: true off one more boss that gives an ability. A number instead
+  // of true is that boss's own memory, whenever you beat him.
   var HEART_PIECES = [
     { key: "magma",  stage: 2, memory: true },
     { key: "frost",  stage: 7, memory: true },
-    { key: "itay",   stage: 13, memory: true },
+    { key: "itay",   stage: 13 },                       // only the force field
     { key: "queen",  stage: 14 },                       // only the heal
     { key: "earth",  stage: 19, memory: true },
     { key: "lord",   stage: 25 },                       // only the deflecting
     { key: "king",   stage: 29, memory: true },
-    { key: "outlaw", stage: 36, memory: true }
+    { key: "outlaw", stage: 36, memory: true },
+    { key: "straw",  stage: 49, memory: 3 }             // always the same one: her, laughing in the wheat
   ];
-  var HEART_MEMORIES = [1, 2, 3, 6, 7, 8];                      // which of MEMORIES (counting from 1); the rest belong to places (stage.look)
+  var HEART_MEMORIES = [1, 2, 6, 7, 8];                         // which of MEMORIES (counting from 1); the rest belong to places (stage.look) or to one boss
   var HUMAN_HEART = { dead: loadArt("assets/human_heart_dead.png"), red: loadArt("assets/human_heart_red.png") };
   // Just the picture, h tall, k (0..1) of the way from dead to alive.
   function humanHeart(c, x, y, h, k){
@@ -7243,8 +7437,10 @@
     if (!M.pic.vid || memoryVid.getAttribute("src") === M.pic.vid) return;
     memoryVid.src = M.pic.vid; memoryVid.preload = "auto"; memoryVid.load();
   }
-  function nextHeartMemory(){                                   // the number of the one the next memory heart brings
-    var had = player ? HEART_PIECES.filter(function(q){ return q.memory && player.pieces[q.key]; }).length : 0;
+  function nextHeartMemory(key){                                // the number of the one the next memory heart (or this boss's) brings
+    var own = HEART_PIECES.filter(function(q){ return q.key === key && q.memory > 1; })[0];     // (true > 1 is false)
+    if (own) return own.memory;
+    var had = player ? HEART_PIECES.filter(function(q){ return q.memory === true && player.pieces[q.key]; }).length : 0;
     return HEART_MEMORIES[Math.min(had, HEART_MEMORIES.length - 1)];
   }
   function startMemoryVid(M, clear){
@@ -7266,7 +7462,7 @@
   }
   function takePiece(key){
     if (player.pieces[key]) return;
-    var n = nextHeartMemory();
+    var n = nextHeartMemory(key);
     player.pieces[key] = true;
     if (!HEART_PIECES.some(function(q){ return q.key === key && q.memory; })) return;     // this one gives only its ability
     memoryDue = { key: key, n: n, t: 42 };
@@ -7552,7 +7748,7 @@
     var tm = TEST_STAGE !== null && /[?&]memory=([1-8])\b/.exec(location.search);      // TESTING ONLY: &memory=3 plays the third memory at once
     if (tm){
       HEART_PIECES.forEach(function(q, k){ if (k < +tm[1]) player.pieces[q.key] = true; });
-      memoryDue = { key: HEART_MEMORIES.indexOf(+tm[1]) < 0 ? null : "magma", n: +tm[1], t: 30 };
+      memoryDue = { key: +tm[1] === 3 ? "straw" : HEART_MEMORIES.indexOf(+tm[1]) < 0 ? null : "magma", n: +tm[1], t: 30 };
     }
     syncStageMusic();                  // the first stage's track (the village's)
     releaseAllKeys();
@@ -7762,7 +7958,7 @@
     var btrack = bossTrackFor(boss);
     if (btrack && !bossTrack && boss.state !== "dead" && !(boss.kind === "wraith" && endingPlayed) &&
         boss.x > camX - 120 && boss.x - 120 < camX + VW) setBossMusic(btrack);   // any part of it on screen
-    if ((bossTrack === golemMusic || bossTrack === wyrmMusic || (boss && (boss.kind === "itay" || boss.kind === "queen" || boss.kind === "lord" || boss.kind === "king" || boss.kind === "earth" || boss.kind === "gunslinger"))) && (!boss || boss.state === "dead")) setBossMusic(null);
+    if ((bossTrack === golemMusic || bossTrack === wyrmMusic || (boss && (boss.kind === "itay" || boss.kind === "queen" || boss.kind === "lord" || boss.kind === "king" || boss.kind === "earth" || boss.kind === "gunslinger" || boss.kind === "straw"))) && (!boss || boss.state === "dead")) setBossMusic(null);
     if (vortexExit){
       var vb = vortexExit.t;
       vortexExit.t += dt;
@@ -8251,6 +8447,7 @@
     if (boss.kind === "lord"){ updateLord(dt, hitbox); return; }
     if (boss.kind === "king"){ updateKing(dt, hitbox); return; }
     if (boss.kind === "gunslinger"){ updateGunslinger(dt, hitbox); return; }
+    if (boss.kind === "straw"){ updateStraw(dt, hitbox); return; }
     var b = boss;
     b.anim += dt;
     if (b.hitFlash > 0) b.hitFlash -= dt;
@@ -8398,6 +8595,7 @@
     if (b.kind === "lord"){ drawLord(b); if (b.heart) drawTechHeart(b.heart); return; }
     if (b.kind === "king"){ drawKing(b); if (b.heart) drawTechHeart(b.heart); return; }
     if (b.kind === "gunslinger"){ drawGunslinger(b); if (b.heart) drawTechHeart(b.heart); return; }
+    if (b.kind === "straw"){ drawStraw(b); if (b.heart) drawTechHeart(b.heart); return; }
     var img = BOSS_SPRITES[bossPose(b)];
     var sx = b.x - camX;
     ctx.save();
@@ -8504,16 +8702,17 @@
     ctx.fillStyle = "rgba(10,6,8,0.6)";
     roundRect(x - 10, y - 24, w + 20, h + 34, 10);
     ctx.fill();
-    var icy = b.kind === "wyrm", shade = b.kind === "wraith", tech = b.kind === "itay", sweet = b.kind === "queen", earthy = b.kind === "earth", lordy = b.kind === "lord", slimy = b.kind === "king", outlaw = b.kind === "gunslinger";
-    ctx.fillStyle = outlaw ? "#ffe2b0" : slimy ? "#d8f5a0" : lordy ? "#ffc48a" : earthy ? "#f0d6b0" : sweet ? "#ffd6f0" : tech ? "#bff3ff" : icy ? "#cdeeff" : shade ? "#e6d0ff" : "#ffcf9e";
+    var icy = b.kind === "wyrm", shade = b.kind === "wraith", tech = b.kind === "itay", sweet = b.kind === "queen", earthy = b.kind === "earth", lordy = b.kind === "lord", slimy = b.kind === "king", outlaw = b.kind === "gunslinger", straw = b.kind === "straw";
+    ctx.fillStyle = straw ? "#ffe9a8" : outlaw ? "#ffe2b0" : slimy ? "#d8f5a0" : lordy ? "#ffc48a" : earthy ? "#f0d6b0" : sweet ? "#ffd6f0" : tech ? "#bff3ff" : icy ? "#cdeeff" : shade ? "#e6d0ff" : "#ffcf9e";
     ctx.font = "10px 'Press Start 2P', monospace";
     ctx.textAlign = "center";
-    ctx.fillText(outlaw ? GUNSLINGER_NAME : slimy ? KING_NAME : lordy ? LORD_NAME : earthy ? EARTH_NAME : sweet ? QUEEN_NAME : tech ? ITAY_NAME : icy ? WYRM_NAME : shade ? WRAITH_NAME : BOSS_NAME, VW/2, y - 8);
-    ctx.fillStyle = outlaw ? "#1c120a" : slimy ? "#141c0a" : lordy ? "#200a10" : earthy ? "#24170e" : sweet ? "#2a1430" : tech ? "#0b1820" : icy ? "#0e1e2c" : shade ? "#1a0e2a" : "#2a1210";
+    ctx.fillText(straw ? STRAW_NAME : outlaw ? GUNSLINGER_NAME : slimy ? KING_NAME : lordy ? LORD_NAME : earthy ? EARTH_NAME : sweet ? QUEEN_NAME : tech ? ITAY_NAME : icy ? WYRM_NAME : shade ? WRAITH_NAME : BOSS_NAME, VW/2, y - 8);
+    ctx.fillStyle = straw ? "#1a1408" : outlaw ? "#1c120a" : slimy ? "#141c0a" : lordy ? "#200a10" : earthy ? "#24170e" : sweet ? "#2a1430" : tech ? "#0b1820" : icy ? "#0e1e2c" : shade ? "#1a0e2a" : "#2a1210";
     roundRect(x, y, w, h, 4); ctx.fill();
     var pct = b.hp / b.maxHp;
     var g = ctx.createLinearGradient(x, 0, x + w, 0);
-    if (outlaw){ g.addColorStop(0, "#5a2c14"); g.addColorStop(0.6, "#c87a2a"); g.addColorStop(1, "#ffe08a"); }
+    if (straw){ g.addColorStop(0, "#8a3a10"); g.addColorStop(0.5, "#d89a30"); g.addColorStop(1, "#fff0a0"); }
+    else if (outlaw){ g.addColorStop(0, "#5a2c14"); g.addColorStop(0.6, "#c87a2a"); g.addColorStop(1, "#ffe08a"); }
     else if (slimy){ g.addColorStop(0, "#5a2a6a"); g.addColorStop(0.5, "#5a8a1c"); g.addColorStop(1, "#c8ff4a"); }
     else if (lordy){ g.addColorStop(0, "#5a1a3a"); g.addColorStop(0.6, "#e0401c"); g.addColorStop(1, "#ffc040"); }
     else if (earthy){ g.addColorStop(0, "#7a4a22"); g.addColorStop(1, "#ffb060"); }
@@ -8606,7 +8805,7 @@
     return !(b.alpha !== undefined && b.alpha < 0.5);
   }
   function anyBossBox(b){
-    return b.kind === "wyrm" ? wyrmBox(b) : b.kind === "wraith" ? wraithBox(b) : b.kind === "itay" ? itayBox(b) : b.kind === "queen" ? queenBox(b) : b.kind === "earth" ? earthBox(b) : b.kind === "lord" ? lordBox(b) : b.kind === "king" ? kingBox(b) : b.kind === "gunslinger" ? gunslingerBox(b) : bossBox(b);
+    return b.kind === "wyrm" ? wyrmBox(b) : b.kind === "wraith" ? wraithBox(b) : b.kind === "itay" ? itayBox(b) : b.kind === "queen" ? queenBox(b) : b.kind === "earth" ? earthBox(b) : b.kind === "lord" ? lordBox(b) : b.kind === "king" ? kingBox(b) : b.kind === "gunslinger" ? gunslingerBox(b) : b.kind === "straw" ? strawBox(b) : bossBox(b);
   }
   function hitBossOnce(b){
     if (b.kind === "wyrm") damageWyrm(b, 22);
@@ -8617,6 +8816,7 @@
     else if (b.kind === "lord") damageLord(b);
     else if (b.kind === "king") damageKing(b);
     else if (b.kind === "gunslinger") damageGunslinger(b);
+    else if (b.kind === "straw") damageStraw(b);
     else damageBoss(b, 1, 22);
   }
   function updateForceField(dt){
@@ -9704,6 +9904,247 @@
     ctx.restore();
   }
 
+  // ---------- Boss: the Harvester (Scarecrow Field) ----------
+  // A giant scarecrow. He hangs on his pole like all the others until you come
+  // close; then his eyes light and he tears himself off it. He walks you down
+  // and picks from three moves:
+  //   sweep: the scythe drawn far back (the tell), then low along the ground:
+  //          jump over it. Below half health he brings it back the other way
+  //          too, and the blade leaves the ground burning.
+  //   crows: arms flung open, and a flock comes out of his chest, up and then
+  //          down at you one by one. A sword stroke drops one.
+  //   call:  he wakes one of the scarecrows hanging round the field.
+  // After a sweep he leans on the scythe: that's the opening. Below half health
+  // he's on fire, and quicker. His heart brings back a memory, no ability.
+  var STRAW_HP = 36, STRAW_NAME = "THE HARVESTER", STRAW_S = 0.92;
+  var STRAW_ART = {}, CROW_ART = [0, 1, 2].map(function(i){ return loadArt("assets/crow_" + i + ".png"); });
+  // ax: where his feet are across each picture
+  var STRAW_POSES = { hang: 0.527, walk0: 0.42, walk1: 0.42, walk2: 0.42, raise: 0.6, swing: 0.36, open: 0.43, tired: 0.3, dead: 0.45 };
+  Object.keys(STRAW_POSES).forEach(function(k){ STRAW_ART[k] = loadArt("assets/harvester_" + k + ".png", { ax: STRAW_POSES[k] }); });
+  var STRAW_COLS = ["240,200,110", "200,150,70", "120,85,45"], STRAW_REACH = 210;
+  var crows = [], strawFires = [];
+  function makeStraw(stage){
+    return { kind: "straw", x: stage.strawX || 780, y: GROUND_Y, vx: 0, facing: -1, hp: STRAW_HP, maxHp: STRAW_HP, phase2: false,
+      state: "waiting", t: 0, anim: 0, walk: 0, nextAttackIn: 40, last: "", swings: 0, cut: false, hitFlash: 0, invuln: 0, dead_t: 0 };
+  }
+  function strawBox(b){ return rect(b.x - 38, b.y - 240, 76, 238); }
+  function strawBlade(b){ return rect(b.facing > 0 ? b.x - 20 : b.x + 20 - STRAW_REACH, b.y - 40, STRAW_REACH, 38); }
+  function strawWind(b){ return b.swings ? 26 : b.phase2 ? 36 : 48; }
+  function strawSleepers(){ return enemies.filter(function(en){ return en.scarecrow && en.alive && en.asleep && !en.wake; }); }
+  function strawState(b, s){
+    b.state = s; b.t = 0; b.cut = false;
+    if (s !== "sweep") b.swings = 0;
+    if (s === "sweep" || s === "crows" || s === "call") b.last = s;
+    if (s === "sweep") SFX.play("swing", 0.5);
+    if (s === "crows") SFX.play("screech");
+    if (s === "call") SFX.play("roar", 0.7);
+  }
+  function damageStraw(b){
+    b.hp -= 1; b.invuln = 20; b.hitFlash = 10;
+    SFX.play(b.hp <= 0 ? "bossDeath" : "bossHit");
+    shake = Math.max(shake, 6);
+    impact(b.hp <= 0 ? 14 : 4, b.hp <= 0 ? [90, 40, 260] : 45);
+    lordSparks(b.x, b.y - 120, 12, 3, STRAW_COLS);
+    if (!b.phase2 && b.hp > 0 && b.hp <= b.maxHp / 2){
+      b.phase2 = true; shake = 14; SFX.play("roar"); SFX.play("ignite");
+      lordSparks(b.x, b.y - 130, 40, 5, ["255,230,140", "255,140,40", "220,60,20"]);
+    }
+    if (b.hp <= 0){
+      b.hp = 0; strawState(b, "dead"); strawFires = [];
+      crows.forEach(function(c){ c.away = true; });                                   // the flock scatters
+      enemies.forEach(function(en){ if (en.scarecrow && en.alive && !en.asleep){ en.alive = false; en.dead_t = 0; } });   // and those he woke drop
+      shake = 20;
+    }
+  }
+  function updateStraw(dt, hitbox){
+    var b = boss;
+    b.anim += dt;
+    if (b.hitFlash > 0) b.hitFlash -= dt;
+    if (b.invuln > 0) b.invuln -= dt;
+    updateCrows(dt, hitbox);
+    if (b.state === "dead"){
+      var was = b.dead_t;
+      b.dead_t += dt;
+      if (was < 34 && b.dead_t >= 34){ shake = Math.max(shake, 14); SFX.play("slam"); lordSparks(b.x, GROUND_Y - 20, 40, 5, STRAW_COLS); }
+      if (was < 70 && b.dead_t >= 70) b.heart = flingHeart(b, 60, 3.6, "straw");
+      if (b.heart) updateTechHeart(b, dt);
+      return;
+    }
+    var mul = b.phase2 ? 1.3 : 1, pcx = player.x + player.w/2, dist = Math.abs(pcx - b.x), wasT = b.t;
+    function faceP(){ if (Math.abs(pcx - b.x) > 14) b.facing = pcx > b.x ? 1 : -1; }
+    b.t += dt; b.vx = 0;
+    switch (b.state){
+      case "waiting":           // only a scarecrow, until you're under him
+        if (dist < 240 && gameState === "playing"){ b.state = "intro"; b.t = 0; setBossMusic(bossTrackFor(b)); SFX.play("ignite", 0.6); }
+        break;
+      case "intro":             // eyes, then he pulls himself off the pole
+        if (b.t > 30 && b.t < 66) shake = Math.max(shake, 3);
+        if (wasT < 66 && b.t >= 66){ faceP(); shake = Math.max(shake, 12); SFX.play("slam"); SFX.play("roar"); lordSparks(b.x, b.y - 90, 34, 5, ["130,90,55", "90,60,36", "240,200,110"]); }
+        if (b.t > 118){ strawState(b, "walk"); b.nextAttackIn = 20; }
+        break;
+      case "walk":
+        faceP();
+        if (dist > 100) b.vx = b.facing * 1.5 * mul;
+        b.walk += Math.abs(b.vx) * 0.032 * dt;
+        if (b.t > b.nextAttackIn){
+          var near2 = dist < STRAW_REACH - 25, r = Math.random(), can = strawSleepers().length && enemies.filter(function(en){ return en.scarecrow && en.alive && !en.asleep; }).length < 2;
+          var pick = near2 ? (r < 0.62 ? "sweep" : r < 0.86 ? "crows" : "call") : (r < 0.62 ? "crows" : "call");
+          if (pick === "call" && !can) pick = near2 ? "sweep" : "crows";
+          if (pick === "crows" && (b.last === "crows" || crows.length > 2)) pick = near2 ? "sweep" : can ? "call" : "";
+          if (pick) strawState(b, pick); else if (near2) strawState(b, "sweep");       // otherwise he keeps coming
+        }
+        break;
+      case "sweep":
+        var wind = strawWind(b);
+        if (b.t < wind - 16 && !b.swings) faceP();
+        if (wasT < wind && b.t >= wind){
+          SFX.play("swing"); SFX.play("slam", 0.35); shake = Math.max(shake, 6); b.cut = true;
+          lordSparks(b.x + b.facing * 130, GROUND_Y - 6, 18, 3.5, STRAW_COLS);
+          if (b.phase2) [80, 135, 190].forEach(function(d){ var fx = b.x + b.facing * d; if (fx > 20 && fx < WORLD_W - 20) strawFires.push({ x: fx, t: 0 }); });
+        }
+        if (b.cut && b.t < wind + 11 && intersects(player, strawBlade(b))) hurtPlayer(b.x, "The Harvester cut you down.");
+        if (b.t > wind + 20){
+          if (b.phase2 && !b.swings){ b.swings = 1; b.t = 0; b.cut = false; faceP(); SFX.play("swing", 0.5); }
+          else strawState(b, "recover");
+        }
+        break;
+      case "crows":
+        if (b.t < 26) faceP();
+        var n = b.phase2 ? 7 : 5;
+        for (var i = 0; i < n; i++){
+          var due = 34 + i * 7;
+          if (wasT < due && b.t >= due){
+            crows.push({ x: b.x + b.facing * 12, y: b.y - 175, vx: (i - (n - 1) / 2) * 1.5 + b.facing, vy: -4.2 - Math.random() * 1.6, t: 0, wait: 44 + i * 17, anim: i * 3, dive: false, away: false });
+            SFX.play("screech", 0.35); lordSparks(b.x, b.y - 175, 5, 3, STRAW_COLS);
+          }
+        }
+        if (b.t > 34 + n * 7 + 34) strawState(b, "recover");
+        break;
+      case "call":
+        if (wasT < 34 && b.t >= 34){
+          var s = strawSleepers().sort(function(p, q){ return Math.abs(p.x - pcx) - Math.abs(q.x - pcx); });
+          s = s[Math.min(1, s.length - 1)];                                            // not the one you're standing by
+          if (s){ s.dud = false; s.wake = 0.01; SFX.play("screech"); lordSparks(s.x + s.w / 2, s.y - 30, 14, 3, STRAW_COLS); }
+        }
+        if (b.t > 74){ strawState(b, "walk"); b.nextAttackIn = 50 / mul; }
+        break;
+      case "recover":           // leaning on the scythe, spent: the opening
+        if (b.t > (b.last === "sweep" ? (b.phase2 ? 54 : 74) : 26)){ strawState(b, "walk"); b.nextAttackIn = (34 + Math.random() * 44) / mul; }
+        break;
+    }
+    b.x = Math.max(70, Math.min(WORLD_W - 70, b.x + b.vx * dt));
+    if (b.phase2 && Math.random() < 0.5 * dt) lordSparks(b.x + (Math.random() - 0.5) * 70, b.y - 60 - Math.random() * 150, 1, 1.4, ["255,220,120", "255,130,40", "200,60,20"]);
+    for (var k = strawFires.length - 1; k >= 0; k--){
+      var f = strawFires[k]; f.t += dt;
+      if (f.t > 170) strawFires.splice(k, 1);
+      else if (f.t > 14 && f.t < 150 && intersects(player, rect(f.x - 16, GROUND_Y - 20, 32, 20))) hurtPlayer(f.x, "You burned in the straw.");
+    }
+    var awake = b.state !== "waiting" && b.state !== "intro", box = strawBox(b);
+    if (awake && b.invuln <= 0){
+      if (hitbox && intersects(hitbox, box)){ damageStraw(b); noteHit(); }
+      else if (player.superMode && intersects(player, box)) damageStraw(b);
+    }
+    if (awake && b.state !== "dead" && b.state !== "recover" && intersects(player, box)) hurtPlayer(b.x, "The Harvester tore you apart.");
+  }
+  // Out of his chest and up, hang there, then straight down at where you are.
+  function updateCrows(dt, hitbox){
+    for (var i = crows.length - 1; i >= 0; i--){
+      var c = crows[i], pcx = player.x + player.w / 2, pcy = player.y + player.h / 2;
+      c.t += dt; c.anim += dt;
+      if (c.away){ c.vy -= 0.12 * dt; c.vx += (c.vx < 0 ? -0.08 : 0.08) * dt; }
+      else if (!c.dive){
+        var ty = 165 + Math.sin(c.anim * 0.09 + i) * 16;
+        c.vy += ((ty - c.y) * 0.004 - c.vy * 0.05) * dt; c.vx += ((pcx > c.x ? 0.05 : -0.05) - c.vx * 0.02) * dt;
+        if (c.t > c.wait){
+          var a = Math.atan2(pcy - c.y, pcx - c.x), sp = boss && boss.phase2 ? 6.6 : 5.6;
+          c.dive = true; c.vx = Math.cos(a) * sp; c.vy = Math.sin(a) * sp; SFX.play("screech", near(c.x, c.y) * 0.5);
+        }
+      } else if (c.y > GROUND_Y - 26){ c.y = GROUND_Y - 26; c.vy = -2.4; c.away = true; }          // missed: it pulls up and goes
+      c.x += c.vx * dt; c.y += c.vy * dt;
+      var box = rect(c.x - 16, c.y - 13, 32, 26);
+      if (!c.away || c.y > GROUND_Y - 60){
+        if ((hitbox && intersects(hitbox, box)) || (player.superMode && intersects(player, box))){
+          crows.splice(i, 1); SFX.play("swat"); hitSparks(c.x, c.y, player.facing, 8); lordSparks(c.x, c.y, 10, 3, ["40,38,52", "70,66,90", "20,18,26"]);
+          continue;
+        }
+        if (intersects(player, box)) hurtPlayer(c.x, "The crows pecked you to pieces.");
+      }
+      if (c.y < -60 || c.x < -80 || c.x > WORLD_W + 80 || c.t > 420) crows.splice(i, 1);
+    }
+  }
+  function strawPose(b){
+    switch (b.state){
+      case "waiting": return "hang";
+      case "intro": return b.t < 66 ? "hang" : "raise";
+      case "walk": return "walk" + [0, 1, 2, 1][Math.floor(b.walk) % 4];
+      case "sweep": return b.t < strawWind(b) ? "raise" : "swing";
+      case "crows": return b.t < 14 ? "tired" : "open";
+      case "call": return "raise";
+      case "recover": return "tired";
+      case "dead": return b.dead_t < 34 ? "tired" : "dead";
+    }
+    return "walk0";
+  }
+  function drawStraw(b){
+    var img = STRAW_ART[strawPose(b)], sx = b.x - camX;
+    strawFires.forEach(function(f){ drawStrawFire(f.x - camX, f.t); });
+    if (sx > -320 && sx < VW + 320 && img.ready){
+      var w = img.naturalWidth * STRAW_S, h = img.naturalHeight * STRAW_S, hung = b.state === "waiting" || (b.state === "intro" && b.t < 66);
+      var jit = (b.state === "intro" && b.t > 30 && b.t < 66) || (b.state === "sweep" && b.t > strawWind(b) - 16 && b.t < strawWind(b)) ? (Math.random() - 0.5) * 4 : 0;
+      ctx.save();
+      ctx.fillStyle = "rgba(0,0,0,0.35)";
+      ctx.beginPath(); ctx.ellipse(sx, GROUND_Y + 3, hung ? 26 : 78, 8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.translate(sx + jit, b.y + 5);
+      if (b.facing < 0 && !hung) ctx.scale(-1, 1);
+      if (b.state === "walk"){ var st = Math.sin(b.walk * Math.PI); ctx.translate(0, -Math.abs(st) * 6); ctx.rotate(st * 0.035); }      // a heavy lurch
+      if (b.state === "dead" && b.dead_t < 34) ctx.rotate(b.dead_t / 34 * 0.35);
+      if (b.state !== "dead" && !hung){ ctx.shadowColor = b.phase2 ? "rgba(255,110,30,0.95)" : "rgba(255,190,100,0.7)"; ctx.shadowBlur = b.phase2 ? 20 : 10; }
+      if (b.hitFlash > 0) ctx.filter = "brightness(1.9) saturate(0.6)";
+      ctx.drawImage(img, -w * img.ax, -h, w, h);
+      ctx.restore();
+      if (hung && b.t < 24) STRAW_EYES.forEach(function(e){ ctx.fillStyle = "rgba(38,26,16," + (b.state === "waiting" ? 1 : 1 - b.t / 24) + ")"; ctx.beginPath(); ctx.arc(sx + e[0], b.y + e[1], 5, 0, Math.PI * 2); ctx.fill(); });   // out, until he wakes
+      if (b.state === "intro" && b.t < 66) drawStrawEyes(sx + jit, b.y, Math.min(1, b.t / 24));
+    }
+    crows.forEach(drawCrow);
+  }
+  var STRAW_EYES = [[16, -255], [36, -251]].map(function(e){ return [e[0] * STRAW_S, e[1] * STRAW_S]; });                                          // on the hanging picture, from his feet
+  function drawStrawEyes(sx, y, a){
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    STRAW_EYES.forEach(function(e){
+      var g = ctx.createRadialGradient(sx + e[0], y + e[1], 0, sx + e[0], y + e[1], 16);
+      g.addColorStop(0, "rgba(255,235,170," + a + ")"); g.addColorStop(0.3, "rgba(255,130,30," + (0.8 * a) + ")"); g.addColorStop(1, "rgba(255,80,0,0)");
+      ctx.fillStyle = g; ctx.fillRect(sx + e[0] - 16, y + e[1] - 16, 32, 32);
+    });
+    ctx.restore();
+  }
+  function drawStrawFire(sx, t){
+    if (sx < -40 || sx > VW + 40) return;
+    var a = Math.max(0, Math.min(1, t / 14, (170 - t) / 24)), h = 58 * a;
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    var gl = ctx.createRadialGradient(sx, GROUND_Y, 0, sx, GROUND_Y, 52);
+    gl.addColorStop(0, "rgba(255,120,30," + (0.5 * a).toFixed(2) + ")"); gl.addColorStop(1, "rgba(255,60,0,0)");
+    ctx.fillStyle = gl; ctx.fillRect(sx - 52, GROUND_Y - 52, 104, 70);
+    for (var i = -1; i <= 1; i++){
+      var fl = h * (0.7 + 0.3 * Math.sin(t * 0.35 + i * 2.1 + sx)) * (i ? 0.7 : 1), x = sx + i * 12;
+      var g = ctx.createLinearGradient(0, GROUND_Y + 4, 0, GROUND_Y - fl);
+      g.addColorStop(0, "rgba(255,170,60," + (0.75 * a).toFixed(2) + ")"); g.addColorStop(0.4, "rgba(255,100,20," + (0.6 * a).toFixed(2) + ")"); g.addColorStop(1, "rgba(200,40,10,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.moveTo(x - 9, GROUND_Y + 4); ctx.quadraticCurveTo(x - 6, GROUND_Y - fl * 0.5, x + 3 * Math.sin(t * 0.2 + i), GROUND_Y - fl); ctx.quadraticCurveTo(x + 6, GROUND_Y - fl * 0.5, x + 9, GROUND_Y + 4); ctx.fill();
+    }
+    ctx.restore();
+  }
+  function drawCrow(c){
+    var sx = c.x - camX, img = CROW_ART[c.dive && !c.away ? 2 : Math.floor(c.anim * 0.16) % 2];
+    if (sx < -80 || sx > VW + 80 || !img.ready) return;
+    var w = 66, h = w * img.naturalHeight / img.naturalWidth;
+    ctx.save(); ctx.translate(sx, c.y);
+    if (c.vx < 0) ctx.scale(-1, 1);
+    if (c.dive && !c.away) ctx.rotate(Math.max(-0.2, Math.min(0.9, Math.atan2(c.vy, Math.abs(c.vx)) * 0.6)));
+    ctx.shadowColor = "rgba(255,150,70,0.75)"; ctx.shadowBlur = 7;                        // a rim of firelight: black birds on a dark sky
+    ctx.drawImage(img, -w / 2, -h / 2, w, h);
+    ctx.restore();
+  }
+
   // ---------- Boss: the Sludge King (Pump Room) ----------
   // A huge, rotting king who never leaves his throne. He sits in the middle
   // of the room and covers both sides of it:
@@ -9994,6 +10435,10 @@
     [0, 1, 2, 3, 4, 5].forEach(function(i){ k[1].roll.push(loadArt("assets/" + k[0] + "_heart_roll" + i + ".webp")); });
   });
 
+  // the Harvester's: a real heart of packed straw and twine, with embers inside.
+  // Two pictures, resting and mid-beat; it's turned as it rolls (look.tumble).
+  var STRAW_HEART = { beat: [], roll: [] };
+  (function(){ var a = loadArt("assets/harvester_heart0.png"), b = loadArt("assets/harvester_heart1.png"); STRAW_HEART.beat = [a, b, b, b, a]; STRAW_HEART.roll = [a]; })();
   function makeItay(stage){
     return {
       kind: "itay", x: stage.itayX || 420, y: GROUND_Y, vx: 0, vy: 0, facing: 1,
@@ -10323,6 +10768,7 @@
   function heartLook(h){
     if (h.lord) return { frames: LORD_HEART, S: BOSS_HEART_S, sparks: ["255,190,90", "255,110,40", "200,60,30"], glow: "255,130,50", edge: "220,60,20", text: "#ffd9b0", halo: "rgba(255,90,30,0.9)", bright: 1.25 };
     if (h.king) return { frames: KING_HEART, S: BOSS_HEART_S, sparks: ["170,255,60", "110,190,40", "120,100,60"], glow: "170,255,70", edge: "110,200,40", text: "#e4ffc0", halo: "rgba(120,220,40,0.9)", bright: 1.2 };
+    if (h.straw) return { frames: STRAW_HEART, S: 0.46, bright: 1.15, sparks: ["255,220,120", "220,160,70", "140,95,45"], glow: "255,190,80", edge: "200,110,30", text: "#ffeeb8", halo: "rgba(240,170,50,0.9)", tumble: true };
     if (h.outlaw) return { frames: OUTLAW_HEART, S: BOSS_HEART_S, sparks: ["255,200,110", "210,120,50", "120,80,50"], glow: "255,160,70", edge: "190,80,30", text: "#ffe0b0", halo: "rgba(230,120,40,0.9)", bright: 1.25 };
     if (h.earth) return { frames: EARTH_HEART, S: EARTH_HEART_S, sparks: ["255,170,80", "140,100,60", "170,210,120"], glow: "255,170,80", edge: "220,120,40", text: "#ffe2bf", halo: "rgba(255,140,50,0.9)", bright: 1.3 };   // brighter: lifts it out of the dark cave
     if (h.sweet) return { frames: QUEEN_HEART, S: QUEEN_HEART_S, sparks: ["255,160,220", "255,235,150", "170,220,255"], glow: "255,200,235", edge: "255,170,220", text: "#ffe0f4", halo: "rgba(255,110,200,0.9)" };
@@ -10380,7 +10826,7 @@
     }
     if (h.state !== "fly" && gameState === "playing" && intersects(player, rect(h.x - 26, GROUND_Y - 58, 52, 58))){
       h.state = "taken"; h.t = 0;
-      takePiece(h.lord ? "lord" : h.king ? "king" : h.outlaw ? "outlaw" : h.earth ? "earth" : h.sweet ? "queen" : "itay");
+      takePiece(h.lord ? "lord" : h.king ? "king" : h.outlaw ? "outlaw" : h.straw ? "straw" : h.earth ? "earth" : h.sweet ? "queen" : "itay");
       SFX.play("heal");
       player.hp = player.maxHp;                                 // like the golem's and the wyrm's: a full flask
       if (heartLook(h).field && !player.hasForceField){ player.hasForceField = true; abilityCard = { state: "pending", t: 0, kind: "field" }; }   // Itay's: ...and the force field, every third kill
@@ -10420,7 +10866,8 @@
       if (look.bright) ctx.filter = "brightness(" + look.bright + ")";
       // sits on the floor; centred while it tumbles
       var top = h.state === "fly" || h.state === "roll" ? cy - hh / 2 : GROUND_Y + 4 - hh;
-      ctx.drawImage(img, sx - w / 2, top, w, hh);
+      if (look.tumble && (h.state === "fly" || h.state === "roll")){ ctx.translate(sx, cy); ctx.rotate(h.roll * 0.6 * (h.vx < 0 ? -1 : 1)); ctx.drawImage(img, -w / 2, -hh / 2, w, hh); }
+      else ctx.drawImage(img, sx - w / 2, top, w, hh);
     }
     ctx.restore();
     if (h.state === "taken"){
@@ -13095,7 +13542,8 @@
     var st = STAGES[stageIndex], cg = st.crystalGate;
     if (st.barricade && side === (st.barricade.side > 0 ? "right" : "left") && (!player.barricadeGone || pullingIn())) return false;
     if ((st.fence && side === "right") || (st.fenceLeft && side === "left")) return !!player.fenceGone;
-    if (st.boss === "wyrm" && side === "right") return !!boss && boss.state === "dead";   // no way past it while it lives
+    if (st.boss === "straw" && boss && boss.state !== "waiting" && boss.state !== "dead") return false;   // once he's off his pole there's no backing out
+    if ((st.boss === "wyrm" || st.boss === "straw") && side === "right") return !!boss && boss.state === "dead";   // no way past it while it lives
     if (cg && side === "left"){
       if (!player.crystalGone) return false;
       return forHint || player.y + player.h <= cg.shelf + 12;     // only off the shelf, not the cave floor below
@@ -13414,6 +13862,7 @@
     if (lastTime === null) lastTime = ts;
     var dtMs = ts - lastTime;
     lastTime = ts;
+    pollPad();
     // after a long stall (tab in the background, a hiccup) don't fast-forward
     if (dtMs > 250) dtMs = 0;
     stepBank += dtMs / STEP_MS;
