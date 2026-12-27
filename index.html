@@ -2990,7 +2990,7 @@
       paintOffsetY: -25,            // so his feet are on the cobbles, not on their far edge
       music: "village",
       fence: { x: 1072, base: 516 },       // its left end, and the foot of its nearest post
-      look: { x0: 290, x1: 700, door: 558 },   // the farmhouse: a prompt as you pass. (Later it will bring back a memory.)
+      look: { x0: 290, x1: 700, door: 558, memory: 4 },   // the farmhouse: his own home. Down brings back "I had a home."
       width: 1181,
       ground: [[0, 1181]],
       platforms: [],
@@ -5877,7 +5877,8 @@
     bossTrack = null;
     if (index === 2 && arenaFrozen) index = FROST_STAGE;   // the golem's room stays frozen
     stageIndex = index;
-    if (HEART_PIECES.some(function(q){ return q.stage === index && !player.pieces[q.key]; })) loadMemoryVid(nextMemory());
+    if (HEART_PIECES.some(function(q){ return q.memory && q.stage === index && !player.pieces[q.key]; })) loadMemoryVid(MEMORIES[nextHeartMemory() - 1]);
+    else if (STAGES[index].look) loadMemoryVid(MEMORIES[STAGES[index].look.memory - 1]);
     player.visited[mapKey(index)] = true;
     var stage = STAGES[index];
     labBolts = []; labWaves = []; queenHearts = []; queenRollers = []; earthRocks = []; earthWaves = []; lordEmbers = []; lordWaves = []; clearKingAttacks(); sludgeWaves = []; beetleZaps = []; bullets = []; returned = []; deflectRings = []; deflectGlow = 0;
@@ -6788,7 +6789,7 @@
   // "Enter the Void" from the title screen plays the intro first. Test links
   // (?stage=) skip it.
   function enterTheVoid(){
-    if (!memory && !storyActive && !cutscene){ loadMemoryVid(nextMemory()); primeVideo(memoryVid); }
+    if (!memory && !storyActive && !cutscene){ loadMemoryVid(MEMORIES[nextHeartMemory() - 1]); primeVideo(memoryVid); }
     if (gameState !== "start" || TEST_STAGE !== null){ tryAgain(); return; }
     if (storyActive || cutscene) return;
     overlay.hidden = true;
@@ -6889,18 +6890,23 @@
   // ---------- His human heart ----------
   // The curse broke the hero's own heart, and with it went the memory of being
   // human. Each world's ruler got a piece: taking a boss's heart gives it back.
-  // The map shows it going from dead grey to living red and beating harder, and
-  // each piece brings back a memory (MEMORIES).
+  // The map shows it going from dead grey to living red and beating harder.
+  // Hearts marked memory: true also bring back a memory: the first one taken
+  // brings HEART_MEMORIES[0], and so on, whichever boss it was. The plan is for
+  // each heart to give an ability or a memory, not both: every time a memory
+  // gets a place of its own (stage.look), take its number out of HEART_MEMORIES
+  // and memory: true off one more boss that gives an ability.
   var HEART_PIECES = [
-    { key: "magma",  stage: 2 },
-    { key: "frost",  stage: 7 },
-    { key: "itay",   stage: 13 },
-    { key: "queen",  stage: 14 },
-    { key: "earth",  stage: 19 },
-    { key: "lord",   stage: 25 },
-    { key: "king",   stage: 29 },
-    { key: "outlaw", stage: 36 }
+    { key: "magma",  stage: 2, memory: true },
+    { key: "frost",  stage: 7, memory: true },
+    { key: "itay",   stage: 13, memory: true },
+    { key: "queen",  stage: 14 },                       // only the heal
+    { key: "earth",  stage: 19, memory: true },
+    { key: "lord",   stage: 25, memory: true },
+    { key: "king",   stage: 29, memory: true },
+    { key: "outlaw", stage: 36, memory: true }
   ];
+  var HEART_MEMORIES = [1, 2, 3, 5, 6, 7, 8];                      // which of MEMORIES (counting from 1); the rest belong to places (stage.look)
   var HUMAN_HEART = { dead: loadArt("assets/human_heart_dead.png"), red: loadArt("assets/human_heart_red.png") };
   // Just the picture, h tall, k (0..1) of the way from dead to alive.
   function humanHeart(c, x, y, h, k){
@@ -6945,9 +6951,9 @@
   }
 
   // ---------- Memories ----------
-  // The hero slowly remembers he was human. The memories come in this order
-  // whatever order the bosses fall in: the first heart brings only warmth and a
-  // blur, the eighth the same moment perfectly clear. Each is a video
+  // The hero slowly remembers he was human. Some memories come with a boss's
+  // heart (HEART_MEMORIES), the others from places (stage.look). The first is
+  // only warmth and a blur, the eighth the same moment perfectly clear. Each is a video
   // (vid) that starts on its picture (img). Without a video, or while it's
   // loading, the picture is brought to life instead: a slow camera, dust in the
   // light, and a glow and smoke where it has fire (points are fractions of it).
@@ -6982,7 +6988,10 @@
     if (!M.pic.vid || memoryVid.getAttribute("src") === M.pic.vid) return;
     memoryVid.src = M.pic.vid; memoryVid.preload = "auto"; memoryVid.load();
   }
-  function nextMemory(){ return MEMORIES[Math.min(heartCount(player.pieces), MEMORIES.length - 1)]; }
+  function nextHeartMemory(){                                   // the number of the one the next memory heart brings
+    var had = player ? HEART_PIECES.filter(function(q){ return q.memory && player.pieces[q.key]; }).length : 0;
+    return HEART_MEMORIES[Math.min(had, HEART_MEMORIES.length - 1)];
+  }
   function startMemoryVid(M, clear){
     memoryVidOn = false; memoryVid.hidden = true; memoryImg.style.visibility = "";
     if (!M.pic.vid) return;
@@ -7002,8 +7011,9 @@
   }
   function takePiece(key){
     if (player.pieces[key]) return;
+    var n = nextHeartMemory();
     player.pieces[key] = true;
-    var n = heartCount(player.pieces);                          // the how-many-th memory this is
+    if (!HEART_PIECES.some(function(q){ return q.key === key && q.memory; })) return;     // this one gives only its ability
     memoryDue = { key: key, n: n, t: 42 };
     var pre = new Image(); pre.src = MEMORIES[n - 1].pic.img;         // start fetching it during the burst
     loadMemoryVid(MEMORIES[n - 1]);
@@ -7013,7 +7023,7 @@
     memoryDue.t -= dt;
     if (memoryDue.t <= 0){ var d = memoryDue; memoryDue = null; playMemory(d.key, d.n); }
   }
-  function playMemory(key, n){
+  function playMemory(key, n){                                   // key: the piece of heart that brought it, if one did
     var M = MEMORIES[n - 1], clear = (n - 1) / (MEMORIES.length - 1);
     cutscene = true;
     releaseAllKeys();
@@ -7145,7 +7155,7 @@
     c.globalCompositeOperation = "source-over";
     // towards the end the piece flies into his heart, up in the corner
     var ht = t - (m.len - 4.6);
-    if (ht > 0){
+    if (ht > 0 && m.key){
       c.save(); c.globalAlpha = Math.min(1, ht / 0.6);
       var hx = W * 0.09, hy = H * 0.155, hr = H * 0.07;
       g = c.createRadialGradient(hx, hy, 0, hx, hy, hr * 2.6);
@@ -7287,7 +7297,7 @@
     var tm = TEST_STAGE !== null && /[?&]memory=([1-8])\b/.exec(location.search);      // TESTING ONLY: &memory=3 plays the third memory at once
     if (tm){
       HEART_PIECES.forEach(function(q, k){ if (k < +tm[1]) player.pieces[q.key] = true; });
-      memoryDue = { key: HEART_PIECES[tm[1] - 1].key, n: +tm[1], t: 30 };
+      memoryDue = { key: HEART_MEMORIES.indexOf(+tm[1]) < 0 ? null : "magma", n: +tm[1], t: 30 };
     }
     syncStageMusic();                  // the first stage's track (the village's)
     releaseAllKeys();
@@ -7403,8 +7413,9 @@
   function drawDoorHint(){
     if (gameState !== "start"){ openDoors().forEach(drawDoorway); drawLook(); }
   }
-  // Somewhere to look at rather than go through (stage.look: { x0, x1, door }):
-  // Farmer Grove's burnt house. For now it's only the arrow and the prompt.
+  // Somewhere to look at rather than go through (stage.look: { x0, x1, door,
+  // memory }): Farmer Grove's burnt house. Pressing Down there plays that
+  // memory (the how-many-th), as often as you like, without a piece of heart.
   function atLook(){
     var l = STAGES[stageIndex].look, cx = player ? player.x + player.w / 2 : 0;
     return l && player && player.onGround && cx >= l.x0 && cx <= l.x1 ? l : null;
@@ -7555,6 +7566,11 @@
     }
     var al = atAltar();
     if (al && (tapped || (downNow && !player.downHeld)) && gameState === "playing") lightAltar(al);
+    else if (atLook() && (tapped || (downNow && !player.downHeld)) && gameState === "playing"){
+      player.downHeld = true;
+      playMemory(null, atLook().memory);
+      return;
+    }
     else if (twice && canDrop()) dropDown();
     player.downHeld = downNow;
 
