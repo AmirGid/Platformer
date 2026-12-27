@@ -1267,6 +1267,7 @@
    // the desert west of the mine, and the inside of the town's saloon
    ["crossroads", "assets/crossroads_background.jpg", 580 / 540, 0, "14,8,6"],
    ["waterfall", "assets/waterfall_background.jpg", 580 / 540, 0, "14,8,6"],
+   ["dead_end_pass", "assets/dead_end_pass_background.jpg", 580 / 540, 0, "14,8,6"],
    ["ghost_town", "assets/ghost_town_background.jpg", 580 / 540, 0, "14,8,6"],
    ["saloon", "assets/saloon_background.jpg", 580 / 540, 0, "12,8,6"],
    ["train_car", "assets/train_car.webp", 580 / 540, 0, "12,8,6"],
@@ -2840,7 +2841,7 @@
       // scales. The saloon's batwing doors lead inside, from the porch or
       // from the street in front of them. Outlaws hold it.
       name: "Ghost Town",
-      exits: { right: 34 },
+      exits: { left: 41, right: 34 },
       backdrop: "ghost_town",
       paintedLevel: true,
       paintOffsetY: -40,
@@ -2999,9 +3000,10 @@
       // Farmer Grove Station (index 40): the village's burnt little railway
       // station, west of its gate. The Midnight Train stands at the end of the
       // line (drawGroveTrain): its carriage is how you get here, and away.
-      // Nothing to fight. East is Farmer Grove.
+      // Nothing to fight. East is Farmer Grove; west, the long road to the
+      // Ghost Town.
       name: "Farmer Grove Station",
-      exits: { right: 39 },
+      exits: { left: 48, right: 39 },
       backdrop: "grovestation",
       paintedLevel: true,
       paintOffsetY: -32,            // so his feet are well onto the platform
@@ -3010,6 +3012,141 @@
       width: 1353,
       ground: [[0, 1353]],
       platforms: [],
+      enemies: []
+    },
+    // ---- The long road: from the Ghost Town down and east to Farmer Grove
+    // Station, up and down all the way. Empty for now: no enemies, no
+    // paintings after the first (plain = [sky top, sky bottom] colours), only the ledges you
+    // need to climb. The names are placeholders.
+    {
+      // (41) West of the Ghost Town: a dead end with a chasm across the road.
+      // The only one of these with its painting, which is the level.
+      name: "Dead End Pass",
+      exits: { right: 35 },
+      backdrop: "dead_end_pass",
+      paintedLevel: true,
+      paintOffsetY: -30,
+      oneWay: true,
+      width: 1031,
+      ground: [[0, 243], [335, 1031]],
+      dropPit: { pit: 0, to: 42, painted: true },
+      entryBelowX: 350,
+      platforms: [
+        [0, 325, 250],              // clifftop, far left
+        [400, 327, 258],            // timbered ledge in the middle
+        [605, 280, 190],            // the rock step behind it
+        [798, 272, 172]             // lookout
+      ],
+      enemies: []
+    },
+    {
+      // (42) A fall of over three screens, straight down the middle between
+      // the ledges. Climb them to get back up.
+      name: "The Long Drop",
+      exits: { right: 43 },
+      plain: ["#4a2a28", "#1c1018"],
+      width: 960,
+      topY: -1300,
+      entryTop: { x: 455, y: -1360 },
+      exitTop: { y: -1330, to: 41 },
+      ground: [[0, 960]],
+      platforms: [
+        [200, 360, 200], [540, 260, 200], [250, 160, 150], [540, 60, 150],
+        [220, -40, 180], [540, -140, 180], [270, -240, 130], [540, -340, 130],
+        [200, -440, 200], [540, -540, 200], [250, -640, 150], [540, -740, 150],
+        [220, -840, 180], [540, -940, 180], [270, -1040, 130], [540, -1140, 130],
+        [200, -1240, 200]
+      ],
+      enemies: []
+    },
+    {
+      // (43) A long flat walk to the next hole.
+      name: "Dry Riverbed",
+      exits: { left: 42 },
+      plain: ["#241826", "#5a3426"],
+      width: 2200,
+      ground: [[0, 1700], [1840, 2200]],
+      dropPit: { pit: 0, to: 44 },
+      entryBelowX: 1860,
+      platforms: [],
+      enemies: []
+    },
+    {
+      // (44) The lowest point of the road. Up the ledges to climb back out.
+      name: "Sunken Canyon",
+      exits: { right: 45 },
+      plain: ["#1a1420", "#3a2420"],
+      width: 1400,
+      entryTopX: 160,
+      exitTop: { y: 40, to: 43, x0: 280, x1: 480 },
+      ground: [[0, 1400]],
+      platforms: [[300, 360, 150], [120, 260, 150], [300, 160, 160]],
+      enemies: []
+    },
+    {
+      // (45) Straight up: the way on is off the top ledge.
+      name: "The Climb",
+      exits: { left: 44, right: 46 },
+      rightExitMaxY: -980,
+      hintY: { right: -980 },
+      entryRight: { x: 880, y: -980 },
+      plain: ["#4c3558", "#20151f"],
+      width: 960,
+      topY: -1330,
+      ground: [[0, 960]],
+      platforms: [
+        [80, 370, 130], [270, 280, 130], [460, 190, 130], [650, 100, 130],
+        [460, 10, 130], [270, -80, 130], [80, -170, 130], [270, -260, 130],
+        [460, -350, 130], [650, -440, 130], [460, -530, 130], [270, -620, 130],
+        [80, -710, 130], [270, -800, 130], [460, -890, 130], [650, -980, 310]
+      ],
+      enemies: []
+    },
+    {
+      // (46) High and open, with a hole near the far end.
+      name: "Windy Ridge",
+      exits: { left: 45 },
+      plain: ["#1e2340", "#6a4a66"],
+      width: 2400,
+      ground: [[0, 1800], [1940, 2400]],
+      dropPit: { pit: 0, to: 47 },
+      entryBelowX: 1960,
+      platforms: [],
+      enemies: []
+    },
+    {
+      // (47) Down again, ledge by ledge.
+      name: "Dark Descent",
+      exits: { right: 48 },
+      plain: ["#2c2540", "#0e0b16"],
+      width: 960,
+      topY: -870,
+      entryTop: { x: 560, y: -930 },
+      exitTop: { y: -890, to: 46 },
+      ground: [[0, 960]],
+      platforms: [
+        [700, 370, 130], [510, 280, 130], [320, 190, 130], [130, 100, 130],
+        [320, 10, 130], [510, -80, 130], [700, -170, 130], [510, -260, 130],
+        [320, -350, 130], [130, -440, 130], [320, -530, 130], [510, -620, 130],
+        [700, -710, 130], [510, -800, 130]
+      ],
+      enemies: []
+    },
+    {
+      // (48) Up and out, off the top ledge, to Farmer Grove Station.
+      name: "Withered Hills",
+      exits: { left: 47, right: 40 },
+      rightExitMaxY: -270,
+      hintY: { right: -270 },
+      entryRight: { x: 1420, y: -270 },
+      plain: ["#241c38", "#3a2a30"],
+      width: 1500,
+      topY: -620,
+      ground: [[0, 1500]],
+      platforms: [
+        [260, 370, 200], [520, 280, 200], [780, 190, 160], [1000, 100, 220],
+        [760, 0, 180], [500, -90, 200], [760, -180, 180], [1020, -270, 480]
+      ],
       enemies: []
     }
   ];
@@ -6297,6 +6434,15 @@
     "34":   { x: -910, y: -140, w: 112, h: 56, name: "Dead Man's Falls", color: "#3a5a62" },
     // (the Midnight Train isn't a place, so it has no room; its two stations have a badge)
     "35":   { x: -1040, y: -140, w: 112, h: 56, name: "Ghost Town", color: "#5c3a24", station: true },
+    // the long road, Ghost Town to Grove Station
+    "41":   { x: -1170, y: -140, w: 112, h: 56, name: "Dead End Pass", color: "#5c3426" },
+    "42":   { x: -1170, y: -70, w: 112, h: 126, name: "The Long Drop", color: "#4a2a24" },
+    "43":   { x: -1040, y: 0,   w: 112, h: 56, name: "Dry Riverbed",  color: "#5a3a28" },
+    "44":   { x: -1040, y: 70,  w: 112, h: 56, name: "Sunken Canyon", color: "#3a2622" },
+    "45":   { x: -910, y: -70,  w: 112, h: 196, name: "The Climb",    color: "#4a3040" },
+    "46":   { x: -780, y: -70,  w: 242, h: 56, name: "Windy Ridge",   color: "#3a3558" },
+    "47":   { x: -650, y: 0,    w: 112, h: 126, name: "Dark Descent", color: "#241e34" },
+    "48":   { x: -520, y: 0,    w: 112, h: 126, name: "Withered Hills", color: "#33283a" },
     "36":   { x: -1040, y: -70, w: 112, h: 56, name: "Saloon", color: "#6a4018" },
     "38":   { x: 520, y: 104, w: 112, h: 56, name: "Frozen Station", color: "#3a6480", station: true },
     // the sewers, under the Root Hollow and running east
@@ -6315,6 +6461,8 @@
   };
   // doors between rooms: [roomA, roomB, x, y, vertical]
   var MAP_DOORS = [
+    ["35", "41", -1049, -112, false], ["41", "42", -1114, -77, true], ["42", "43", -1049, 28, false], ["43", "44", -984, 63, true], ["44", "45", -919, 98, false],
+    ["45", "46", -789, -42, false], ["46", "47", -594, -7, true], ["47", "48", -529, 98, false], ["48", "40", -399, 28, false],
     ["40", "39", -269, 28, false], ["39", "12", -139, 28, false], ["12", "0", -9, 28, false], ["0", "1", 121, 28, false], ["1", "4", 251, 28, false], ["4", "5", 381, 28, false],
     ["1", "boss", 186, 60, true], ["8", "boss", 121, 132, false], ["13", "8", -9, 132, false], ["5", "14", 511, 14, false], ["15", "7", 381, 132, false], ["7", "38", 511, 132, false], ["boss", "15", 251, 120, false], ["15", "16", 316, 170, true], ["16", "17", 316, 240, true], ["17", "18", 381, 272, false], ["18", "19", 511, 272, false], ["16", "20", 381, 202, false], ["0", "21", 56, -7, true], ["21", "22", 56, -77, true], ["23", "22", -9, -112, false], ["24", "23", -139, -126, false], ["25", "24", -269, -112, false], ["32", "25", -399, -112, false], ["31", "32", -529, -112, false], ["33", "31", -659, -112, false], ["34", "33", -789, -112, false], ["35", "34", -919, -112, false], ["35", "36", -984, -77, true], 
     ["17", "26", 316, 310, true], ["26", "27", 381, 342, false], ["27", "28", 511, 342, false], ["28", "29", 641, 342, false], ["26", "30", 316, 380, true],
@@ -10846,7 +10994,13 @@
   }
 
   function drawBackground(){
-    var backdrop = STAGES[stageIndex].backdrop;
+    var backdrop = STAGES[stageIndex].backdrop, plain = STAGES[stageIndex].plain;
+    if (plain){                                      // no painting yet: just two colours
+      var pg = ctx.createLinearGradient(0, 0, 0, VH);
+      pg.addColorStop(0, plain[0]); pg.addColorStop(1, plain[1]);
+      ctx.fillStyle = pg; ctx.fillRect(0, 0, VW, VH);
+      return;
+    }
     if (backdrop === "frost"){ drawFrostBackdrop(); return; }
     if (backdrop === "den" || backdrop === "tundra" || backdrop === "village" || backdrop === "squishy" || STAGES[stageIndex].realm){ drawFrostBackdrop(backdrop); return; }
     if (backdrop === "lab"){ drawLabBackdrop(); return; }
@@ -12433,6 +12587,7 @@
     if (st.crystalBehind && side === "right") return !!player.crystalGone;
     // an exit that only opens from up on a ledge (the Rune Ramparts' slab)
     if (side === "left" && st.leftExitMaxY !== undefined) return forHint || player.y + player.h <= st.leftExitMaxY + 12;
+    if (side === "right" && st.rightExitMaxY !== undefined) return forHint || player.y + player.h <= st.rightExitMaxY + 12;
     return true;
   }
   // Farmer Grove's fence across the road (stage.fence): the first hit cracks it,
