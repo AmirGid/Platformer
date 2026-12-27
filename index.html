@@ -200,6 +200,7 @@
   button.trainstop.on{ border-color:#ffd690; color:#fff0cf; background:#a04c14; box-shadow:0 0 16px rgba(255,150,50,0.55); }
   button.trainstop:disabled{ cursor:default; color:#8a7460; border-color:#4a3020; }
   button.trainstop small{ display:block; margin-top:5px; font-size:8px; color:#a98f6c; }
+  button.trainstop.shut{ border-style:dashed; opacity:0.75; }
   .trainbar .textbtn{ background:rgba(20,10,8,0.85); }
   html.trainmenu .touchpad{ visibility:hidden; }
   .pausepanel .setting{ display:flex; align-items:center; justify-content:space-between; gap:14px; margin:0 0 14px; color:#e6d3b0; font-size:13px; text-align:left; }
@@ -1268,6 +1269,13 @@
    ["crossroads", "assets/crossroads_background.jpg", 580 / 540, 0, "14,8,6"],
    ["waterfall", "assets/waterfall_background.jpg", 580 / 540, 0, "14,8,6"],
    ["dead_end_pass", "assets/dead_end_pass_background.jpg", 580 / 540, 0, "14,8,6"],
+   ["long_drop", "assets/long_drop_background.jpg", 1832 / 540, 0, "14,8,6"],
+   ["dry_riverbed", "assets/dry_riverbed_background.jpg", 580 / 540, 0, "14,8,6"],
+   ["sunken_canyon", "assets/sunken_canyon_background.jpg", 580 / 540, 0, "8,8,14"],
+   ["climb", "assets/climb_background.jpg", 1832 / 540, 0, "14,8,6"],
+   ["windy_ridge", "assets/windy_ridge_background.jpg", 580 / 540, 0, "10,8,16"],
+   ["dark_descent", "assets/dark_descent_background.jpg", 1374 / 540, 0, "8,6,12"],
+   ["withered_hills", "assets/withered_hills_background.jpg", 1560 / 540, 0, "14,10,10"],
    ["ghost_town", "assets/ghost_town_background.jpg", 580 / 540, 0, "14,8,6"],
    ["saloon", "assets/saloon_background.jpg", 580 / 540, 0, "12,8,6"],
    ["train_car", "assets/train_car.webp", 580 / 540, 0, "12,8,6"],
@@ -3044,110 +3052,179 @@
       // the ledges. Climb them to get back up.
       name: "The Long Drop",
       exits: { right: 43 },
-      plain: ["#4a2a28", "#1c1018"],
-      width: 960,
-      topY: -1300,
-      entryTop: { x: 455, y: -1360 },
-      exitTop: { y: -1330, to: 41 },
-      ground: [[0, 960]],
+      backdrop: "long_drop",
+      paintedLevel: true,
+      paintOffsetY: -1262,
+      topY: -1262,
+      oneWay: true,
+      width: 1031,
+      entryTop: { x: 502, y: -1320 },   // between the ledges' ends: steer clear of them, or don't
+      exitTop: { y: -1140, to: 41 },
+      ground: [[0, 1031]],
       platforms: [
-        [200, 360, 200], [540, 260, 200], [250, 160, 150], [540, 60, 150],
-        [220, -40, 180], [540, -140, 180], [270, -240, 130], [540, -340, 130],
-        [200, -440, 200], [540, -540, 200], [250, -640, 150], [540, -740, 150],
-        [220, -840, 180], [540, -940, 180], [270, -1040, 130], [540, -1140, 130],
-        [200, -1240, 200]
+        [0, -1004, 460], [552, -857, 479], [0, -696, 472], [562, -540, 469], [0, -382, 484],
+        [592, -225, 439], [0, -52, 470], [552, 100, 479], [100, 265, 294]
       ],
-      enemies: []
+      enemies: [],
+      bats: [
+        [[640, -1000], [420, -900]], [[380, -790], [640, -720]], [[650, -620], [400, -480]],
+        [[420, -270], [680, -330]], [[640, -90], [400, -150]], [[420, 90], [640, 0]]
+      ]
     },
     {
       // (43) A long flat walk to the next hole.
       name: "Dry Riverbed",
       exits: { left: 42 },
-      plain: ["#241826", "#5a3426"],
-      width: 2200,
-      ground: [[0, 1700], [1840, 2200]],
-      dropPit: { pit: 0, to: 44 },
-      entryBelowX: 1860,
-      platforms: [],
-      enemies: []
+      backdrop: "dry_riverbed",
+      paintedLevel: true,
+      paintOffsetY: -40,
+      oneWay: true,
+      width: 1354,
+      ground: [[0, 1045], [1138, 1354]],
+      dropPit: { pit: 0, to: 44, painted: true },
+      entryBelowX: 1155,
+      slopes: [[[322, 352], [395, 288], [440, 270], [500, 276], [575, 298]]],   // the river beast's spine
+      platforms: [
+        [0, 236, 255],              // rock shelf, far left
+        [238, 362, 85],             // on its skull
+        [575, 302, 205],            // the old jetty
+        [850, 342, 222]             // the stranded boat's deck
+      ],
+      enemies: [],
+      burrowers: [[620, 60, 1040], [930, 380, 1040]]   // tunnelling under the mud
     },
     {
       // (44) The lowest point of the road. Up the ledges to climb back out.
       name: "Sunken Canyon",
       exits: { right: 45 },
-      plain: ["#1a1420", "#3a2420"],
-      width: 1400,
-      entryTopX: 160,
-      exitTop: { y: 40, to: 43, x0: 280, x1: 480 },
-      ground: [[0, 1400]],
-      platforms: [[300, 360, 150], [120, 260, 150], [300, 160, 160]],
+      backdrop: "sunken_canyon",
+      paintedLevel: true,
+      paintOffsetY: -40,
+      oneWay: true,
+      width: 1354,
+      entryTopX: 385,
+      exitTop: { y: 40, to: 43, x0: 290, x1: 490 },   // the hole in the roof
+      ground: [[0, 1354]],
+      look: { x0: 590, x1: 775, door: 682, memory: 5 },   // the well: his own face in the water
+      slopes: [[[46, 470], [145, 332], [230, 332]]],      // the lowest steps
+      platforms: [
+        [205, 330, 190], [120, 222, 220], [300, 138, 225],   // the stone stairs, up to the hole
+        [600, 265, 165],            // the well's roof
+        [745, 128, 115],            // top of the broken arch
+        [1030, 310, 52],            // broken pillar
+        [940, 224, 240]             // balcony
+      ],
+      potion: [1025, 224, 26],      // max-life flask in the balcony's alcove
       enemies: []
     },
     {
       // (45) Straight up: the way on is off the top ledge.
       name: "The Climb",
       exits: { left: 44, right: 46 },
-      rightExitMaxY: -980,
-      hintY: { right: -980 },
-      entryRight: { x: 880, y: -980 },
-      plain: ["#4c3558", "#20151f"],
-      width: 960,
-      topY: -1330,
-      ground: [[0, 960]],
+      rightExitMaxY: -855,
+      hintY: { right: -855 },
+      entryRight: { x: 950, y: -855 },
+      backdrop: "climb",
+      paintedLevel: true,
+      paintOffsetY: -1260,
+      topY: -1260,
+      oneWay: true,
+      width: 1031,
+      ground: [[0, 1031]],
       platforms: [
-        [80, 370, 130], [270, 280, 130], [460, 190, 130], [650, 100, 130],
-        [460, 10, 130], [270, -80, 130], [80, -170, 130], [270, -260, 130],
-        [460, -350, 130], [650, -440, 130], [460, -530, 130], [270, -620, 130],
-        [80, -710, 130], [270, -800, 130], [460, -890, 130], [650, -980, 310]
+        [552, -855, 479], [0, -694, 472], [570, -542, 461], [0, -372, 470], [550, -230, 481],
+        [0, -52, 470], [545, 110, 486], [0, 230, 450],
+        // stepping stones in mid air, which give way
+        [462, 352, 92, "crumble"], [462, 28, 84, "crumble"], [474, -300, 84, "crumble"], [474, -620, 84, "crumble"], [462, -772, 84, "crumble"]
       ],
-      enemies: []
+      enemies: [],
+      vultures: [
+        [[620, 0], [400, -110]], [[700, -320], [420, -250]], [[420, -480], [640, -420]], [[640, -680], [380, -780]]
+      ]
     },
     {
       // (46) High and open, with a hole near the far end.
       name: "Windy Ridge",
       exits: { left: 45 },
-      plain: ["#1e2340", "#6a4a66"],
-      width: 2400,
-      ground: [[0, 1800], [1940, 2400]],
-      dropPit: { pit: 0, to: 47 },
-      entryBelowX: 1960,
-      platforms: [],
-      enemies: []
+      backdrop: "windy_ridge",
+      paintedLevel: true,
+      paintOffsetY: -18,
+      oneWay: true,
+      wind: 2.3,                    // gusts that shove you about in the air
+      width: 1354,
+      ground: [[0, 1010], [1150, 1354]],
+      dropPit: { pit: 0, to: 47, painted: true },
+      entryBelowX: 1168,
+      platforms: [
+        [82, 327, 230],             // the first windmill's balcony
+        [337, 348, 101], [468, 370, 102],   // rock pillars
+        [582, 334, 216],            // the second windmill's balcony
+        [828, 280, 190]             // lookout
+      ],
+      enemies: [],
+      vultures: [[[430, 190], [640, 240]], [[900, 150], [700, 210]], [[1080, 260], [930, 200]]]
     },
     {
       // (47) Down again, ledge by ledge.
       name: "Dark Descent",
       exits: { right: 48 },
-      plain: ["#2c2540", "#0e0b16"],
-      width: 960,
-      topY: -870,
-      entryTop: { x: 560, y: -930 },
-      exitTop: { y: -890, to: 46 },
-      ground: [[0, 960]],
+      backdrop: "dark_descent",
+      paintedLevel: true,
+      paintOffsetY: -805,
+      topY: -805,
+      oneWay: true,
+      width: 1031,
+      entryTop: { x: 585, y: -870 },
+      exitTop: { y: -695, to: 46, x0: 390, x1: 680 },   // the hole in the roof
+      ground: [[0, 1031]],
       platforms: [
-        [700, 370, 130], [510, 280, 130], [320, 190, 130], [130, 100, 130],
-        [320, 10, 130], [510, -80, 130], [700, -170, 130], [510, -260, 130],
-        [320, -350, 130], [130, -440, 130], [320, -530, 130], [510, -620, 130],
-        [700, -710, 130], [510, -800, 130]
+        [550, -518, 481], [0, -353, 480], [548, -200, 483], [0, -40, 483], [552, 115, 479], [0, 265, 415]
       ],
-      enemies: []
+      gloom: {                      // pitch dark but for the lanterns and the moonlight
+        lamps: [[293, -505, 185], [736, -303, 185], [365, 122, 185], [540, -720, 260]],
+        eyes: [[130, -600], [900, -590], [110, -250], [940, -330], [890, -60], [150, 60], [960, 230], [505, -130], [250, 400], [760, 330], [520, 250]]
+      },
+      enemies: [],
+      bats: [
+        [[420, -440], [640, -380]], [[620, -90], [420, -160]], [[430, 30], [650, -10]],
+        [[660, 210], [440, 170]], [[480, 330], [720, 300]]
+      ]
     },
     {
       // (48) Up and out, off the top ledge, to Farmer Grove Station.
       name: "Withered Hills",
       exits: { left: 47, right: 40 },
-      rightExitMaxY: -270,
-      hintY: { right: -270 },
-      entryRight: { x: 1420, y: -270 },
-      plain: ["#241c38", "#3a2a30"],
-      width: 1500,
-      topY: -620,
-      ground: [[0, 1500]],
-      platforms: [
-        [260, 370, 200], [520, 280, 200], [780, 190, 160], [1000, 100, 220],
-        [760, 0, 180], [500, -90, 200], [760, -180, 180], [1020, -270, 480]
+      rightExitMaxY: -453,            // out along the top field only
+      hintY: { right: -453 },
+      entryRight: { x: 1490, y: -453 },
+      backdrop: "withered_hills",
+      paintedLevel: true,
+      paintOffsetY: -992,
+      topY: -992,
+      oneWay: true,
+      width: 1560,
+      ground: [[0, 1560]],
+      slopes: [                       // stone stairs from field to field
+        [[780, 236], [995, 470]],
+        [[403, 236], [572, 28]],
+        [[800, -167], [962, 28]],
+        [[536, -167], [663, -323]],
+        [[953, -323], [1040, -453]]
       ],
-      enemies: []
+      platforms: [
+        [0, 236, 780], [572, 28, 988], [0, -167, 800], [663, -323, 507], [1040, -453, 520],
+        [0, -355, 540],               // the windmill's hill
+        [169, -505, 299]              // and its balcony
+      ],
+      enemies: [],
+      scarecrows: [
+        [300, 0, 0, 470, "dud"], [1240, 1040, 1500],
+        [620, 0, 0, 236, "dud"], [250, 40, 390, 236],
+        [820, 0, 0, 28, "dud"], [1250, 1000, 1500, 28],
+        [120, 0, 0, -167, "dud"], [380, 150, 530, -167],
+        [830, 690, 940, -323],
+        [1250, 0, 0, -453, "dud"]
+      ]
     }
   ];
 
@@ -3160,6 +3237,7 @@
     stage.platforms.forEach(function(p, i){
       var r = rect(p[0], p[1], p[2], 22);
       r.art = i;
+      r.crumble = p[3] === "crumble";
       r.oneWay = true;   // every ledge can be jumped up through from below and landed on from above
       list.push(r);
     });
@@ -5193,6 +5271,9 @@
       return {
         enemies: s.enemies.map(function(e){ return makeEnemy(e[0],e[1],e[2],e[3],e[4], frost); })
                    .concat((s.flyers || []).map(function(route, i){ var f = makeFlyer(route, i); f.frost = frost; return f; }))
+                   .concat((s.bats || []).map(function(route, i){ return makeWinged("bat", route, i); }))
+                   .concat((s.vultures || []).map(function(route, i){ return makeWinged("vulture", route, i); }))
+                   .concat((s.scarecrows || []).map(makeScarecrow))
                    .concat((s.beetles || []).map(makeBeetle))
                    .concat((s.shades || []).map(makeShade))
                    .concat((s.ghosts || []).map(makeGhost))
@@ -5315,6 +5396,14 @@
   ];
   var rideTo = null;                                   // the station picked from the menu, for loadStage
   function trainStop(stage){ return TRAIN_STOPS.filter(function(s){ return s.stage === stage; })[0] || null; }
+  // The trains start running once the Gunslinger is beaten and one pulls into
+  // the Ghost Town. The Frozen Station is on the line from then on; the others
+  // only once you've walked there.
+  function trainsRun(){
+    return !!player.visited[mapKey(STATION)] || STAGES.some(function(st, k){ var b = stageState[k] && stageState[k].boss; return st.boss === "gunslinger" && b && b.state === "dead"; });
+  }
+  function stopOpen(s){ return s.stage === stageIndex || (trainsRun() && (s.stage === STATION || !!player.visited[mapKey(s.stage)])); }
+  function canRideTo(i){ var s = TRAIN_STOPS[i]; return !!s && s.stage !== stageIndex && stopOpen(s); }
   function newRide(from, to){
     if (!trainStop(from)) from = TOWN;
     if (!trainStop(to) || to === from) to = from === STATION ? TOWN : STATION;
@@ -5331,19 +5420,21 @@
     if (trainMenuOpen()) return;
     trainStopsEl.innerHTML = "";
     TRAIN_STOPS.forEach(function(s, i){
-      var b = document.createElement("button"), here = s.stage === stageIndex;
-      b.type = "button"; b.className = "trainstop"; b.disabled = here;
+      var b = document.createElement("button"), here = s.stage === stageIndex, shut = !stopOpen(s);
+      b.type = "button"; b.className = "trainstop" + (shut ? " shut" : ""); b.disabled = here || shut;
       b.textContent = s.name;
-      if (here){ var h = document.createElement("small"); h.textContent = "YOU ARE HERE"; b.appendChild(h); }
+      if (here || shut){ var h = document.createElement("small"); h.textContent = here ? "YOU ARE HERE" : trainsRun() ? "WALK THERE FIRST" : "NO TRAINS YET"; b.appendChild(h); }
       b.addEventListener("click", function(){ rideToStop(i); });
-      b.addEventListener("mouseenter", function(){ if (!here) pickStop(i); });
+      b.addEventListener("mouseenter", function(){ if (canRideTo(i)) pickStop(i); });
       trainStopsEl.appendChild(b);
     });
     releaseAllKeys();
     trainMenu.hidden = false;
     root.classList.add("trainmenu");
     SFX.play("trainWhistle", 0.35);
-    pickStop(TRAIN_STOPS[0].stage === stageIndex ? 1 : 0);
+    var first = 0;
+    while (first < TRAIN_STOPS.length && !canRideTo(first)) first++;
+    pickStop(first < TRAIN_STOPS.length ? first : TRAIN_STOPS.indexOf(trainStop(stageIndex)));     // nowhere to go yet: just where you are
   }
   function closeTrainMenu(){
     if (!trainMenuOpen()) return;
@@ -5354,11 +5445,11 @@
   }
   function pickStop(i){
     trainPick = i;
-    [].forEach.call(trainStopsEl.children, function(b, j){ b.classList.toggle("on", j === i); });
+    [].forEach.call(trainStopsEl.children, function(b, j){ b.classList.toggle("on", j === i && canRideTo(i)); });
   }
   function rideToStop(i){
     var s = TRAIN_STOPS[i];
-    if (!trainMenuOpen() || !s || s.stage === stageIndex) return;
+    if (!trainMenuOpen() || !canRideTo(i)) return;
     closeTrainMenu();
     rideTo = s.stage;
     loadStage(TRAIN_CAR, "door");
@@ -5366,7 +5457,8 @@
   function trainMenuKey(code){
     var d = code === "ArrowDown" || code === "KeyS" || code === "ArrowRight" ? 1 : code === "ArrowUp" || code === "KeyW" || code === "ArrowLeft" ? -1 : 0, i = trainPick;
     if (d){
-      do i = (i + d + TRAIN_STOPS.length) % TRAIN_STOPS.length; while (TRAIN_STOPS[i].stage === stageIndex);
+      for (var n = 0; n < TRAIN_STOPS.length; n++){ i = (i + d + TRAIN_STOPS.length) % TRAIN_STOPS.length; if (canRideTo(i)) break; }
+      if (!canRideTo(i)) return;
       pickStop(i); SFX.play("swing", 0.3);
     } else if (code === "Enter" || code === "Space") rideToStop(trainPick);
     else if (code === "Escape" || code === "KeyP") closeTrainMenu();
@@ -5375,7 +5467,7 @@
   // the stations on the map itself can be pointed at and tapped too
   function spotAt(e){
     var c = canvas.getBoundingClientRect(), x = (e.clientX - c.left) * VW / c.width, y = (e.clientY - c.top) * VH / c.height, hit = -1;
-    trainSpots.forEach(function(q, i){ if (TRAIN_STOPS[i].stage !== stageIndex && x > q.x - 8 && x < q.x + q.w + 8 && y > q.y - 8 && y < q.y + q.h + 8) hit = i; });
+    trainSpots.forEach(function(q, i){ if (canRideTo(i) && x > q.x - 8 && x < q.x + q.w + 8 && y > q.y - 8 && y < q.y + q.h + 8) hit = i; });
     return hit;
   }
   trainMenu.addEventListener("mousemove", function(e){ if (e.target !== trainMenu) return; var i = spotAt(e); trainMenu.style.cursor = i < 0 ? "" : "pointer"; if (i >= 0 && i !== trainPick) pickStop(i); });
@@ -6493,23 +6585,25 @@
   // from here to the chosen station is lit, its lights running that way.
   var trainSpots = [];                                 // where the stations are on the menu's map, for taps
   function drawTrainLine(ox, oy, S){
-    var pts = TRAIN_STOPS.map(function(t){ var r = MAP_ROOMS[t.stage]; return [ox + (r.x + r.w / 2) * S, oy + (r.y + r.h / 2) * S]; });
+    // only the stations you can use: a shut one is passed without a word
+    var open = TRAIN_STOPS.filter(stopOpen), pick = open.indexOf(TRAIN_STOPS[trainPick]);
+    var pts = open.map(function(t){ var r = MAP_ROOMS[t.stage]; return [ox + (r.x + r.w / 2) * S, oy + (r.y + r.h / 2) * S]; });
     var from = 0, i;
-    TRAIN_STOPS.forEach(function(t, j){ if (t.stage === stageIndex) from = j; });
+    open.forEach(function(t, j){ if (t.stage === stageIndex) from = j; });
     function leg(j, back){                             // from stop j to the next, sagging a little
       var a = pts[j + (back ? 1 : 0)], b = pts[j + (back ? 0 : 1)];
       ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo((a[0] + b[0]) / 2, Math.max(a[1], b[1]) + 14, b[0], b[1]);
     }
     ctx.save();
     for (i = 0; i < pts.length - 1; i++){
-      var lit = i >= Math.min(from, trainPick) && i < Math.max(from, trainPick);
+      var lit = i >= Math.min(from, pick) && i < Math.max(from, pick);
       ctx.setLineDash([]); ctx.lineCap = "butt";
       leg(i); ctx.lineWidth = 11; ctx.strokeStyle = "#1a100a"; ctx.stroke();
       ctx.setLineDash([2.5, 4.5]); ctx.lineWidth = 9; ctx.strokeStyle = lit ? "#c9772c" : "#6b4a30"; ctx.stroke();     // sleepers
       ctx.setLineDash([]); ctx.lineWidth = 5; ctx.strokeStyle = lit ? "#ffd690" : "#9a8468"; ctx.stroke();             // the rails: a stripe with its middle taken out
       ctx.lineWidth = 2.6; ctx.strokeStyle = lit ? "#7a3c12" : "#2c1c12"; ctx.stroke();
       if (lit){
-        leg(i, trainPick < from);
+        leg(i, pick < from);
         ctx.lineCap = "round"; ctx.setLineDash([0.1, 26]); ctx.lineDashOffset = -performance.now() * 0.035;
         ctx.shadowColor = "#ffb040"; ctx.shadowBlur = 10; ctx.lineWidth = 6; ctx.strokeStyle = "#fff2c8"; ctx.stroke(); ctx.shadowBlur = 0;
       }
@@ -6518,11 +6612,11 @@
   }
 
   // menu: the same map as the Midnight Train's (openTrainMenu): every station
-  // is on it, the rest is dimmed, and the line lights up as far as the pick.
+  // you can use is on it, the rest is dimmed, and the line lights up as far as the pick.
   function drawWorldMap(menu){
     var visited = player.visited, here = mapKey(stageIndex), riding = STAGES[stageIndex].ride;
     if (riding){ var q0 = stageState[stageIndex].ride; here = mapKey(q0 ? q0.from : TOWN); }   // aboard the train: shown at the station it left
-    function seen(k){ return visited[k] || (menu && MAP_ROOMS[k].station); }
+    function seen(k){ return visited[k] || (menu && MAP_ROOMS[k].station && stopOpen(trainStop(+k))); }
     // Fit whatever has been visited: once the far-off shadow realm is found
     // the map widens and shrinks a little to show it in its distant corner.
     var minX = 0, minY = 0, maxX = 502, maxY = 160;
@@ -7048,11 +7142,11 @@
     { key: "itay",   stage: 13, memory: true },
     { key: "queen",  stage: 14 },                       // only the heal
     { key: "earth",  stage: 19, memory: true },
-    { key: "lord",   stage: 25, memory: true },
+    { key: "lord",   stage: 25 },                       // only the deflecting
     { key: "king",   stage: 29, memory: true },
     { key: "outlaw", stage: 36, memory: true }
   ];
-  var HEART_MEMORIES = [1, 2, 3, 5, 6, 7, 8];                      // which of MEMORIES (counting from 1); the rest belong to places (stage.look)
+  var HEART_MEMORIES = [1, 2, 3, 6, 7, 8];                      // which of MEMORIES (counting from 1); the rest belong to places (stage.look)
   var HUMAN_HEART = { dead: loadArt("assets/human_heart_dead.png"), red: loadArt("assets/human_heart_red.png") };
   // Just the picture, h tall, k (0..1) of the way from dead to alive.
   function humanHeart(c, x, y, h, k){
@@ -7477,6 +7571,7 @@
     for (var j=0;j<platforms.length;j++){
       var p2 = platforms[j];
       if (p2.oneWay){
+        if (p2.gone) continue;                                          // crumbled away
         if (e.dropY !== undefined && p2.y < e.dropY + 14) continue;      // dropping through this one
         // only catch things falling onto the top from above
         if (e.vy > 0 && intersects(e,p2) && e.y + e.h - e.vy <= p2.y + 1){
@@ -7564,7 +7659,7 @@
   // memory (the how-many-th), as often as you like, without a piece of heart.
   function atLook(){
     var l = STAGES[stageIndex].look, cx = player ? player.x + player.w / 2 : 0;
-    return l && player && player.onGround && cx >= l.x0 && cx <= l.x1 ? l : null;
+    return l && player && player.onGround && player.y + player.h > GROUND_Y - 30 && cx >= l.x0 && cx <= l.x1 ? l : null;
   }
   function drawLook(){
     var l = STAGES[stageIndex].look;
@@ -7693,6 +7788,7 @@
     }
     if (player.vy > MAX_FALL) player.vy = MAX_FALL;
 
+    if (STAGES[stageIndex].wind) blowPlayer(dt);
     if (player.vx !== 0) player.walkCycle += 0.25 * dt; else player.walkCycle = 0;
 
     if (player.vy < 0) player.dropY = player.dropSlopes = undefined;
@@ -7824,6 +7920,7 @@
     updateCrystalGate(dt, hitbox);
     updateBarricade(dt, hitbox);
     updateFence(dt, hitbox);
+    updateCrumble(dt);
 
     for (var i=0;i<enemies.length;i++){
       var en = enemies[i];
@@ -7858,6 +7955,9 @@
       } else if (en.burrower){
         updateBurrower(en, dt);
         if (en.buried){ if (en.hitFlash > 0) en.hitFlash -= dt; continue; }   // a mound of dirt: nothing to hit, nothing to touch
+      } else if (en.scarecrow && en.asleep){
+        updateSleeper(en, dt);
+        if (en.asleep) continue;                          // just a scarecrow, as far as you know
       } else if (en.golem){
         updateGolem(en, dt);
         if (en.y > VH + 40){ en.alive = false; en.dead_t = 99; continue; }
@@ -7918,7 +8018,7 @@
         if (player.hp <= 0){
           player.hp = 0;
           gameState = "gameover"; SFX.play("gameover");
-          showOverlay("YOU DIED", (en.golem ? "The frost golems crushed you." : en.burrower ? "A burrower dragged you under." : en.shade ? "The scythe wraiths reaped you." : en.ghost ? "The wailing ghosts dragged you under." : en.beetle ? "The storm beetles stung you down." : en.bloater ? "A bloater bit you in half." : en.oozer ? "The goo swallowed you whole." : en.brute ? "A pipe brute crushed you." : en.stalker ? "A crawler tore you open." : en.bandit ? "An outlaw knocked you into the dust." : "The imps got the better of you.") + " Score: " + score + " · Time: " + Math.floor(timeAlive/60) + "s", "Try Again");
+          showOverlay("YOU DIED", (en.scarecrow ? "The scarecrows cut you down." : en.kind === "bat" ? "The cave bats tore you apart." : en.kind === "vulture" ? "The vultures picked you clean." : en.golem ? "The frost golems crushed you." : en.burrower ? "A burrower dragged you under." : en.shade ? "The scythe wraiths reaped you." : en.ghost ? "The wailing ghosts dragged you under." : en.beetle ? "The storm beetles stung you down." : en.bloater ? "A bloater bit you in half." : en.oozer ? "The goo swallowed you whole." : en.brute ? "A pipe brute crushed you." : en.stalker ? "A crawler tore you open." : en.bandit ? "An outlaw knocked you into the dust." : "The imps got the better of you.") + " Score: " + score + " · Time: " + Math.floor(timeAlive/60) + "s", "Try Again");
         }
       }
     }
@@ -11154,6 +11254,7 @@
     }
   }
   function drawPlatform(p){
+    if (p.crumble){ drawCrumble(p); return; }
     if (STAGES[stageIndex].paintedLevel) return;     // the ledges are painted in the backdrop
     if (STAGES[stageIndex].earthFloor && p.ground){ drawEarthFloor(p); return; }
     var realm = STAGES[stageIndex].realm || STAGES[stageIndex].tiles;
@@ -11390,6 +11491,174 @@
   var IMP_WALK_FRAMES = ["walk0","walk1","walk2","walk3","walk4","walk5"];
   var IMP_WALK_AX = 52;   // body centre in the walk frames (source px)
 
+  // ---------- The long road's own tricks ----------
+  // Ledges that give way (a 4th value, "crumble", on a platform): stand on one
+  // and it shakes, then falls out from under you. It grows back after a while.
+  var CRUMBLE_ART = loadArt("assets/crumble_ledge.png"), CRUMBLE_HOLD = 42, CRUMBLE_BACK = 190;
+  function updateCrumble(dt){
+    allPlatforms.forEach(function(p){
+      if (!p.crumble) return;
+      if (p.gone){
+        p.t += dt;
+        if (p.t > CRUMBLE_BACK && !intersects(player, p)){ p.gone = false; p.t = 0; }
+        return;
+      }
+      var on = player.onGround && Math.abs(player.y + player.h - p.y) < 3 && player.x + player.w > p.x && player.x < p.x + p.w;
+      if (on && !p.t){ p.t = 0.01; SFX.play("bossHit", 0.35); }
+      if (!p.t) return;
+      p.t += dt;
+      if (Math.random() < 0.5 * dt) crumbs(p, 1, 0.8);
+      if (p.t > CRUMBLE_HOLD){ p.gone = true; p.t = 0; crumbs(p, 26, 3); SFX.play("slam", 0.45); shake = Math.max(shake, 4); }
+    });
+  }
+  function crumbs(p, n, sp){
+    for (var i = 0; i < n; i++){
+      var life = 22 + Math.random() * 24;
+      explosionParticles.push({ x: p.x + Math.random() * p.w, y: p.y + 6 + Math.random() * 14, vx: (Math.random() - 0.5) * sp, vy: Math.random() * sp,
+        life: life, maxLife: life, size: 1.5 + Math.random() * 3, color: ["150,78,54", "96,48,38", "196,122,82"][i % 3] });
+    }
+  }
+  function drawCrumble(p){
+    var a = CRUMBLE_ART, back = p.gone ? 0 : 1;
+    if (p.gone){ back = (p.t - CRUMBLE_BACK + 40) / 40; if (back <= 0) return; }      // fading back in, just before it can hold you
+    if (!a.ready) return;
+    var w = p.w * 1.08, h = w * a.naturalHeight / a.naturalWidth, j = !p.gone && p.t ? 3 : 0;
+    ctx.save();
+    ctx.globalAlpha = p.gone ? 0.6 * Math.min(1, back) : 1;
+    ctx.drawImage(a, p.x - p.w * 0.04 - camX + (Math.random() - 0.5) * j, p.y - h * 0.1 + (Math.random() - 0.5) * j, w, h);
+    ctx.restore();
+  }
+
+  // Wind (stage.wind = how hard it blows): a gust one way, a lull, a gust the
+  // other way. It shoves you in the air and drags at you as you run; stand
+  // still on the ground and you hold your footing.
+  var WIND_ROUND = 640;                                 // frames: gust east, lull, gust west, lull
+  function windNow(){
+    var st = STAGES[stageIndex], t = timeAlive % WIND_ROUND, half = WIND_ROUND / 2, k = (t % half) / (half * 0.62);
+    if (!st.wind || k >= 1) return 0;
+    return (t < half ? 1 : -1) * st.wind * Math.min(1, Math.sin(Math.PI * k) * 1.6);
+  }
+  function blowPlayer(dt){
+    if (player.dashT > 0) return;
+    var w = windNow();
+    if (player.onGround) player.vx += player.vx ? w * 0.4 : 0;
+    else player.vx += w;
+  }
+  function drawWind(){
+    var w = STAGES[stageIndex].wind ? windNow() : 0, a = Math.abs(w) / (STAGES[stageIndex].wind || 1);
+    if (gameState === "start" || a < 0.03) return;
+    ctx.save();
+    ctx.lineCap = "round";
+    for (var i = 0; i < 34; i++){                       // streaks of dust, some near, some far
+      var sp = 9 + (i * 7) % 9, len = 40 + (i * 31) % 70, L = VW + 300;
+      var x = ((i * 137 + timeAlive * sp * (w > 0 ? 1 : -1) - camX * 0.6) % L + L) % L - 150;
+      var y = (i * 83) % (VH - 40) + 12 + 8 * Math.sin(timeAlive * 0.05 + i);
+      ctx.strokeStyle = "rgba(226,214,240," + (a * (0.1 + 0.22 * ((i * 5) % 7) / 7)).toFixed(3) + ")";
+      ctx.lineWidth = 1 + i % 3 * 0.7;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + len / 2, y - 5, x + len, y + 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Pitch dark (stage.gloom = { lamps: [[x, y, r]], eyes: [[x, y]] }): you see a
+  // little way round yourself and wherever a lamp hangs. Eyes blink in the
+  // dark, and shut for good when you come close; the bats' own eyes shine too.
+  var gloomCv = document.createElement("canvas"), gloomCtx = gloomCv.getContext("2d");
+  function drawGloom(){
+    var g = STAGES[stageIndex].gloom, c = gloomCtx;
+    if (!g || gameState === "start") return;
+    if (gloomCv.width !== VW){ gloomCv.width = VW; gloomCv.height = VH; }
+    c.globalCompositeOperation = "source-over"; c.clearRect(0, 0, VW, VH);
+    c.fillStyle = "rgba(4,2,10,0.965)"; c.fillRect(0, 0, VW, VH);
+    c.globalCompositeOperation = "destination-out";
+    var px = player.x + player.w / 2 - camX, py = player.y + player.h / 2 - camY;
+    function hole(x, y, r, k){
+      if (x < -r || x > VW + r || y < -r || y > VH + r) return;
+      var q = c.createRadialGradient(x, y, r * 0.12, x, y, r);
+      q.addColorStop(0, "rgba(0,0,0," + k + ")"); q.addColorStop(0.5, "rgba(0,0,0," + k * 0.62 + ")"); q.addColorStop(1, "rgba(0,0,0,0)");
+      c.fillStyle = q; c.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    hole(px, py, (player.superMode ? 300 : 175) * (1 + 0.03 * Math.sin(timeAlive * 0.13)), 0.95);
+    g.lamps.forEach(function(l, i){ hole(l[0] - camX, l[1] - camY, l[2] * (1 + 0.04 * Math.sin(timeAlive * 0.17 + i * 2) + 0.03 * Math.sin(timeAlive * 0.41 + i)), 0.85); });
+    ctx.drawImage(gloomCv, 0, 0);
+    function eyes(x, y, d, s, open, col){
+      if (open <= 0.05) return;
+      ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 8;
+      [-1, 1].forEach(function(k){ ctx.beginPath(); ctx.ellipse(x + k * d, y, s, s * 0.8 * open, k * 0.25, 0, Math.PI * 2); ctx.fill(); });
+    }
+    ctx.save();
+    g.eyes.forEach(function(e, i){
+      var x = e[0] - camX, y = e[1] - camY, near2 = Math.hypot(x - px, y - py), t = (timeAlive + i * 97) % (190 + i % 4 * 40);
+      if (near2 < 190) return;
+      eyes(x, y, 6 + i % 3, 2.4 + i % 2, t < 9 ? Math.abs(t - 4.5) / 4.5 : t > 150 ? 0 : 1, ["#ffd24a", "#ff7a3c", "#b9ff6a"][i % 3]);
+    });
+    enemies.forEach(function(en){ if (en.kind === "bat" && en.alive) eyes(en.cx - camX + en.facing * 4, en.cy - camY - 3, 4, 2, 1, "#ff4a3c"); });
+    ctx.restore();
+  }
+
+  // Bats and vultures: they fly and swoop like the flying imps.
+  // Frames face RIGHT; w = how wide they're drawn.
+  var WINGED = { bat: { w: 78, n: 3, box: [32, 26] }, vulture: { w: 120, n: 3, box: [46, 36] } };
+  Object.keys(WINGED).forEach(function(k){
+    WINGED[k].art = [0, 1, 2, 3].map(function(i){ return loadArt("assets/" + k + "_" + i + ".png"); });   // three wing beats and the dive
+  });
+  function makeWinged(kind, route, i){
+    var f = makeFlyer(route, i), b = WINGED[kind].box;
+    f.kind = kind; f.w = b[0]; f.h = b[1]; f.x = f.cx - f.w / 2; f.y = f.cy - f.h / 2;
+    return f;
+  }
+  function drawWinged(f){
+    var W = WINGED[f.kind], life = 30, sx = f.cx - camX;
+    if (f.dead_t > life || sx < -120 || sx > VW + 120 || f.cy - camY < -120 || f.cy - camY > VH + 120) return;
+    var a = W.art[f.state === "swoop" ? 3 : [0, 1, 2, 1][Math.floor(f.anim * (f.kind === "bat" ? 0.3 : 0.14)) % 4]];
+    if (!a.ready) return;
+    ctx.save();
+    ctx.translate(sx, f.cy);
+    if (!f.alive){ ctx.globalAlpha = Math.max(0, 1 - f.dead_t / life); ctx.rotate(f.facing * f.dead_t * 0.12); }
+    if (f.state === "windup" && f.alive) ctx.translate((Math.random() - 0.5) * 3, 0);
+    ctx.scale(f.facing, 1);
+    if (f.hitFlash > 0 || !f.alive) ctx.filter = "brightness(2.2) saturate(0.4)";
+    var w = W.w, h = w * a.naturalHeight / a.naturalWidth;
+    ctx.drawImage(a, -w / 2, -h / 2, w, h);
+    ctx.restore();
+  }
+
+  // Scarecrows ([x, lo, hi, surfaceY, "dud"]): they hang on their poles like any
+  // other scarecrow. Walk close and it climbs down and comes after you, two hits
+  // and a sickle. The duds really are just scarecrows.
+  var SCARECROW_ART = ["hang", "walk0", "walk1", "raise", "swing", "dead"].map(function(k){ return loadArt("assets/scarecrow_" + k + ".png"); });
+  var SCARECROW_H = 104, SCARECROW_WAKE = 34, SCARECROW_FOOT = [0.51, 0.5, 0.5, 0.46, 0.34, 0.5];   // where its feet are, across each picture
+  function makeScarecrow(e){
+    var y = e[3] === undefined ? GROUND_Y : e[3], en = makeEnemy(e[0], e[1], e[2], 1.25, y - 26, true);
+    en.scarecrow = true; en.asleep = true; en.wake = 0; en.dud = e[4] === "dud"; en.facing = -1;
+    return en;
+  }
+  function updateSleeper(en, dt){
+    var dx = player.x + player.w / 2 - en.x - en.w / 2, dy = player.y + player.h - en.y - en.h;
+    if (en.hitFlash > 0) en.hitFlash -= dt;
+    if (en.dud || gameState !== "playing") return;
+    if (!en.wake && Math.abs(dx) < 105 && Math.abs(dy) < 90){ en.wake = 0.01; SFX.play("screech", near(en.x, en.y) * 0.8); }
+    if (!en.wake) return;
+    en.wake += dt;
+    en.facing = dx > 0 ? 1 : -1;
+    if (en.wake > SCARECROW_WAKE){ en.asleep = false; en.atkCd = 25; en.vx = en.facing * Math.abs(en.vx); }
+  }
+  function drawScarecrow(en){
+    var life = 110, sx = en.x + en.w / 2 - camX, foot = en.y + en.h + 3;
+    if ((!en.alive && en.dead_t > life) || sx < -120 || sx > VW + 120 || foot - camY < -40 || foot - camY > VH + 140) return;
+    var i = !en.alive ? 5 : en.asleep ? 0 : en.atkT > 0 ? (en.atkT < GOLEM_WINDUP ? 3 : 4) : 1 + Math.floor(en.walkCycle) % 2, a = SCARECROW_ART[i];
+    if (!a.ready) return;
+    var k = SCARECROW_H / SCARECROW_ART[1].naturalHeight, jit = en.asleep && en.wake ? (Math.random() - 0.5) * 5 : 0;
+    ctx.save();
+    if (!en.alive) ctx.globalAlpha = Math.max(0, Math.min(1, (life - en.dead_t) / 30));
+    ctx.translate(sx + jit, foot);
+    if (en.facing < 0) ctx.scale(-1, 1);
+    if (en.alive && !en.asleep && en.atkT <= 0){ var st = Math.sin(en.walkCycle * Math.PI); ctx.translate(0, -Math.abs(st) * 4); ctx.rotate(st * 0.09); }   // it lurches along
+    if (en.hitFlash > 0) ctx.filter = "brightness(2) saturate(0.5)";
+    ctx.drawImage(a, -a.naturalWidth * k * SCARECROW_FOOT[i], -a.naturalHeight * k, a.naturalWidth * k, a.naturalHeight * k);
+    ctx.restore();
+  }
+
   function drawFlyer(f){
     var life = 30;
     if (f.dead_t > life) return;
@@ -11595,7 +11864,9 @@
     if (en.bandit){ drawBandit(en); return; }
     if (en.shade){ drawShade(en); return; }
     if (en.beetle){ drawBeetle(en); return; }
+    if (en.kind === "bat" || en.kind === "vulture"){ drawWinged(en); return; }
     if (en.flyer){ drawFlyer(en); return; }
+    if (en.scarecrow){ drawScarecrow(en); return; }
     if (en.golem){ drawGolem(en); return; }
     if (en.dead_t > 18) return;
     var sx = en.x - camX;
@@ -12213,6 +12484,8 @@
     drawHealPops();
     ctx.restore();
     drawDarkness();
+    drawGloom();
+    drawWind();
 
     drawSnow();
     if (freezeT > 0 && freezeT < 1 && stageIndex === 2) drawFrostRim();
