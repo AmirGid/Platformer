@@ -7542,7 +7542,7 @@
     { pic: memoryPic("all"), line: "I was human. I\u2019ll save her.", len: 23.8, at: 19.5, quick: true }     // all of it at once, as he goes through the great gate
   ];
   // the same without her, for whoever gets to the gate with memories still missing
-  var MEMORY_ALONE = { pic: memoryPic("alone"), line: "I was human.", then: [16.0, " But someone is missing\u2026"], len: 18.2, at: 13.9, voice: "memory8_alone", quick: true };
+  var MEMORY_ALONE = { pic: memoryPic("alone"), line: "I was human.", then: [15.65, " But something is missing\u2026"], len: 19.8, at: 13.7, voice: "memory8_alone", quick: true };
   function memoryDef(n){                                        // the last one depends on what he has back
     return n === MEMORIES.length && !hasAllBut8() ? MEMORY_ALONE : MEMORIES[n - 1];
   }

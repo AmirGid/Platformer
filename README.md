@@ -203,7 +203,7 @@ assets/          all sprite sheets, art, and audio referenced by index.html
 | `title_poster.jpg` | Title-screen poster (shadow form / human form), with the Enter the Void button low so it doesn't cover the faces |
 | `voice_memory1-8.mp3` | The hero's monster voice, one line per memory. Cut from speech takes made with Suno, their background drone turned down with ffmpeg and a small script |
 | `memory_*.mp4`, `memory_*.jpg` | The hero's memories: a 10-second video each (1280×720) and the picture it starts from: `hands`, `laugh`, `home`, `face`, `her`, `knight`, and `bread` for both the first and the last (made with Gemini from frames of the opening video) |
-| `memory_all.mp4`, `memory_alone.mp4` (and `.jpg`) | The last memory with and without her, cut together from the other memories and the intro (23.8 s and 18.2 s). `voice_memory8_alone.mp3` is the first half of his line |
+| `memory_all.mp4`, `memory_alone.mp4` (and `.jpg`) | The last memory with and without her, cut together from the other memories and the intro (23.8 s and 19.8 s). In the one without her the attack is only thunder and wind, so nobody hears her cry. `voice_memory8_alone.mp3` is his line for the second one ("I was human. But something is missing…") |
 | `intro.mp4` | Opening cinematic, played after "Enter the Void" and the four-line story (on black, line by line; tap or a key moves on, SKIP or Esc skips it) before the game starts (skip with SKIP, Esc, Enter or Space; `?stage=` test links skip it) |
 | `ending.mp4` | Ending cinematic, played once the Wraith Knight finishes dying |
 | `iceheart_0.png`–`iceheart_7.png` | The Frost Wyrm's frozen heart, 8 pulsing frames |
