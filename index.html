@@ -207,7 +207,6 @@
   button.trainstop.on{ border-color:#ffd690; color:#fff0cf; background:#a04c14; box-shadow:0 0 16px rgba(255,150,50,0.55); }
   button.trainstop:disabled{ cursor:default; color:#8a7460; border-color:#4a3020; }
   button.trainstop small{ display:block; margin-top:5px; font-size:8px; color:#a98f6c; }
-  button.trainstop.shut{ border-style:dashed; opacity:0.75; }
   .trainbar .textbtn{ background:rgba(20,10,8,0.85); }
   html.trainmenu .touchpad{ visibility:hidden; }
   .pausepanel .setting{ display:flex; align-items:center; justify-content:space-between; gap:14px; margin:0 0 14px; color:#e6d3b0; font-size:13px; text-align:left; }
@@ -853,6 +852,7 @@
     memory6: "assets/voice_memory6.mp3",
     memory7: "assets/voice_memory7.mp3",
     memory8: "assets/voice_memory8.mp3",
+    memory8_alone: "assets/voice_memory8_alone.mp3",
     roar: "",        // golem wakes up
     bossDeath: ""    // golem is shattered
   };
@@ -1843,8 +1843,7 @@
   //            the flask and fills it. Each one can be taken once.
   //   finish:  x where the final portal stands on the ground; reaching it
   //            wins the game.
-  //   portal:  { x, y, to } a portal standing on a ledge at height y (its
-  //            base); stepping into it carries you to stage "to".
+  //   gate:    { x, to } the great gate (centre x): see drawGreatGate.
   //   realm:   shadow realm stage: which art set (see REALM_SETS) to build
   //            with. Its pits are a bottomless void.
   //   arrival: x of the portal you step out of when you arrive here.
@@ -1855,8 +1854,8 @@
   //   [8] Smoldering Den = [2] Molten Core / [3] Frozen Spire   [6] The Chute
   //                            (E: not built yet)                    | pit
   //                                                             [7] Frostwyrm Lair
-  //   A portal on a secret ledge in the Frozen Den (double jump + dash) leads
-  //   to the shadow realm, off on its own:
+  //   The great gate in Moonlit Ridge (all seven hearts) leads to the shadow
+  //   realm, off on its own:
   //   [10] Shadow Cliffs = [11] Ruined Cathedral (the Wraith Knight)
   //     | climb up
   //   [9] Haunted Graves (you arrive here)
@@ -1866,11 +1865,15 @@
     {
       name: "Moonlit Ridge",
       exits: { right: 1 },           // the village's vortex only goes one way
+      // the great gate into the shadow realm (centre x), just past the way up to
+      // the forge, so you come by it again. Nothing stands in front of it.
+      gate: { x: 1950, to: 9 },
+      doors: [{ x0: 1880, x1: 2020, to: 9, gate: true }],    // Down goes through it, once it's open
       width: 2500,
       ground: [[0, 2500]],
       platforms: [
         [260, 380, 140], [470, 320, 130], [700, 390, 150], [950, 300, 170],
-        [1230, 370, 140], [1460, 300, 150], [1700, 390, 190], [1990, 320, 150],
+        [1230, 370, 140], [1460, 300, 150],
         [2230, 400, 180],
         [780, 130, 120],    // secret ledge, top right of the first screen: double jump from [470,320] or [950,300]
         [1525, 150, 110]    // high ledge over [1460,300]: double jump up to it, then double jump again off the top
@@ -1883,8 +1886,7 @@
       entryTop: { x: 1565, y: -60 }, // dropping back down from the forge lands on the high ledge
       enemies: [
         [340, 290, 470, 1.1], [760, 720, 900, 1.3], [1000, 970, 1130, 1.0],
-        [1300, 1250, 1420, 1.2], [1770, 1710, 1880, 1.1], [2050, 2000, 2150, 1.4],
-        [2260, 2230, 2400, 1.2]
+        [1300, 1250, 1420, 1.2], [2260, 2230, 2400, 1.2]
       ]
     },
     {
@@ -2116,10 +2118,9 @@
       ice: true,
       oneWay: true,
       width: 1800,
-      topY: -540,                   // room above the secret ledge so its portal shows in full
+      topY: -540,                   // room above the secret ledge
       mapItem: [205, -290],         // the world map scroll: x, top of the ledge it sits on
       potion: [1655, -250],         // max-life flask on the secret ledge
-      portal: { x: 1715, y: -250, to: 9 },   // the portal into the shadow realm, beside it
       leftWall: { edge: 150, breakTo: 13 },  // an icicled cliff face closes off the west side;
                                     // its lower part cracks under your blade and opens into Itay's Secret Lab
       ground: [[0, 1800]],
@@ -2141,7 +2142,7 @@
       ]
     },
     {
-      // H: through the Frozen Den's portal into the shadow realm. A
+      // H: through the great gate into the shadow realm. A
       // graveyard of floating islands; the islands at the far end climb to a
       // beam of light: jump up out of the top into the Shadow Cliffs.
       name: "Haunted Graves",
@@ -5360,7 +5361,7 @@
       memories:{},                                            // the memories he has back, by number (the memory book)
       pieces:{},                                              // the pieces of his human heart taken so far (HEART_PIECES keys)
       hasHeal:false, healHits:0, heals:0,                     // Agam's healing aura: heal 1 for every 5 sword hits
-      crystalHits:0, crystalCd:0, crystalT:-1, crystalGone:false, barricadeGone:false, fenceHits:0, fenceCd:0, fenceJolt:0, fenceGone:false, vortexGone:false, bridgeDown:false, plunge:null   // Glacier Falls' breakable crystals
+      crystalHits:0, crystalCd:0, crystalT:-1, crystalGone:false, barricadeGone:false, fenceHits:0, fenceCd:0, fenceJolt:0, fenceGone:false, vortexGone:false, gateOpen:false, allBack:false, bridgeDown:false, plunge:null   // Glacier Falls' breakable crystals
     };
     checkpoint = null; checkpointDue = 0; checkpointNoteT = 0; memoryDue = null;
     mapOpen = false; syncGameMenu();
@@ -5521,10 +5522,11 @@
     if (trainMenuOpen()) return;
     trainStopsEl.innerHTML = "";
     TRAIN_STOPS.forEach(function(s, i){
-      var b = document.createElement("button"), here = s.stage === stageIndex, shut = !stopOpen(s);
-      b.type = "button"; b.className = "trainstop" + (shut ? " shut" : ""); b.disabled = here || shut;
+      var b = document.createElement("button"), here = s.stage === stageIndex;
+      b.type = "button"; b.className = "trainstop"; b.disabled = here;
+      if (!stopOpen(s)) b.style.display = "none";      // not found yet: not a word about it
       b.textContent = s.name;
-      if (here || shut){ var h = document.createElement("small"); h.textContent = here ? "YOU ARE HERE" : trainsRun() ? "WALK THERE FIRST" : "NO TRAINS YET"; b.appendChild(h); }
+      if (here){ var h = document.createElement("small"); h.textContent = trainsRun() ? "YOU ARE HERE" : "NO TRAINS YET"; b.appendChild(h); }
       b.addEventListener("click", function(){ rideToStop(i); });
       b.addEventListener("mouseenter", function(){ if (canRideTo(i)) pickStop(i); });
       trainStopsEl.appendChild(b);
@@ -6002,7 +6004,6 @@
         var cost = Math.abs(x - pcx);
         if (Math.abs(x - b.x) < (b.kind === "king" ? 250 : 200)) cost += 3000;
         if (st.finish && Math.abs(x - st.finish) < 170) cost += 3000;
-        if (st.portal && Math.abs(x - st.portal.x) < 170) cost += 3000;
         if (ledges.some(function(p){ return p.x < x + 70 && p.x + p.w > x - 70; })) cost += 1500;
         if (cost < low){ low = cost; best = x; }
       }
@@ -6206,12 +6207,13 @@
   function loadStage(index, from){
     var cameFrom = stageIndex;
     if (timeAlive > 0) SFX.play("stage");
-    vortexOpenT = -1; vortexEnterT = -1; vortexExit = null;
+    vortexOpenT = -1; vortexEnterT = -1; vortexExit = null; gateT = -1; gateReadT = 0;
     bossTrack = null;
     if (index === 2 && arenaFrozen) index = FROST_STAGE;   // the golem's room stays frozen
     stageIndex = index;
     var mq = HEART_PIECES.filter(function(q){ return q.memory && q.stage === index && !player.pieces[q.key]; })[0];
     if (mq) loadMemoryVid(MEMORIES[nextHeartMemory(mq.key) - 1]);
+    else if (STAGES[index].gate && heartCount(player.pieces) === HEART_PIECES.length) loadMemoryVid(memoryDef(GATE_MEMORY));
     else if (STAGES[index].look) loadMemoryVid(MEMORIES[STAGES[index].look.memory - 1]);
     player.visited[mapKey(index)] = true;
     var stage = STAGES[index];
@@ -6668,7 +6670,7 @@
     "30":   { x: 260, y: 384, w: 112, h: 56, name: "Drain Tunnel",  color: "#4c6e22" },
     "6":    { x: 429, y: 64,  w: 34,  h: 32, name: "",              color: "#8a2c12" },
     "7":    { x: 390, y: 104, w: 112, h: 56, name: "Frostwyrm Lair", color: "#4a8fb5" },
-    // the shadow realm, reached only through the Frozen Den's portal:
+    // the shadow realm, reached only through the great gate in Moonlit Ridge:
     // far off in the top right corner, cut off from the rest of the world
     "9":    { x: 760, y: -150, w: 112, h: 56, name: "Haunted Graves", color: "#5a34a0", realm: true },
     "10":   { x: 760, y: -250, w: 112, h: 56, name: "Shadow Cliffs",  color: "#4c2c8c", realm: true },
@@ -7093,7 +7095,7 @@
   function updateTouchUi(){
     var canDash = gameState === "playing" && !!player.canDash;
     if (canDash !== dashShown){ dashShown = canDash; dashBtn.classList.toggle("ready", canDash); }
-    var canDown = gameState === "playing" && !!(atDoor() || atAltar() || atLook() || canDrop());
+    var canDown = gameState === "playing" && !!(atDoor() || atAltar() || atLook() || atGate() || canDrop());
     if (canDown !== downShown){ downShown = canDown; downBtn.classList.toggle("ready", canDown); }
     var ready = gameState === "playing" && !player.superMode && score >= 4;
     if (ready !== igniteShown){
@@ -7448,7 +7450,7 @@
   // of true is that boss's own memory, whenever you beat him.
   var HEART_PIECES = [
     { key: "magma",  stage: 2, memory: true },
-    { key: "frost",  stage: 7, memory: true },
+    { key: "frost",  stage: 7 },                        // only the dash
     { key: "earth",  stage: 19, memory: true },
     { key: "lord",   stage: 25 },                       // only the deflecting
     { key: "king",   stage: 29, memory: true },
@@ -7469,7 +7471,7 @@
   ];
   function flasksHad(){ return Object.keys(player.potions).filter(function(k){ return player.potions[k]; }).length; }
   function itemOf(key){ return ITEMS.filter(function(q){ return q.key === key; })[0]; }
-  var HEART_MEMORIES = [1, 2, 6, 7, 8];                         // which of MEMORIES (counting from 1); the rest belong to places (stage.look) or to one boss
+  var HEART_MEMORIES = [1, 2, 6, 7];                         // which of MEMORIES (counting from 1); the rest belong to places (stage.look, the great gate) or to one boss
   var HUMAN_HEART = { dead: loadArt("assets/human_heart_dead.png"), red: loadArt("assets/human_heart_red.png") };
   // Just the picture, h tall, k (0..1) of the way from dead to alive.
   function humanHeart(c, x, y, h, k){
@@ -7516,7 +7518,7 @@
   // ---------- Memories ----------
   // The hero slowly remembers he was human. Some memories come with a boss's
   // heart (HEART_MEMORIES), the others from places (stage.look). The first is
-  // only warmth and a blur, the eighth the same moment perfectly clear. Each is a video
+  // only warmth and a blur, the eighth everything at once, in order. Each is a video
   // (vid) that starts on its picture (img). Without a video, or while it's
   // loading, the picture is brought to life instead: a slow camera, dust in the
   // light, and a glow and smoke where it has fire (points are fractions of it).
@@ -7529,7 +7531,7 @@
   // at: when he says it, in seconds (normally 1.9)
   // then: [when, the rest of the line], after a pause
   // glimpses: [from, to] the haze drifts away until it's mostly clear, then closes in again (the vaguest ones)
-  var MEMORIES = [                          // the first and the last are the same moment
+  var MEMORIES = [
     { pic: BREAD, line: "What is this?", glimpses: [[2, 4.3], [4.5, 6.7]] },
     { pic: memoryPic("hands"), line: "Hands. Not claws\u2026 It can\u2019t be.", glimpses: [[2, 4.4], [4.7, 7.1]] },
     { pic: memoryPic("laugh"), line: "That laugh\u2026 I\u2019m starting to remember.", glimpses: [[2, 4.5], [4.9, 7.5]] },
@@ -7537,9 +7539,19 @@
     { pic: memoryPic("face"), line: "That face\u2026", then: [5.0, " it was mine."] },
     { pic: memoryPic("her"), line: "Her.", then: [4.45, " I remember her."] },
     { pic: memoryPic("knight"), line: "He took her.", at: 6.5 },
-    { pic: BREAD, line: "I was human. I\u2019ll save her." }
+    { pic: memoryPic("all"), line: "I was human. I\u2019ll save her.", len: 23.8, at: 19.5, quick: true }     // all of it at once, as he goes through the great gate
   ];
+  // the same without her, for whoever gets to the gate with memories still missing
+  var MEMORY_ALONE = { pic: memoryPic("alone"), line: "I was human.", then: [16.0, " But someone is missing\u2026"], len: 18.2, at: 13.9, voice: "memory8_alone", quick: true };
+  function memoryDef(n){                                        // the last one depends on what he has back
+    return n === MEMORIES.length && !hasAllBut8() ? MEMORY_ALONE : MEMORIES[n - 1];
+  }
+  function hasAllBut8(){
+    for (var i = 1; i < MEMORIES.length; i++) if (!player.memories[i]) return false;
+    return true;
+  }
   function memoryLen(clear){ return 7.5 + 3 * clear; }      // seconds: the first ones slip away sooner
+  var afterMemory = null;                   // what happens when it's over (going through the great gate)
   var memory = null, memoryDue = null;      // memoryDue: { key, n, t } once a heart is taken, until its burst is over
   var memoryWrap = document.getElementById("memoryWrap"), memoryImg = document.getElementById("memoryImg");
   var memoryGhost = document.getElementById("memoryGhost"), memoryFog = document.getElementById("memoryFog");
@@ -7590,13 +7602,13 @@
     if (memoryDue.t <= 0){ var d = memoryDue; memoryDue = null; playMemory(d.key, d.n); }
   }
   function playMemory(key, n){                                   // key: the piece of heart that brought it, if one did
-    var M = MEMORIES[n - 1], clear = (n - 1) / (MEMORIES.length - 1);
+    var M = memoryDef(n), clear = (n - 1) / (MEMORIES.length - 1);
     player.memories[n] = true;
     syncMapBtn();
     cutscene = true;
     releaseAllKeys();
     music().pause();
-    memory = { key: key, def: M.pic, clear: clear, len: Math.min(memoryLen(clear), M.pic.vid ? 10 : 99), t: 0, n: n, voice: null, at: M.at || 1.9, glimpses: M.glimpses || [], spoke: -1, duck: 1, film: !!M.pic.vid, wait: 0, last: null, stop: SFX.musicBox(0.55 * musicVol, clear), have: deepCopy(player.pieces, new Map()), dust: [], smoke: [] };
+    memory = { key: key, def: M.pic, clear: clear, len: M.len || Math.min(memoryLen(clear), M.pic.vid ? 10 : 99), quick: !!M.quick, says: M.voice || "memory" + n, t: 0, n: n, voice: null, at: M.at || 1.9, glimpses: M.glimpses || [], spoke: -1, duck: 1, film: !!M.pic.vid, wait: 0, last: null, stop: SFX.musicBox(0.55 * musicVol, clear), have: deepCopy(player.pieces, new Map()), dust: [], smoke: [] };
     for (var i = 0; i < 46; i++) memory.dust.push({ x: Math.random(), y: Math.random(), r: 0.8 + Math.random() * 2.2, s: 0.4 + Math.random(), p: Math.random() * 6.3 });
     memoryLine.textContent = M.line;
     if (M.then){                                               // there from the start but unseen, so the line doesn't shift
@@ -7618,12 +7630,14 @@
     memory.stop();
     if (memory.voice) memory.voice.stop();
     memoryVid.pause();
-    memory = null; cutscene = false;
+    var next = afterMemory;
+    memory = null; cutscene = false; afterMemory = null;
     memoryWrap.hidden = true;
     memoryLine.classList.remove("on");
     root.classList.remove("cutscene");
     releaseAllKeys();
     if (gameState === "playing") resumeMusic();
+    if (next) next();
     if (mapOpen) fillMemoryBook(); else canvas.focus();         // it may have been played from the memories tab
   }
   function memoryKey(code){                  // not Space: you're often still swinging as it starts
@@ -7639,11 +7653,12 @@
       m.wait += dt; dt = 0;
       if (m.wait > 4) m.film = false;
     }
-    if (m.spoke < 0 && m.t > m.at){ m.spoke = m.t; m.voice = SFX.voice("memory" + m.n, 1.5); }     // he says the line as it appears
+    if (m.spoke < 0 && m.t > m.at){ m.spoke = m.t; m.voice = SFX.voice(m.says, 1.5); }     // he says the line as it appears
     var talking = m.voice && m.t < m.spoke + m.voice.len - 0.8;
     m.duck += ((talking ? 0.4 : 1) - m.duck) * Math.min(1, dt * 5);                                // the memory's own sound dips under him
     if (memoryVidOn) memoryVid.volume = Math.max(0, Math.min(1, m.duck * m.vol * Math.min(1, (m.len - m.t) / 1.2)));
     m.t += dt;
+    if (m.quick && memoryVidOn && !memoryVid.paused && !memoryVid.ended) m.t = memoryVid.currentTime;      // his line has to land on the last shot, however slowly it plays
     if (m.t >= m.len){ endMemory(); return; }
     if (m.rest) m.rest.classList.toggle("on", m.t > m.restAt);
     memoryLine.classList.toggle("on", m.t > m.at && m.t < m.len - 1.5);
@@ -7662,7 +7677,7 @@
     // how out of focus: it starts far off, drifts, and for a moment almost comes back to him
     var glimpse = m.glimpses.length ? 0 : Math.exp(-Math.pow((t - m.len * 0.55) / 0.55, 2));
     var soft = vague <= 0 ? 0 : (2 + 24 * Math.pow(vague, 1.7)) * (1 + 0.16 * Math.sin(t * 1.7)) * (1 - 0.5 * glimpse);
-    var blur = (soft + Math.max(0, 1.6 - t) * 8) * unit;
+    var blur = (soft + (m.quick ? 0 : Math.max(0, 1.6 - t) * 8)) * unit;
     memoryImg.style.transform = "translateX(" + px.toFixed(3) + "%) scale(" + (z + soft * 0.004).toFixed(4) + ")";
     memoryImg.style.filter = blur > 0.05 || vague > 0 ? "blur(" + blur.toFixed(1) + "px) saturate(" + (1 - 0.72 * vague * (1 - 0.5 * glimpse)).toFixed(2) + ") brightness(" + (1 - 0.18 * vague + Math.max(0, 1.6 - t) * 0.3).toFixed(2) + ")" : "";
     if (memoryVidOn){
@@ -7741,7 +7756,7 @@
       }
     }
     // in from the heart's burst of light, out to black
-    var inA = Math.max(0, 1 - t / 1.3), outA = Math.max(0, (t - (m.len - 1)) / 0.9);
+    var inA = Math.max(0, 1 - t / (m.quick ? 0.5 : 1.3)), outA = Math.max(0, (t - (m.len - 1)) / 0.9);
     if (inA > 0){ c.fillStyle = "rgba(255,214,150," + inA.toFixed(3) + ")"; c.fillRect(0, 0, W, H); }
     if (outA > 0){ c.fillStyle = "rgba(10,5,6," + Math.min(1, outA).toFixed(3) + ")"; c.fillRect(0, 0, W, H); }
   }
@@ -7823,6 +7838,7 @@
       b.type = "button"; b.className = "memcard";
       if (player.memories[n]){
         var im = document.createElement("img"), line = document.createElement("span");
+        M = memoryDef(n);
         im.alt = ""; im.src = M.pic.img;
         im.style.filter = "blur(" + (2.6 * Math.pow(vague, 1.7)).toFixed(1) + "px) saturate(" + (1 - 0.6 * vague).toFixed(2) + ")";
         line.textContent = M.line + (M.then ? M.then[1] : "");
@@ -7895,7 +7911,7 @@
   function giveEverything(at){
     var p = player;
     p.canDoubleJump = p.canDash = p.canDeflect = p.hasForceField = p.hasHeal = p.hasMap = true;
-    p.wallGone = p.crystalGone = p.barricadeGone = p.bridgeDown = true;
+    p.wallGone = p.crystalGone = p.barricadeGone = p.bridgeDown = true;        // (the great gate still opens for you, with its scene)
     arenaFrozen = true;
     HEART_PIECES.forEach(function(q){ if (q.stage !== at) p.pieces[q.key] = true; });
     score = Math.max(score, 4);                                    // enough imps for fire form
@@ -7945,7 +7961,7 @@
   }
 
   function startGame(){
-    endMemory(); endEnding(); endingPlayed = false; cathedralDawn = 0; transformT = -1; transformParts = [];
+    afterMemory = null; endMemory(); endEnding(); endingPlayed = false; cathedralDawn = 0; transformT = -1; transformParts = [];
     paused = false;
     pauseMenu.hidden = true;
     root.classList.remove("paused");
@@ -8071,7 +8087,7 @@
   // A stage with several lists them in stage.doors.
   function openDoors(){
     var st = STAGES[stageIndex];
-    return (st.doors || (st.door ? [st.door] : [])).filter(function(d){ return d.bookcase ? bookcaseGone() : d.train ? trainIn() : d.ride ? rideOver() : d.depot ? !pullingIn() : true; });
+    return (st.doors || (st.door ? [st.door] : [])).filter(function(d){ return d.gate ? player.gateOpen && gateT < 0 : d.bookcase ? bookcaseGone() : d.train ? trainIn() : d.ride ? rideOver() : d.depot ? !pullingIn() : true; });
   }
   function atDoor(){
     if (!player || !player.onGround) return null;
@@ -8079,7 +8095,7 @@
     return openDoors().filter(function(d){ return cx >= d.x0 && cx <= d.x1 && (Math.abs(feet - (d.y === undefined ? GROUND_Y : d.y)) <= 4 || (d.street && Math.abs(feet - GROUND_Y) <= 4)); })[0] || null;
   }
   function drawDoorHint(){
-    if (gameState !== "start"){ openDoors().forEach(drawDoorway); drawLook(); }
+    if (gameState !== "start"){ openDoors().forEach(drawDoorway); drawLook(); if (atGate() && gateReadT <= 40) drawKeyPrompt("READ", "rgba(8,16,26,0.85)", "rgba(160,225,255,0.9)", "#dff6ff"); }
   }
   // Somewhere to look at rather than go through (stage.look: { x0, x1, door,
   // memory }): Farmer Grove's burnt house. Pressing Down there plays that
@@ -8115,7 +8131,7 @@
     var g = ctx.createRadialGradient(cx, gy, 4, cx, gy, 70);
     g.addColorStop(0, "rgba(150,220,255," + ((here ? 0.28 : 0.12) + 0.08 * pulse).toFixed(2) + ")");
     g.addColorStop(1, "rgba(120,200,255,0)");
-    ctx.fillStyle = g; ctx.fillRect(cx - 70, gy - 70, 140, 140);
+    if (!d.gate){ ctx.fillStyle = g; ctx.fillRect(cx - 70, gy - 70, 140, 140); }
     var bob = 4 * Math.sin(t * 0.1);
     if (!d.sign) drawArrows(cx, floorY - 92, here);      // (a sign's own arrow, below, does this job)
     // a door that's easy to miss (the saloon's): a lit arrow bobs over it
@@ -8157,7 +8173,8 @@
     updatePortalShut(dt);
     timeAlive += dt;
     if (transformT >= 0 || transformParts.length) updateTransform(dt);
-    if (transformT >= 0 || vortexEnterT >= 0 || pullingIn() || player.plunge) releaseAllKeys();
+    if (transformT >= 0 || vortexEnterT >= 0 || gateT >= 0 || pullingIn() || player.plunge) releaseAllKeys();
+    updateGreatGate(dt);
     if (STAGES[stageIndex].vortex && !player.vortexGone && updateVortex(dt)) return;
     // a boss's own track starts as soon as it comes into view; the golem's
     // and the wyrm's stop when they die (the knight's stops when the ending plays)
@@ -8232,6 +8249,7 @@
     if (dr && (tapped || (downNow && !player.downHeld)) && gameState === "playing"){
       player.downHeld = true;
       if (STAGES[dr.to].ride){ openTrainMenu(); return; }
+      if (dr.gate){ passGate(dr.to); return; }
       SFX.play("stage", 0.7);
       loadStage(dr.to, "door");
       return;
@@ -8243,6 +8261,7 @@
       playMemory(null, atLook().memory);
       return;
     }
+    else if (atGate() && (tapped || (downNow && !player.downHeld)) && gameState === "playing") readGate();
     else if (twice && canDrop()) dropDown();
     player.downHeld = downNow;
 
@@ -8485,15 +8504,8 @@
       return;
     }
 
-    // stepping into an open portal: the Frozen Den's carries you into
-    // the shadow realm; the cathedral's wins the game
-    var stg = STAGES[stageIndex], fin = stg.finish, pz = stg.portal;
-    if (pz && gameState === "playing" && intersects(player, rect(pz.x + 5, pz.y - 150, 50, 150))){
-      SFX.play("ability");
-      buzz(60);
-      loadStage(pz.to, "portal");
-      return;
-    }
+    // stepping into the cathedral's open portal wins the game
+    var stg = STAGES[stageIndex], fin = stg.finish;
     if (fin && !gateSealed() && player.x + player.w >= fin && gameState === "playing"){
       gameState = "win";
       var lifePct = Math.round((player.hp / player.maxHp) * 100);
@@ -11723,7 +11735,7 @@
   function showOverlay(title, text, btnLabel){
     overlayTitle.textContent = title;
     var back = gameState === "gameover" && checkpoint;
-    overlayText.textContent = text + (back ? ". Your checkpoint: " + (checkpoint.name === ITAY_NAME ? "" : "the ") + checkpoint.name.toLowerCase().replace(/\b[a-z]/g, function(c){ return c.toUpperCase(); }) + "'s altar." : "");
+    overlayText.textContent = text + (back ? ". Your checkpoint: " + (checkpoint.name === ITAY_NAME ? "" : "the ") + checkpoint.name.toLowerCase().replace(/\b[a-z]/g, function(c){ return c.toUpperCase(); }) + (checkpoint.name === "Great Gate" ? "." : "'s altar.") : "");
     overlayBtn.textContent = back ? "Back to checkpoint" : btnLabel;
     overlay.classList.remove("title");     // the poster is only for the title screen
     overlay.hidden = false;
@@ -13596,6 +13608,268 @@
     ctx.restore();
   }
 
+  // ---------- The great gate ----------
+  // The way into the shadow realm (stage.gate = { x, to }): a colossal gate in
+  // Moonlit Ridge, just past the way up to the forge. Its door is black stone, with a
+  // tormented soul carved in it, and the seven human hearts round it are
+  // petrified; one comes alive, and bleeds, for every piece of his heart (HEART_PIECES). Walk up with all seven and it opens: the
+  // hearts pound together, light breaks through the crack in the door and its
+  // halves grind apart (gateT, in frames). After that it stays open
+  // (player.gateOpen). Down takes you through, and on the way everything comes
+  // back to him at once: the last memory (passGate). Until it opens, Down reads
+  // the words that burn on its door (gateReadT).
+  // Every heart he has turns red and pumps blood down the veins to the next
+  // (GATE_VEINS). Points are in the picture's own pixels (866 x 801).
+  var GATE_ART = loadArt("assets/great_gate.png"), GATE_DOOR = loadArt("assets/great_gate_door.png"), GATE_SOUL = loadArt("assets/great_gate_soul.png");      // (the soul's purple light, over the door)
+  var GATE_S = 0.52, GATE_W = 866, GATE_H = 801, GATE_MID = 434, GATE_ARCH = { x0: 284, x1: 584, top: 226, base: 703, spring: 430 };      // the opening, a little under the frame's edge
+  var GATE_HEARTS = [[245, 568], [625, 568], [247, 422], [621, 422], [298, 281], [571, 281], [434, 176]];      // the order they fill in: the crown last
+  // from each heart down to the next one (the lowest: down the pillar and over the steps); the right side mirrors the left
+  var GATE_VEINS = [
+    [[243, 604], [236, 640], [246, 668], [228, 700], [212, 722], [214, 748], [192, 770], [190, 798]],
+    [[250, 458], [262, 482], [244, 500], [252, 530]],
+    [[292, 318], [272, 338], [266, 362], [250, 386]],
+    [[410, 196], [384, 206], [362, 226], [334, 238], [312, 256]]
+  ];
+  var GATE_EYES = [[417, 67, 17], [450, 67, 17], [97, 327, 13], [116, 328, 13], [757, 328, 13], [776, 327, 13]];      // skull, left monk, right monk: x, y, glow
+  var GATE_CRACK = [[166, -2], [164, 42], [171, 66], [160, 92], [167, 116], [163, 136], [163, 200], [165, 240], [159, 262], [166, 300], [172, 330], [165, 360], [170, 392], [164, 430], [170, 468], [166, 505]];     // down the door
+  var GATE_MEMORY = 8, GATE_SPLIT = 130, GATE_WIDE = 215, GATE_END = 235;          // when the door cracks open, when it's open, when you can move again
+  var gateT = -1, gateReadT = 0, GATE_READ = 260, GATE_WORDS = ["SEVEN", "HEARTS", "PAVE", "THE WAY"];
+  function atGate(){                                              // in front of the shut door
+    var g = STAGES[stageIndex].gate;
+    return g && player && !player.gateOpen && gateT < 0 && !vortexExit && player.onGround && Math.abs(player.x + player.w / 2 - g.x) < 85 && heartCount(player.pieces) < HEART_PIECES.length ? g : null;
+  }
+  function readGate(){
+    if (gateReadT > 40) return;
+    gateReadT = GATE_READ;
+    SFX.play("ignite", 0.7); SFX.play("roar", 0.3); shake = Math.max(shake, 5); buzz(40);
+  }
+  function passGate(to){
+    function go(){ SFX.play("ability"); buzz(60); loadStage(to, "portal"); }
+    var whole = hasAllBut8();
+    if (player.memories[GATE_MEMORY] && (player.allBack || !whole)) return go();       // seen it already, and nothing new since
+    player.memories[GATE_MEMORY] = true; player.allBack = whole;
+    saveCheckpoint("Great Gate", stageIndex, STAGES[stageIndex].gate.x);
+    afterMemory = go;
+    playMemory(null, GATE_MEMORY);
+  }
+  function gateX(px){ return STAGES[stageIndex].gate.x + (px - GATE_MID) * GATE_S; }
+  function gateY(py){ return GROUND_Y + 6 + (py - GATE_H) * GATE_S; }
+  function updateGreatGate(dt){
+    var g = STAGES[stageIndex].gate;
+    if (!g) return;
+    var cx = player.x + player.w / 2, near = Math.abs(cx - g.x) < 150;
+    gateReadT = Math.max(0, gateReadT - dt);
+    if (gateT < 0){
+      if (player.gateOpen || !near || !player.onGround || heartCount(player.pieces) < HEART_PIECES.length || transformT >= 0 || vortexExit || memoryDue || stageFade > 0.1) return;
+      gateT = 0;
+      releaseAllKeys();
+      player.facing = cx < g.x ? 1 : -1;
+      buzz([80, 120, 80, 120, 80]);
+    }
+    var was = gateT;
+    gateT += dt;
+    player.invuln = Math.max(player.invuln, 5);                  // nothing touches you while it opens
+    function at(t){ return was < t && gateT >= t; }
+    [6, 44, 78, 106].forEach(function(t, i){                       // faster and harder
+      if (at(t)){ SFX.play("beat", 0.8 + i * 0.15); shake = Math.max(shake, 3 + i * 2); }
+    });
+    if (at(GATE_SPLIT)){
+      SFX.play("slam"); SFX.play("explosion", 0.6); SFX.play("roar", 0.5);
+      shake = Math.max(shake, 20); buzz([120, 40, 200]);
+      explosionFlash = { x: g.x, y: gateY(480), t: 0, maxT: 30 };
+      for (var i = 0; i < 70; i++){                               // stone and light out of the crack
+        var life = 30 + Math.random() * 40, a = Math.random() * Math.PI * 2, sp = 1.5 + Math.random() * 6;
+        explosionParticles.push({ x: g.x + (Math.random() - 0.5) * 30, y: gateY(280 + Math.random() * 400), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 2,
+          life: life, maxLife: life, size: 1.5 + Math.random() * 4, color: ["90,84,82", "60,55,56", "225,180,255", "160,80,255"][i % 4] });
+      }
+    }
+    if (gateT > GATE_SPLIT && gateT < GATE_WIDE){                  // stone grinding on stone
+      shake = Math.max(shake, 4);
+      if (Math.floor(was / 14) !== Math.floor(gateT / 14)) SFX.play("slam", 0.25);
+    }
+    if (at(GATE_WIDE)) SFX.play("ability");
+    if (gateT >= GATE_END){
+      gateT = -1; player.gateOpen = true;
+      saveCheckpoint("Great Gate", stageIndex, g.x);
+      checkpointNoteT = CHECKPOINT_NOTE_TIME; checkpointNote = "CHECKPOINT SAVED";
+    }
+  }
+  function gateArch(){
+    var A = GATE_ARCH, x0 = gateX(A.x0) - camX, x1 = gateX(A.x1) - camX, mid = (x0 + x1) / 2, top = gateY(A.top), sy = gateY(A.spring), base = gateY(A.base), cy = gateY(292);
+    ctx.beginPath(); ctx.moveTo(x0, base); ctx.lineTo(x0, sy); ctx.quadraticCurveTo(x0 + 12, cy, mid, top); ctx.quadraticCurveTo(x1 - 12, cy, x1, sy); ctx.lineTo(x1, base); ctx.closePath();
+  }
+  function gateHalf(side, slide, soul){                                 // half of the door, cut along its crack
+    var A = GATE_ARCH, w = (A.x1 - A.x0) * GATE_S, h = (A.base - A.top) * GATE_S, x = gateX(A.x0) - camX + side * slide * w * 0.5, y = gateY(A.top), kx = w / 331, ky = h / 502;
+    ctx.save();
+    ctx.beginPath();
+    GATE_CRACK.forEach(function(p, i){ ctx[i ? "lineTo" : "moveTo"](x + p[0] * kx, y + p[1] * ky); });
+    ctx.lineTo(x + (side < 0 ? -2 : 333) * kx, y + 505 * ky); ctx.lineTo(x + (side < 0 ? -2 : 333) * kx, y - 2); ctx.closePath(); ctx.clip();
+    ctx.drawImage(GATE_DOOR, x, y, w, h);
+    if (soul > 0 && GATE_SOUL.ready){
+      ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = Math.min(1, soul); ctx.drawImage(GATE_SOUL, x, y, w, h); ctx.globalAlpha = 1;
+      [[155, 154, 13], [174, 154, 13], [164, 182, 17], [181, 263, 24]].forEach(function(e){      // eyes, mouth and the hole where his heart was
+        var ex = x + e[0] * kx, ey = y + e[1] * ky, g = ctx.createRadialGradient(ex, ey, 0, ex, ey, e[2]);
+        g.addColorStop(0, "rgba(250,225,255," + (0.95 * Math.min(1, soul)).toFixed(3) + ")"); g.addColorStop(0.35, "rgba(190,90,255," + (0.6 * Math.min(1, soul)).toFixed(3) + ")"); g.addColorStop(1, "rgba(120,20,255,0)");
+        ctx.fillStyle = g; ctx.fillRect(ex - e[2], ey - e[2], e[2] * 2, e[2] * 2);
+      });
+    }
+    ctx.restore();
+  }
+  // The blood: a dark vein, a wet red one on it, and bright drops running down
+  // it that surge with every beat. It ends in a trickle over the steps.
+  function drawGateBlood(n, pump, t){
+    ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
+    function path(v, side){
+      ctx.beginPath();
+      v.forEach(function(p, k){
+        var x = gateX(side > 0 ? 2 * GATE_MID - p[0] : p[0]) - camX, y = gateY(p[1]);
+        if (!k){ ctx.moveTo(x, y); return; }
+        var q = v[k - 1], px = gateX(side > 0 ? 2 * GATE_MID - q[0] : q[0]) - camX, py = gateY(q[1]);
+        ctx.quadraticCurveTo(px, (py + y) / 2, x, y);
+      });
+    }
+    for (var i = 0; i < n; i++){
+      (i === 6 ? [-1, 1] : [i % 2 ? 1 : -1]).forEach(function(side){
+        var v = GATE_VEINS[i >> 1];
+        path(v, side);
+        ctx.setLineDash([]);
+        ctx.strokeStyle = "rgba(30,0,4,0.9)"; ctx.lineWidth = 6.5; ctx.stroke();
+        ctx.strokeStyle = "rgb(" + Math.round(130 + 70 * pump) + ",8,14)"; ctx.lineWidth = 3.6 + 1.4 * pump; ctx.stroke();
+        ctx.setLineDash([7, 15]); ctx.lineDashOffset = -(t * 0.7 + i * 5);
+        ctx.strokeStyle = "rgba(255," + Math.round(70 + 60 * pump) + ",60," + (0.65 + 0.35 * pump).toFixed(2) + ")"; ctx.lineWidth = 1.7; ctx.stroke();
+      });
+    }
+    ctx.setLineDash([]);
+    [-1, 1].forEach(function(side, k){                             // a pool at the foot of each side he has reached, and drops off the steps
+      if (n <= k) return;
+      var x = gateX(side > 0 ? 2 * GATE_MID - 190 : 190) - camX, y = GROUND_Y - 1, w = 15 + Math.min(16, n * 2.2);
+      ctx.fillStyle = "rgba(60,0,6,0.95)"; ctx.beginPath(); ctx.ellipse(x, y, w, 4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(165,10,18,0.95)"; ctx.beginPath(); ctx.ellipse(x, y - 0.6, w * 0.78, 2.4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(255,120,105,0.6)"; ctx.beginPath(); ctx.ellipse(x - w * 0.3, y - 1.2, w * 0.2, 0.8, 0, 0, Math.PI * 2); ctx.fill();
+    });
+    for (i = 0; i < n; i++){                                       // and a drop falling now and then from each heart
+      var h = GATE_HEARTS[i], q = (t * 0.011 + i * 0.37) % 1.6;
+      if (q > 1) continue;
+      var dx = gateX(h[0] + (i % 2 ? -10 : 10)) - camX, dy = gateY(h[1] + 46) + q * q * 60;
+      ctx.fillStyle = "rgba(190,14,20," + (q > 0.8 ? (1 - q) * 5 : 1).toFixed(2) + ")";
+      ctx.beginPath(); ctx.arc(dx, dy, 1.9, 0, Math.PI * 2); ctx.moveTo(dx - 1.6, dy - 0.6); ctx.lineTo(dx, dy - 6); ctx.lineTo(dx + 1.6, dy - 0.6); ctx.fill();
+    }
+    ctx.restore();
+  }
+  function drawGreatGate(){
+    var g = STAGES[stageIndex].gate;
+    if (!g || !GATE_ART.ready || !GATE_DOOR.ready) return;
+    var cx = g.x - camX, size = GATE_W * GATE_S, t = timeAlive;
+    if (cx < -size || cx > VW + size) return;
+    var n = heartCount(player.pieces), all = HEART_PIECES.length;
+    var split = player.gateOpen ? 1 : gateT < 0 ? 0 : Math.max(0, Math.min(1, (gateT - GATE_SPLIT) / (GATE_WIDE - GATE_SPLIT)));
+    split = split * split * (3 - 2 * split);
+    var leak = player.gateOpen || gateT < 0 ? 0 : Math.max(0, Math.min(1, gateT / GATE_SPLIT));
+    var cy = gateY(480), glow = Math.max(split, leak * 0.35, n === all ? 0.25 : 0), i;
+    ctx.save();
+    if (glow > 0){                                                // violet light out over everything round it
+      var R = size * (0.75 + 0.04 * Math.sin(t * 0.05)), b = ctx.createRadialGradient(cx, cy, 20, cx, cy, R);
+      b.addColorStop(0, "rgba(180,100,255," + (0.6 * glow).toFixed(3) + ")"); b.addColorStop(0.5, "rgba(130,50,230," + (0.28 * glow).toFixed(3) + ")"); b.addColorStop(1, "rgba(90,20,190,0)");
+      ctx.fillStyle = b; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+    }
+    // through the doorway
+    ctx.save();
+    gateArch(); ctx.clip();
+    ctx.fillStyle = "#07030d"; ctx.fillRect(cx - 100, gateY(240), 200, 260);
+    if (split > 0 || leak > 0){
+      var h = (GATE_ARCH.base - GATE_ARCH.top) * GATE_S, pg = ctx.createRadialGradient(cx, cy, 2, cx, cy, h * 0.62);
+      pg.addColorStop(0, "rgba(255,240,255,0.95)"); pg.addColorStop(0.18, "rgba(214,150,255,0.9)"); pg.addColorStop(0.55, "rgba(105,35,200,0.9)"); pg.addColorStop(1, "rgba(28,4,64,0.95)");
+      ctx.fillStyle = pg; ctx.fillRect(cx - 100, gateY(240), 200, 260);
+      ctx.globalCompositeOperation = "lighter";
+      [[4, h * 1.45, -0.022, 0.9], [5, h * 0.95, -0.04, 0.8]].forEach(function(q){       // two swirls, the inner one faster
+        var im = VORTEX_FRAMES[q[0]];
+        if (!im.ready) return;
+        ctx.save(); ctx.globalAlpha = q[3]; ctx.translate(cx, cy); ctx.rotate(t * q[2]); ctx.drawImage(im, -q[1] / 2, -q[1] / 2, q[1], q[1]); ctx.restore();
+      });
+      ctx.globalCompositeOperation = "source-over";
+    }
+    if (split < 1){
+      // with all seven hearts the tormented soul burns purple, stronger as it opens
+      var soul = n < all ? 0 : 0.5 + 0.12 * Math.sin(t * 0.05) + 0.3 * heartPump((t / heartPeriod(n)) % 1) + 0.5 * leak;
+      gateHalf(-1, split, soul); gateHalf(1, split, soul);
+      if (leak > 0 && split < 0.6){                                // light through the crack, wider with every beat
+        ctx.globalCompositeOperation = "lighter"; ctx.lineJoin = "round";
+        var kx = (GATE_ARCH.x1 - GATE_ARCH.x0) * GATE_S / 331, ky = (GATE_ARCH.base - GATE_ARCH.top) * GATE_S / 502;
+        [[16, "120,40,255", 0.3], [7, "190,110,255", 0.5], [2, "255,235,255", 0.9]].forEach(function(q){
+          ctx.strokeStyle = "rgba(" + q[1] + "," + (q[2] * leak * (1 - split / 0.6)).toFixed(3) + ")"; ctx.lineWidth = q[0] * (0.4 + leak);
+          ctx.beginPath();
+          GATE_CRACK.forEach(function(p, j){ ctx[j ? "lineTo" : "moveTo"](gateX(GATE_ARCH.x0) - camX + p[0] * kx, gateY(GATE_ARCH.top) + p[1] * ky); });
+          ctx.stroke();
+        });
+        ctx.globalCompositeOperation = "source-over";
+      }
+    }
+    ctx.restore();
+    ctx.drawImage(GATE_ART, gateX(0) - camX, gateY(0), size, GATE_H * GATE_S);
+    // moonlit mist round its foot, so the black hero stands out against the stone
+    ctx.save(); ctx.translate(cx, gateY(660)); ctx.scale(1, 0.62);
+    var mist = ctx.createRadialGradient(0, 0, 10, 0, 0, 190);
+    mist.addColorStop(0, "rgba(165,190,225," + (0.24 * (1 - split)).toFixed(3) + ")"); mist.addColorStop(0.6, "rgba(130,160,205," + (0.15 * (1 - split * 0.6)).toFixed(3) + ")"); mist.addColorStop(1, "rgba(110,140,190,0)");
+    ctx.fillStyle = mist; ctx.fillRect(-190, -190, 380, 380); ctx.restore();
+    if (n === all){                                               // the skull's and the monks' eyes wake with the soul, and stay lit
+      ctx.save(); ctx.globalCompositeOperation = "lighter";
+      var wake = Math.min(1, 0.72 + 0.12 * Math.sin(t * 0.05) + 0.28 * heartPump((t / heartPeriod(n)) % 1) + 0.4 * Math.max(leak, split));
+      GATE_EYES.forEach(function(e){
+        var ex = gateX(e[0]) - camX, ey = gateY(e[1]), R = e[2] * (0.85 + 0.25 * wake), eg = ctx.createRadialGradient(ex, ey, 0, ex, ey, R);
+        eg.addColorStop(0, "rgba(255,240,255," + wake.toFixed(3) + ")"); eg.addColorStop(0.16, "rgba(215,140,255," + (0.95 * wake).toFixed(3) + ")"); eg.addColorStop(0.42, "rgba(140,50,255," + (0.42 * wake).toFixed(3) + ")"); eg.addColorStop(1, "rgba(100,20,240,0)");
+        ctx.fillStyle = eg; ctx.fillRect(ex - R, ey - R, R * 2, R * 2);
+      });
+      ctx.restore();
+    }
+    // light on the steps in front, and motes drifting out
+    if (split > 0){
+      ctx.save(); ctx.globalCompositeOperation = "lighter";
+      ctx.translate(cx, gateY(748)); ctx.scale(1, 0.22);
+      var fl = ctx.createRadialGradient(0, 0, 5, 0, 0, 150);
+      fl.addColorStop(0, "rgba(170,90,255," + (0.55 * split).toFixed(3) + ")"); fl.addColorStop(1, "rgba(110,40,220,0)");
+      ctx.fillStyle = fl; ctx.fillRect(-150, -150, 300, 300); ctx.restore();
+      for (i = 0; i < 14; i++){
+        var k = (t * 0.006 + i / 14) % 1, side = i % 2 ? 1 : -1;
+        ctx.fillStyle = "rgba(225,185,255," + (split * Math.sin(k * Math.PI) * 0.9).toFixed(3) + ")";
+        ctx.beginPath(); ctx.arc(cx + side * (8 + i * 5) * (0.5 + k) + Math.sin(t * 0.03 + i) * 8, gateY(690) - k * (150 + i * 9), 1.3 + (i % 3) * 0.6, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    if (gateReadT > 0 && split === 0){                              // the words, burnt into the door one after the other
+      ctx.save(); ctx.textAlign = "center"; ctx.font = "17px 'Press Start 2P', monospace"; ctx.lineJoin = "round";
+      var age = GATE_READ - gateReadT, out = Math.min(1, gateReadT / 40);
+      ctx.fillStyle = "rgba(6,3,8," + (0.62 * out * Math.min(1, age / 20)).toFixed(3) + ")"; ctx.save(); gateArch(); ctx.clip(); ctx.fillRect(cx - 100, gateY(240), 200, 260); ctx.restore();
+      GATE_WORDS.forEach(function(w, j){
+        var q = Math.max(0, Math.min(1, (age - 10 - j * 22) / 16)), y = gateY(372) + j * 34, hot = Math.max(0, 1 - (age - 10 - j * 22) / 50);
+        if (q <= 0) return;
+        ctx.globalAlpha = q * out * (0.9 + 0.1 * Math.sin(t * 0.2 + j));
+        ctx.shadowColor = "rgba(255,60,30,1)"; ctx.shadowBlur = 14 + 14 * hot;
+        ctx.lineWidth = 5; ctx.strokeStyle = "#3a0806"; ctx.strokeText(w, cx, y);
+        ctx.fillStyle = hot > 0.4 ? "#fff0c8" : "#ff8a4a"; ctx.fillText(w, cx, y);
+      });
+      ctx.restore();
+    }
+    // the hearts: one for every piece he has
+    var pump = 0, last = [6, 44, 78, 106].filter(function(q){ return gateT >= q; }).pop();
+    if (gateT >= 0) pump = last === undefined ? 0 : Math.max(Math.exp(-(gateT - last) / 12), gateT > GATE_SPLIT ? 0.8 : 0);
+    else if (n) pump = heartPump((t / heartPeriod(n)) % 1);
+    if (n && HUMAN_HEART.red.ready){
+      drawGateBlood(n, pump, t);
+      ctx.globalCompositeOperation = "lighter";
+      for (i = 0; i < n; i++){
+        var hx = gateX(GATE_HEARTS[i][0]) - camX, hy = gateY(GATE_HEARTS[i][1]), hr = 40 + 16 * pump;
+        var hg = ctx.createRadialGradient(hx, hy, 2, hx, hy, hr);
+        hg.addColorStop(0, "rgba(255,40,34," + (0.22 + 0.3 * pump).toFixed(3) + ")"); hg.addColorStop(1, "rgba(200,10,20,0)");
+        ctx.fillStyle = hg; ctx.fillRect(hx - hr, hy - hr, hr * 2, hr * 2);
+      }
+      ctx.globalCompositeOperation = "source-over";
+      for (i = 0; i < n; i++){                                     // the living heart in place of the dead one, all leaning the same way as the stone ones
+        var hh = 98 * GATE_S * (1 + 0.09 * pump), hw = hh * 0.787 * (1 + 0.05 * pump);
+        ctx.drawImage(HUMAN_HEART.red, gateX(GATE_HEARTS[i][0]) - camX - hw / 2, gateY(GATE_HEARTS[i][1] - 4) - hh / 2, hw, hh);
+      }
+    }
+    ctx.restore();
+  }
+
   // Scenery that just sits on the ground (the village's dead): stage.props
   // = [[art, x, drawn height, flip?]], bottoms resting on the street.
   var PROP_ART = {};
@@ -13887,12 +14161,11 @@
   }
 
   function drawFinishGate(){
+    drawGreatGate();
     if (STAGES[stageIndex].vortex) drawVortex(STAGES[stageIndex].vortex);
     drawVortexExit();
     var arr = STAGES[stageIndex].arrival;
     if (arr !== undefined) drawGatePortal(arr, arrivalOpen());
-    var pz = STAGES[stageIndex].portal;
-    if (pz) drawGatePortal(pz.x, 1, pz.y);
     drawGatePortal(STAGES[stageIndex].finish);
     var fin = STAGES[stageIndex].finish;
     if (fin === undefined || !gateSealed()) return;
@@ -13979,10 +14252,10 @@
     ctx.restore();
   }
 
-  function drawGatePortal(fin, open, baseY){
+  function drawGatePortal(fin, open){
     if (fin === undefined) return;
     if (open === undefined) open = 1;
-    var cx = fin + 30 - camX, base = baseY === undefined ? GROUND_Y : baseY, w = 90, h = 170;
+    var cx = fin + 30 - camX, base = GROUND_Y, w = 90, h = 170;
     if (cx < -150 || cx > VW + 150) return;
     var t = timeAlive;
     ctx.save();
