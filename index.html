@@ -220,6 +220,34 @@
   button.textbtn.armed{ color:#ffb27a; border-color:#ff7a1f; }
   .pausepanel .hint{ font-size:11px; color:#8a6a55; margin:14px 0 0; }
   .mapbtn[hidden]{ display:none; }
+  /* the M menu: three tabs, MAP (drawn on the canvas), ITEMS and MEMORIES, in one frame */
+  .gamemenu{ position:absolute; inset:0; pointer-events:none; }
+  .gamemenu[hidden], .membook[hidden], .itembook[hidden]{ display:none; }
+  .menutabs{ position:absolute; top:3.4%; left:50%; transform:translateX(-50%); display:flex; gap:6px; }
+  .menutabs button{ pointer-events:auto; padding:clamp(7px,1.1vw,11px) clamp(8px,1.5vw,16px); border:1px solid #6b4a26; border-radius:8px; background:rgba(20,12,7,0.85);
+    color:#a98f6c; font:clamp(8px,1.15vw,11px)/1 'Press Start 2P', monospace; cursor:pointer; touch-action:manipulation; }
+  .menutabs button.on{ border-color:#f3d58e; background:#6a3412; color:#fff0cf; box-shadow:0 0 14px rgba(255,150,50,0.4); }
+  .menutabs button:disabled{ cursor:default; opacity:0.55; border-style:dashed; }
+  .membook{ position:absolute; left:5%; right:5%; top:13.5%; bottom:7%; display:flex; flex-direction:column; justify-content:center; gap:2.5%; }
+  .itembook{ position:absolute; left:6%; right:6%; top:16%; bottom:10%; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; gap:clamp(8px,1.6vw,18px); }
+  .itemcard{ display:flex; align-items:center; gap:4%; min-width:0; padding:2% 5%; border:2px solid #a0461c; border-radius:10px;
+    background:radial-gradient(circle at 20% 50%, rgba(255,170,90,0.16), transparent 55%), rgba(18,10,6,0.85); }
+  .itemcard .pic{ flex:0 0 32%; height:100%; display:flex; align-items:center; justify-content:center; }
+  .itemcard img{ max-width:100%; max-height:min(100%, 128px); object-fit:contain; filter:drop-shadow(0 0 10px rgba(255,200,130,0.35)); }
+  .itemcard b{ display:block; margin-bottom:8px; color:#fff0cf; font:clamp(8px,1.15vw,11px)/1.4 'Press Start 2P', monospace; }
+  .itemcard p{ margin:0; color:#e6d3b0; font:clamp(10px,1.4vw,14px)/1.35 'IBM Plex Sans', sans-serif; }
+  .itemcard.none{ justify-content:center; border:2px dashed #4a3020; background:rgba(18,10,6,0.6); color:#6b4a38; font:clamp(16px,2.6vw,26px) 'Press Start 2P', monospace; }
+  .membook .count{ margin:0; text-align:center; color:#ffc4d6; font:clamp(8px,1vw,10px)/1.3 'Press Start 2P', monospace; }
+  .memgrid{ display:grid; grid-template-columns:repeat(4,1fr); gap:clamp(6px,1.4vw,14px); }
+  button.memcard{ pointer-events:auto; position:relative; padding:0; aspect-ratio:16/12; overflow:hidden; border:2px solid #a0461c; border-radius:8px;
+    background:#120a06; cursor:pointer; touch-action:manipulation; }
+  button.memcard img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transform:scale(1.08); }
+  button.memcard span{ position:absolute; left:0; right:0; bottom:0; padding:16px 6px 6px; color:#fff1d8;
+    font:italic 600 clamp(11px,1.6vw,17px)/1.15 "Cormorant Garamond", Georgia, serif; text-shadow:0 1px 3px #000;
+    background:linear-gradient(transparent, rgba(10,4,3,0.88)); }
+  button.memcard:hover, button.memcard:focus{ outline:none; border-color:#ffd690; box-shadow:0 0 16px rgba(255,150,50,0.55); }
+  button.memcard:disabled{ cursor:default; border:2px dashed #4a3020; box-shadow:none; color:#6b4a38; font:clamp(16px,2.6vw,26px) 'Press Start 2P', monospace; }
+  html.gamemenuon .touchpad, html.gamemenuon .touchpad .tbtn, html.trainmenu .touchpad .tbtn, html.paused .touchpad .tbtn, html.cutscene .touchpad .tbtn{ visibility:hidden !important; }     /* FIRE and DASH set their own visibility */
   /* full screen on a computer: the button (and F) puts just the game on the
      whole screen, letterboxed to keep its 16:9 shape */
   .fsbtn{ right:calc(12.5% - 84px); display:flex; align-items:center; justify-content:center; }
@@ -233,6 +261,7 @@
     --ox:calc((100vw - var(--cw)) / 2); --oy:calc((100vh - var(--ch)) / 2); }
   .stage:fullscreen #game{ position:absolute; left:var(--ox); top:var(--oy); width:var(--cw); height:var(--ch); }
   /* keep the round buttons on the picture, not in the black bars */
+  .stage:fullscreen .gamemenu{ inset:auto; left:var(--ox); top:var(--oy); width:var(--cw); height:var(--ch); }
   .stage:fullscreen .mutebtn{ top:calc(var(--oy) + var(--ch) * 0.03); right:calc(var(--ox) + var(--cw) * 0.125); }
   .stage:fullscreen .godbtn{ right:calc(var(--ox) + var(--cw) * 0.125 + 42px); }
   .stage:fullscreen .mapbtn{ right:calc(var(--ox) + var(--cw) * 0.125 + 84px); }
@@ -543,7 +572,7 @@
       <!-- TESTING ONLY: god mode toggle, remove for the final version -->
       <button class="mutebtn godbtn" id="godBtn" type="button" aria-label="Toggle god mode">GOD</button>
       <button class="mutebtn pausebtn" id="pauseBtn" type="button" aria-label="Pause">&#10074;&#10074;</button>
-      <button class="mutebtn mapbtn" id="mapBtn" type="button" aria-label="World map" hidden>&#128506;</button>
+      <button class="mutebtn mapbtn" id="mapBtn" type="button" aria-label="Map, items and memories" hidden>&#128506;</button>
       <button class="mutebtn fsbtn" id="fsBtn" type="button" aria-label="Full screen" title="Full screen (F)">
         <svg class="fs-in" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M1 6V1h5M10 1h5v5M15 10v5h-5M6 15H1v-5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
         <svg class="fs-out" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 1v5H1M15 6h-5V1M10 15v-5h5M1 10h5v5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
@@ -576,6 +605,18 @@
         <video id="introVideo" src="assets/intro.mp4?v=2" playsinline preload="auto" hidden></video>
         <video id="endVideo" src="assets/ending.mp4?v=2" playsinline preload="none" hidden></video>
         <button class="skipbtn" id="skipVideoBtn" type="button">SKIP &#9654;&#9654;</button>
+      </div>
+      <div class="gamemenu" id="gameMenu" hidden>
+        <div class="menutabs">
+          <button type="button" id="tabMap">MAP</button>
+          <button type="button" id="tabItems">ITEMS</button>
+          <button type="button" id="tabMemories">MEMORIES</button>
+        </div>
+        <div class="itembook" id="itemBook" hidden></div>
+        <div class="membook" id="memoryBook" hidden>
+          <p class="count" id="memoryCount"></p>
+          <div class="memgrid" id="memoryGrid"></div>
+        </div>
       </div>
       <div class="overlay" id="trainMenu" hidden>
         <div class="trainbar" role="dialog" aria-label="Midnight Train: choose a station">
@@ -625,7 +666,7 @@
     <div class="ctrl"><span class="key">X</span> fire form (4+ imps)</div>
     <div class="ctrl"><span class="key">SHIFT</span> dash (once found)</div>
     <div class="ctrl"><span class="key">R</span> restart</div>
-    <div class="ctrl"><span class="key">M</span> map (once found)</div>
+    <div class="ctrl"><span class="key">M</span> map, items and memories</div>
     <div class="ctrl"><span class="key">N</span> mute</div>
     <div class="ctrl"><span class="key">P</span> pause</div>
     <div class="ctrl"><span class="key">F</span> full screen</div>
@@ -2208,7 +2249,7 @@
       backdrop: "village",
       tiles: "village",             // its cobbled street art instead of the lava rock
       music: "village",             // its own track (village_music.mp3)
-      exits: { left: 39 },          // Farmer Grove, once its fence is broken from the other side; the east end is a wall: the vortex is the way on
+      exits: { left: 39 },          // Farmer Grove, once its fence is broken from the other side; the east end is a wall: the vortex is the way on, the first time
       fenceLeft: true,
       vortex: { x: 3430, to: 0 },   // swirling portal (centre x) into Moonlit Ridge
       // the villagers who didn't make it: [art, x, height, flip]
@@ -4662,7 +4703,7 @@
     ctx.restore();
   }
 
-  // Sweet heal demo: the hero swings at an imp five times; five pips fill,
+  // Healing Aura demo: the hero swings at an imp five times; five pips fill,
   // then a "+1" floats up and the flask gains a notch.
   var HEAL_DEMO_LOOP = 160, HEAL_DEMO_SWINGS = [16, 36, 56, 76, 96];
   function drawHealDemo(c, x, y){
@@ -4834,6 +4875,12 @@
     ctx.restore();
   }
 
+  function cardItem(key, x){                      // the item itself, in the card's top corners
+    var a = itemOf(key).art, y = 50 + 8;
+    if (!a.ready) return;
+    var h = 52, w = h * a.naturalWidth / a.naturalHeight;
+    ctx.drawImage(a, x + 34 - w / 2, y, w, h);
+  }
   function drawAbilityCard(){
     var c = abilityCard;
     if (!c || c.state === "pending") return;
@@ -4857,12 +4904,13 @@
       ctx.textAlign = "center";
       ctx.fillStyle = "#d8c2ff";
       ctx.font = "10px 'Press Start 2P', monospace";
-      ctx.fillText("NEW ABILITY", VW/2, y + 26);
+      ctx.fillText("NEW ITEM", VW/2, y + 26);
+      cardItem("shield", x);
       ctx.fillStyle = "#f4ecff";
       ctx.shadowColor = "rgba(170,110,255,0.9)";
       ctx.shadowBlur = 12;
-      ctx.font = "20px 'Press Start 2P', monospace";
-      ctx.fillText("FORCE FIELD", VW/2, y + 54);
+      ctx.font = "16px 'Press Start 2P', monospace";
+      ctx.fillText("SHIELD GENERATOR", VW/2, y + 54);
       ctx.shadowBlur = 0;
       drawFieldDemo(c, x, y);
       ctx.fillStyle = "#e6daf7";
@@ -4897,12 +4945,13 @@
       ctx.textAlign = "center";
       ctx.fillStyle = "#ffc4e6";
       ctx.font = "10px 'Press Start 2P', monospace";
-      ctx.fillText("NEW ABILITY", VW/2, y + 26);
+      ctx.fillText("NEW ITEM", VW/2, y + 26);
+      cardItem("heal", x);
       ctx.fillStyle = "#fff0f8";
       ctx.shadowColor = "rgba(255,110,190,0.9)";
       ctx.shadowBlur = 12;
       ctx.font = "20px 'Press Start 2P', monospace";
-      ctx.fillText("SWEET HEAL", VW/2, y + 54);
+      ctx.fillText("HEALING AURA", VW/2, y + 54);
       ctx.shadowBlur = 0;
       drawHealDemo(c, x, y);
       ctx.fillStyle = "#f7dcec";
@@ -5306,14 +5355,15 @@
       canDash:false, dashes:0, dashT:0, dashCd:0, airDashUsed:false, dashTrail:[],
       potions:{}, human:false,
       wallHits:0, wallHitCd:0, wallBreakT:-1, wallGone:false,  // the Frozen Den's breakable ice wall
-      hasForceField:false, ffKills:0, ffT:0,                   // Itay's heart: a force field every third kill
+      hasForceField:false, ffKills:0, ffT:0,                   // Itay's shield generator: a force field every third kill
       canDeflect:false, deflects:0,                           // the Inferno Lord's heart: a well-timed hit sends shots back
+      memories:{},                                            // the memories he has back, by number (the memory book)
       pieces:{},                                              // the pieces of his human heart taken so far (HEART_PIECES keys)
-      hasHeal:false, healHits:0, heals:0,                     // Agam's heart: heal 1 for every 5 sword hits
-      crystalHits:0, crystalCd:0, crystalT:-1, crystalGone:false, barricadeGone:false, fenceHits:0, fenceCd:0, fenceJolt:0, fenceGone:false, bridgeDown:false, plunge:null   // Glacier Falls' breakable crystals
+      hasHeal:false, healHits:0, heals:0,                     // Agam's healing aura: heal 1 for every 5 sword hits
+      crystalHits:0, crystalCd:0, crystalT:-1, crystalGone:false, barricadeGone:false, fenceHits:0, fenceCd:0, fenceJolt:0, fenceGone:false, vortexGone:false, bridgeDown:false, plunge:null   // Glacier Falls' breakable crystals
     };
     checkpoint = null; checkpointDue = 0; checkpointNoteT = 0; memoryDue = null;
-    mapOpen = false;
+    mapOpen = false; syncGameMenu();
     itemCard = null;
     syncMapBtn();
     abilityCard = null;
@@ -6099,7 +6149,7 @@
     arenaFrozen = c.arenaFrozen; freezeT = c.freezeT; heart = c.heart; iceHeart = c.iceHeart;
     portalShut = c.portalShut; endingPlayed = c.endingPlayed; cathedralDawn = c.cathedralDawn;
     arrivalT = -1; checkpointDue = 0; checkpointNoteT = 0; memoryDue = null;
-    abilityCard = null; itemCard = null; mapOpen = false; shake = 0;
+    abilityCard = null; itemCard = null; mapOpen = false; syncGameMenu(); shake = 0;
     player = c.player;
     player.hp = player.maxHp; player.fillShown = 1;       // always back with a full flask
     stageState.forEach(function(st){                      // an altar saved while still rising is simply up
@@ -6350,6 +6400,7 @@
     if (!pt || player.potions[stageIndex] || gameState !== "playing" || potionShown() < 1) return;
     if (!intersects(player, potionBox(pt))) return;
     player.potions[stageIndex] = true;
+    syncMapBtn();
     growFlask(player);
     player.hp = player.maxHp;
     player.invuln = Math.max(player.invuln, 30);
@@ -6434,15 +6485,22 @@
   var itemCard = null;      // "new item" card after picking up the map: { t }
   function mapKey(index){ return index === 2 || index === FROST_STAGE ? "boss" : String(index); }
 
+  // The M menu (mapOpen): three tabs, the map, his items and his memories. It can
+  // be opened once he has any of them; until he finds the map, that tab is shut.
+  var menuTab = "map", MENU_TABS = ["map", "items", "memories"];
+  function hasItems(){ return ITEMS.some(function(q){ return q.has(); }); }
+  function hasMenu(){ return !!player && (player.hasMap || hasItems() || memoriesHad() > 0); }
   function toggleMap(){
-    if (!player || !player.hasMap || gameState !== "playing" || trainMenuOpen()) return;
+    if (!hasMenu() || gameState !== "playing" || trainMenuOpen()) return;
     mapOpen = !mapOpen;
     itemCard = null;
     SFX.play(mapOpen ? "ability" : "swing", 0.6);
+    if (mapOpen) setMenuTab(player.hasMap ? "map" : hasItems() ? "items" : "memories");
+    else { syncGameMenu(); canvas.focus(); }
   }
   function syncMapBtn(){
     var b = document.getElementById("mapBtn");
-    if (b) b.hidden = !(player && player.hasMap);
+    if (b) b.hidden = !hasMenu();
   }
   document.getElementById("mapBtn").addEventListener("click", function(e){
     e.stopPropagation(); toggleMap(); this.blur();
@@ -6678,6 +6736,11 @@
 
   // menu: the same map as the Midnight Train's (openTrainMenu): every station
   // you can use is on it, the rest is dimmed, and the line lights up as far as the pick.
+  function menuHint(){
+    if (padMode) return "L1 / R1: SWITCH TAB     " + (menuTab === "memories" && memoriesHad() ? "CROSS: PLAY     " : "") + "CIRCLE: CLOSE";
+    if (root.classList.contains("touch")) return (menuTab === "memories" && memoriesHad() ? "TAP A MEMORY TO PLAY IT     " : "") + "TAP THE MAP BUTTON TO CLOSE";
+    return "TAB: SWITCH     " + (menuTab === "memories" && memoriesHad() ? "ENTER: PLAY     " : "") + "M: CLOSE";
+  }
   function drawWorldMap(menu){
     var visited = player.visited, here = mapKey(stageIndex), riding = STAGES[stageIndex].ride;
     if (riding){ var q0 = stageState[stageIndex].ride; here = mapKey(q0 ? q0.from : TOWN); }   // aboard the train: shown at the station it left
@@ -6691,12 +6754,11 @@
       minX = Math.min(minX, r.x); minY = Math.min(minY, r.y);
       maxX = Math.max(maxX, r.x + r.w); maxY = Math.max(maxY, r.y + r.h);
     });
-    // the panel grows to fit what's been explored (title above, hint below),
-    // shrinking the map once it would no longer fit on screen
+    // the map shrinks once it would no longer fit in the frame (tabs above, hint below)
     var HEART_ROW = 62;                                        // under the map: his heart
     var S = Math.min(1, 860 / (maxX - minX), (VH - 16 - 110 - HEART_ROW) / (maxY - minY));
     var mapH = (maxY - minY) * S;
-    var pw = Math.max(600, (maxX - minX) * S + 60), ph = menu ? VH - 16 : Math.max(330, mapH + 110 + HEART_ROW);
+    var pw = menu ? Math.max(600, (maxX - minX) * S + 60) : 924, ph = VH - 16;      // (the M menu's frame is the same for both tabs)
     var px = VW/2 - pw/2, py = VH/2 - ph/2;
     ctx.save();
     ctx.fillStyle = "rgba(0,0,0,0.5)";
@@ -6714,8 +6776,13 @@
     ctx.textAlign = "center";
     ctx.fillStyle = "#f3d58e";
     ctx.font = "14px 'Press Start 2P', monospace";
-    ctx.fillText(menu ? "MIDNIGHT TRAIN" : "WORLD MAP", VW/2, py + 34);
-    if (menu){ ctx.fillStyle = "#e6d3b0"; ctx.font = "10px 'Press Start 2P', monospace"; ctx.fillText("WHERE TO?", VW/2, py + 56); }
+    if (!menu && menuTab !== "map"){                          // the cards are on the page above (fillItems, fillMemoryBook)
+      ctx.fillStyle = "rgba(230,211,176,0.85)"; ctx.font = "8px 'Press Start 2P', monospace";
+      ctx.fillText(menuHint(), VW/2, py + ph - 14);
+      ctx.restore();
+      return;
+    }
+    if (menu){ ctx.fillText("MIDNIGHT TRAIN", VW/2, py + 34); ctx.fillStyle = "#e6d3b0"; ctx.font = "10px 'Press Start 2P', monospace"; ctx.fillText("WHERE TO?", VW/2, py + 56); }
 
     var ox = px + (pw - (maxX - minX) * S) / 2 - minX * S, oy = py + 66 + (ph - 110 - HEART_ROW - mapH) / 2 - minY * S;
     // the shadow realm: a violet haze and a name over its lonely corner
@@ -6810,6 +6877,14 @@
       ctx.fillStyle = hg; ctx.fillRect(hx - hh, hy - hh, hh * 2, hh * 2);
       humanHeart(ctx, hx, hy, hh, got ? 1 : 0);
     });
+    ITEMS.forEach(function(q){                                  // and the item two of them leave instead
+      if (!q.boss || !visited[mapKey(q.boss)] || !q.art.ready) return;
+      var r = MAP_ROOMS[mapKey(q.boss)], ih = Math.max(18, 38 * S), iw = ih * q.art.naturalWidth / q.art.naturalHeight, x = ox + (r.x + r.w) * S - ih * 0.1, y = oy + r.y * S - ih * 0.1;
+      ctx.save();
+      if (!q.has()) ctx.globalAlpha = 0.4;
+      ctx.drawImage(q.art, x - iw / 2, y - ih / 2, iw, ih);
+      ctx.restore();
+    });
     // and the heart itself, coming back to life
     var hn = heartCount(player.pieces), hrow = py + ph - 62;
     drawHisHeart(ctx, VW/2 - 82, hrow, 66, hn, timeAlive);
@@ -6850,7 +6925,7 @@
 
     ctx.fillStyle = "rgba(230,211,176,0.85)";
     ctx.font = "8px 'Press Start 2P', monospace";
-    if (!menu) ctx.fillText(padMode ? "PRESS CIRCLE TO CLOSE" : root.classList.contains("touch") ? "TAP THE MAP BUTTON TO CLOSE" : "PRESS M TO CLOSE", VW/2, py + ph - 18);
+    if (!menu) ctx.fillText(menuHint(), VW/2, py + ph - 14);
     ctx.textAlign = "left";
     ctx.restore();
   }
@@ -6868,6 +6943,7 @@
     if (memory){ memoryKey(code); return; }
     if (cutscene){ if (code === "Escape" || code === "Enter" || code === "Space") endEnding(); return; }
     if (trainMenuOpen()){ trainMenuKey(code); return; }
+    if (mapOpen){ menuKey(code); return; }
     if (transformT >= 0 && gameState === "playing") return;   // hold still while changing
     if (player && player.plunge && gameState === "playing" && ["KeyP", "Escape", "KeyM", "KeyF"].indexOf(code) < 0) return;   // falling: nothing to be done about it
     if ((code === "ArrowDown" || code === "KeyS") && !keys[code]){      // a new press, not one held down
@@ -6889,8 +6965,7 @@
     if (code === "KeyM") toggleMap();
     if (code === "KeyF" && !root.classList.contains("touch")) toggleFullscreen();
     if (code === "ShiftLeft" || code === "ShiftRight" || code === "KeyC") tryDash();
-    if (code === "Escape" && mapOpen) toggleMap();
-    else if (code === "KeyP" || code === "Escape") togglePause();
+    if (code === "KeyP" || code === "Escape") togglePause();
   }
   function releaseKey(code){
     keys[code] = false;
@@ -6920,6 +6995,13 @@
     if (trainMenuOpen()){
       if (e.code !== "Tab") e.preventDefault();
       if (!e.repeat) trainMenuKey(e.code);
+      return;
+    }
+    if (mapOpen){
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      e.preventDefault();
+      if (e.code === "Tab" && e.shiftKey){ otherTab(-1); return; }
+      if (!e.repeat) menuKey(e.code);
       return;
     }
     if (WATCHED.indexOf(e.code) !== -1) e.preventDefault();
@@ -7155,7 +7237,13 @@
       else if (hit[1] || hit[9]) trainMenuKey("Escape");
       return;
     }
-    if (mapOpen){ if (hit[1] || hit[8] || hit[9] || hit[17]) toggleMap(); return; }
+    if (mapOpen){
+      if (hit[4] || hit[5]) otherTab(hit[4] ? -1 : 1);
+      else if (hit[1] || hit[8] || hit[9] || hit[17]) toggleMap();
+      else if (hit[0]) menuKey("Enter");
+      else ["l", "r", "u", "d"].forEach(function(k, i){ if (dh[k]) menuKey(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"][i]); });
+      return;
+    }
     if (hit[3] && canSkipRide()){ skipRide(); return; }
 
     if (d.l && !keys.ArrowLeft) pressKey("ArrowLeft");    // still held after a menu or a fall: carry on walking
@@ -7360,14 +7448,26 @@
   var HEART_PIECES = [
     { key: "magma",  stage: 2, memory: true },
     { key: "frost",  stage: 7, memory: true },
-    { key: "itay",   stage: 13 },                       // only the force field
-    { key: "queen",  stage: 14 },                       // only the heal
     { key: "earth",  stage: 19, memory: true },
     { key: "lord",   stage: 25 },                       // only the deflecting
     { key: "king",   stage: 29, memory: true },
     { key: "outlaw", stage: 36, memory: true },
     { key: "straw",  stage: 49, memory: 3 }             // always the same one: her, laughing in the wheat
   ];
+  // Itay and Agam leave an item instead of a heart. Everything he has found is on
+  // the menu's ITEMS tab (fillItems). boss: the stage whose boss drops it.
+  var ITEMS = [
+    { key: "shield", name: "SHIELD GENERATOR", art: loadArt("assets/item_shield.png"), src: "assets/item_shield.png", boss: 13, has: function(){ return player.hasForceField; },
+      text: function(){ return "Every third kill raises a force field around you for 5 seconds. Whatever touches it gets a shock."; } },
+    { key: "heal", name: "HEALING AURA", art: loadArt("assets/item_heal.png"), src: "assets/item_heal.png", boss: 14, has: function(){ return player.hasHeal; },
+      text: function(){ return "Every fifth sword hit you land heals you by 1."; } },
+    { key: "map", name: "WORLD MAP", src: "assets/map_scroll.png", has: function(){ return player.hasMap; },
+      text: function(){ return "Shows every place you\u2019ve been. It\u2019s on the MAP tab."; } },
+    { key: "flask", name: "LIFE FLASKS", src: "assets/item_flask.png", has: function(){ return flasksHad() > 0; },
+      text: function(){ return "You have " + flasksHad() + ". Each one adds a hit of life."; } }
+  ];
+  function flasksHad(){ return Object.keys(player.potions).filter(function(k){ return player.potions[k]; }).length; }
+  function itemOf(key){ return ITEMS.filter(function(q){ return q.key === key; })[0]; }
   var HEART_MEMORIES = [1, 2, 6, 7, 8];                         // which of MEMORIES (counting from 1); the rest belong to places (stage.look) or to one boss
   var HUMAN_HEART = { dead: loadArt("assets/human_heart_dead.png"), red: loadArt("assets/human_heart_red.png") };
   // Just the picture, h tall, k (0..1) of the way from dead to alive.
@@ -7380,7 +7480,7 @@
   }
   function heartCount(have){ return HEART_PIECES.filter(function(q){ return have[q.key]; }).length; }
   // How long a beat lasts, in frames: slow and faint with one piece, quick and strong with all.
-  function heartPeriod(n){ return 104 - 7 * n; }
+  function heartPeriod(n){ return 104 - 63 * n / HEART_PIECES.length; }
   function heartPump(p){                                        // lub-dub: 0..1 through the beat (p 0..1)
     function bump(at, w){ var d = (p - at) / w; return Math.exp(-d * d); }
     return bump(0.12, 0.055) + 0.6 * bump(0.36, 0.06);
@@ -7474,11 +7574,12 @@
     });
   }
   function takePiece(key){
-    if (player.pieces[key]) return;
+    if (!key || player.pieces[key]) return;                      // (no key: Itay's and Agam's are items)
     var n = nextHeartMemory(key);
     player.pieces[key] = true;
     if (!HEART_PIECES.some(function(q){ return q.key === key && q.memory; })) return;     // this one gives only its ability
     memoryDue = { key: key, n: n, t: 42 };
+    player.memories[n] = true;
     var pre = new Image(); pre.src = MEMORIES[n - 1].pic.img;         // start fetching it during the burst
     loadMemoryVid(MEMORIES[n - 1]);
   }
@@ -7489,6 +7590,8 @@
   }
   function playMemory(key, n){                                   // key: the piece of heart that brought it, if one did
     var M = MEMORIES[n - 1], clear = (n - 1) / (MEMORIES.length - 1);
+    player.memories[n] = true;
+    syncMapBtn();
     cutscene = true;
     releaseAllKeys();
     music().pause();
@@ -7520,7 +7623,7 @@
     root.classList.remove("cutscene");
     releaseAllKeys();
     if (gameState === "playing") resumeMusic();
-    canvas.focus();
+    if (mapOpen) fillMemoryBook(); else canvas.focus();         // it may have been played from the memories tab
   }
   function memoryKey(code){                  // not Space: you're often still swinging as it starts
     if (memory && memory.t + memory.wait > 0.6 && (code === "Escape" || code === "Enter")) endMemory();
@@ -7661,10 +7764,95 @@
       document.getElementById("resumeBtn").focus();
     } else {
       resumeMusic();
-      canvas.focus();
+      if (mapOpen && menuTab === "memories") fillMemoryBook(); else canvas.focus();
     }
   }
   function togglePause(){ setPaused(!paused); }
+
+  // ---------- The memories tab ----------
+  // Every memory he has back (player.memories), in order, to play again; the
+  // ones still missing are blank. The early ones stay as hazy as he remembers
+  // them. Its frame is drawn on the canvas like the map's (drawWorldMap).
+  var memoryBookAt = null;                                     // the one last played
+  function memoriesHad(){ return MEMORIES.filter(function(M, i){ return player.memories[i + 1]; }).length; }
+  function tabButton(k){ return document.getElementById({ map: "tabMap", items: "tabItems", memories: "tabMemories" }[k]); }
+  function syncGameMenu(){                                     // show what mapOpen and menuTab say
+    document.getElementById("gameMenu").hidden = !mapOpen;
+    document.getElementById("itemBook").hidden = menuTab !== "items";
+    document.getElementById("memoryBook").hidden = menuTab !== "memories";
+    document.documentElement.classList.toggle("gamemenuon", mapOpen);
+    MENU_TABS.forEach(function(k){ tabButton(k).classList.toggle("on", k === menuTab); });
+    tabButton("map").disabled = !player.hasMap;
+    if (!mapOpen) memoryBookAt = null;
+  }
+  function setMenuTab(tab){
+    if (tab === "map" && !player.hasMap) return;
+    menuTab = tab;
+    syncGameMenu();
+    if (tab === "items") fillItems();
+    if (tab === "memories") fillMemoryBook(); else canvas.focus();
+  }
+  function otherTab(d){                                        // the next one along, round the end
+    var n = MENU_TABS.length, i = MENU_TABS.indexOf(menuTab);
+    do i = (i + d + n) % n; while (MENU_TABS[i] === "map" && !player.hasMap);
+    setMenuTab(MENU_TABS[i]);
+    SFX.play("swing", 0.4);
+  }
+  function fillItems(){
+    var book = document.getElementById("itemBook");
+    book.textContent = "";
+    ITEMS.forEach(function(q){
+      var c = document.createElement("div");
+      c.className = "itemcard";
+      if (q.has()){
+        var pic = document.createElement("div"), im = document.createElement("img"), t = document.createElement("div"), b = document.createElement("b"), p = document.createElement("p");
+        pic.className = "pic"; im.alt = ""; im.src = q.src; pic.appendChild(im);
+        b.textContent = q.name; p.textContent = q.text(); t.appendChild(b); t.appendChild(p);
+        c.appendChild(pic); c.appendChild(t);
+      } else { c.className += " none"; c.textContent = "?"; }
+      book.appendChild(c);
+    });
+  }
+  function fillMemoryBook(){
+    var had = memoriesHad(), pick = null, grid = document.getElementById("memoryGrid");
+    document.getElementById("memoryCount").textContent = had === MEMORIES.length ? "HE REMEMBERS EVERYTHING" : had + " OF " + MEMORIES.length + " REMEMBERED";
+    grid.textContent = "";
+    MEMORIES.forEach(function(M, i){
+      var n = i + 1, b = document.createElement("button"), vague = 1 - i / (MEMORIES.length - 1);
+      b.type = "button"; b.className = "memcard";
+      if (player.memories[n]){
+        var im = document.createElement("img"), line = document.createElement("span");
+        im.alt = ""; im.src = M.pic.img;
+        im.style.filter = "blur(" + (2.6 * Math.pow(vague, 1.7)).toFixed(1) + "px) saturate(" + (1 - 0.6 * vague).toFixed(2) + ")";
+        line.textContent = M.line + (M.then ? M.then[1] : "");
+        b.appendChild(im); b.appendChild(line);
+        b.addEventListener("click", function(){ memoryBookAt = n; playMemory(null, n); });
+        if (!pick || n === memoryBookAt) pick = b;
+      } else { b.disabled = true; b.textContent = "?"; b.setAttribute("aria-label", "Not remembered yet"); }
+      grid.appendChild(b);
+    });
+    if (pick) pick.focus(); else canvas.focus();
+  }
+  // the arrows (and the controller) go from card to card, skipping the blank ones
+  function bookMove(dx, dy){
+    var all = [].slice.call(document.getElementById("memoryGrid").children), at = all.indexOf(document.activeElement), best = null;
+    if (at < 0){ if (dx < 0 || !memoriesHad()){ if (dx) otherTab(dx); return; } all.some(function(b){ if (!b.disabled) b.focus(); return !b.disabled; }); return; }
+    if (dx){ for (var i = at + dx; all[i]; i += dx) if (!all[i].disabled){ all[i].focus(); return; } if (dx < 0) otherTab(-1); return; }
+    function off(j){ return Math.abs(j % 4 - at % 4); }
+    all.forEach(function(b, j){ if (j >> 2 === (at >> 2) + dy && !b.disabled && (best === null || off(j) < off(best))) best = j; });
+    if (best !== null) all[best].focus();
+  }
+  function menuKey(code){                                      // everything while the menu is open
+    var mem = menuTab === "memories", m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[code];
+    if (code === "KeyM" || code === "Escape") toggleMap();
+    else if (code === "KeyP") togglePause();
+    else if (code === "KeyF" && !root.classList.contains("touch")) toggleFullscreen();
+    else if (code === "Tab") otherTab(1);
+    else if (m && mem) bookMove(m[0], m[1]);
+    else if (code === "ArrowLeft" || code === "ArrowRight") otherTab(code === "ArrowLeft" ? -1 : 1);
+    else if (mem && (code === "Enter" || code === "Space") && document.activeElement.className === "memcard") document.activeElement.click();
+  }
+  MENU_TABS.forEach(function(k){ tabButton(k).addEventListener("click", function(){ setMenuTab(k); }); });
 
   pauseBtn.addEventListener("click", function(e){ e.stopPropagation(); setPaused(true); this.blur(); });
   document.getElementById("resumeBtn").addEventListener("click", function(){ setPaused(false); });
@@ -7720,6 +7908,7 @@
   function jumpToStage(i){
     var p = player;
     if (STAGES[i].prologue && !TEST_ALL){ loadStage(i, "left"); return; }   // where the game starts anyway
+    p.vortexGone = !STAGES[i].vortex;
     if (i >= 3){ p.canDoubleJump = true; arenaFrozen = true; p.pieces.magma = true; }      // golem beaten
     if (i >= 4 && !STAGES[i].mapItem) p.hasMap = true;            // leave the scroll to find in the Frozen Den
     if (i >= 8){                                                   // frost wyrm beaten
@@ -7744,6 +7933,9 @@
       p.maxHp = 4 + extra; p.bigFlask = true;
       p.flaskFrom = p.flaskTo = Math.min(FLASK_CAP, p.maxHp) - 4; p.flaskGrowT = FLASK_GROW + 200;
     }
+    HEART_MEMORIES.slice(0, HEART_PIECES.filter(function(q){ return q.memory === true && p.pieces[q.key]; }).length).forEach(function(n){ p.memories[n] = true; });
+    HEART_PIECES.forEach(function(q){ if (q.memory > 1 && p.pieces[q.key]) p.memories[q.memory] = true; });
+    if (TEST_ALL) STAGES.forEach(function(st, k){ if (st.look && k !== i) p.memories[st.look.memory] = true; });
     p.hp = p.maxHp; p.fillShown = 1;
     for (var k = 0; k <= i; k++){ if (k < 9 || i >= 9 || TEST_ALL) p.visited[mapKey(k)] = true; }
     syncMapBtn();
@@ -7965,7 +8157,7 @@
     timeAlive += dt;
     if (transformT >= 0 || transformParts.length) updateTransform(dt);
     if (transformT >= 0 || vortexEnterT >= 0 || pullingIn() || player.plunge) releaseAllKeys();
-    if (STAGES[stageIndex].vortex && updateVortex(dt)) return;
+    if (STAGES[stageIndex].vortex && !player.vortexGone && updateVortex(dt)) return;
     // a boss's own track starts as soon as it comes into view; the golem's
     // and the wyrm's stop when they die (the knight's stops when the ending plays)
     var btrack = bossTrackFor(boss);
@@ -8739,8 +8931,8 @@
     ctx.restore();
   }
 
-  // ---------- Force field (from Itay's heart) ----------
-  // Once you've taken Itay's heart, every third kill throws a crackling
+  // ---------- Force field (from Itay's shield generator) ----------
+  // Once you've taken his shield generator, every third kill throws a crackling
   // violet force field around you for 5 seconds. Anything that touches it
   // gets a purple shock: one hit, then a second's grace before it can be
   // shocked again, flickering purple and white the whole time.
@@ -8922,7 +9114,7 @@
       ctx.restore();
     }
   }
-  // Agam's heart: every 5th sword hit that lands (on an enemy or a boss)
+  // Agam's healing aura: every 5th sword hit that lands (on an enemy or a boss)
   // heals 1. Five pink pips under the flask count toward the next one.
   var HEAL_EVERY = 5;
   var healPops = [];
@@ -9012,10 +9204,6 @@
     QUEEN_SPRITES[f[0]] = loadArt("assets/queen_" + f[0] + ".webp", { ax: f[1] });
   });
   var queenHearts = [], queenRollers = [];
-  // her own heart, left behind when she's beaten: a squishy candy heart
-  var QUEEN_HEART = { beat: [], roll: [] }, QUEEN_HEART_S = 0.6;
-  [0, 1, 2, 3, 4].forEach(function(i){ QUEEN_HEART.beat.push(loadArt("assets/queen_heart_beat" + i + ".webp")); });
-  [0, 1, 2, 3, 4, 5].forEach(function(i){ QUEEN_HEART.roll.push(loadArt("assets/queen_heart_roll" + i + ".webp")); });
 
   function makeQueen(stage){
     return {
@@ -10428,12 +10616,6 @@
    "blast0", "blast1", "blast2", "blast3", "blast4",
    "jet0", "jet1", "jet2", "jet3", "jet4"].forEach(function(n){ ITAY_SPRITES[n] = loadArt("assets/itay_" + n + ".webp"); });
   var labBolts = [], labWaves = [];
-  // his heart: a clockwork heart that drops when he teleports out, rolls
-  // across the floor and settles there beating (frames from the user's sheet)
-  var TECH_HEART = { beat: [], roll: [] };
-  [0, 1, 2, 3, 4].forEach(function(i){ TECH_HEART.beat.push(loadArt("assets/itay_heart_beat" + i + ".webp")); });
-  [0, 1, 2, 3, 4, 5].forEach(function(i){ TECH_HEART.roll.push(loadArt("assets/itay_heart_roll" + i + ".webp")); });
-  var TECH_HEART_S = 0.42;
   // the Earth Golem's heart: roots, moss and stone, glowing amber in its veins
   var EARTH_HEART = { beat: [], roll: [] }, EARTH_HEART_S = 0.66;
   [0, 1, 2, 3, 4].forEach(function(i){ EARTH_HEART.beat.push(loadArt("assets/earth_heart_beat" + i + ".webp")); });
@@ -10784,8 +10966,8 @@
     if (h.straw) return { frames: STRAW_HEART, S: 0.46, bright: 1.15, sparks: ["255,220,120", "220,160,70", "140,95,45"], glow: "255,190,80", edge: "200,110,30", text: "#ffeeb8", halo: "rgba(240,170,50,0.9)", tumble: true };
     if (h.outlaw) return { frames: OUTLAW_HEART, S: BOSS_HEART_S, sparks: ["255,200,110", "210,120,50", "120,80,50"], glow: "255,160,70", edge: "190,80,30", text: "#ffe0b0", halo: "rgba(230,120,40,0.9)", bright: 1.25 };
     if (h.earth) return { frames: EARTH_HEART, S: EARTH_HEART_S, sparks: ["255,170,80", "140,100,60", "170,210,120"], glow: "255,170,80", edge: "220,120,40", text: "#ffe2bf", halo: "rgba(255,140,50,0.9)", bright: 1.3 };   // brighter: lifts it out of the dark cave
-    if (h.sweet) return { frames: QUEEN_HEART, S: QUEEN_HEART_S, sparks: ["255,160,220", "255,235,150", "170,220,255"], glow: "255,200,235", edge: "255,170,220", text: "#ffe0f4", halo: "rgba(255,110,200,0.9)" };
-    return { frames: TECH_HEART, S: TECH_HEART_S, sparks: ["120,230,255", "255,170,70", "220,250,255"], glow: "110,220,255", edge: "60,150,255", text: "#d4f6ff", halo: "rgba(60,190,255,0.9)", field: true };
+    if (h.sweet) return { item: "heal", sparks: ["255,160,220", "255,235,150", "170,220,255"], glow: "255,170,220", edge: "255,120,200", text: "#ffe0f4", halo: "rgba(255,110,200,0.9)" };
+    return { item: "shield", sparks: ["190,130,255", "255,170,70", "230,215,255"], glow: "180,120,255", edge: "120,60,230", text: "#e6c8ff", halo: "rgba(170,90,255,0.9)" };
   }
   // A heart thrown clear of a beaten boss, towards the roomier side. It stays on
   // the piece of floor it lands on, so it can't roll into a pit.
@@ -10835,26 +11017,61 @@
     } else if (h.state === "rest"){
       // lub-dub: a thump at the start of each beat, louder up close
       var ph0 = (h.t - dt) % 60, ph1 = h.t % 60;
-      if (ph1 < ph0) SFX.play("beat", near(h.x, GROUND_Y - 24));
+      if (ph1 < ph0 && !heartLook(h).item) SFX.play("beat", near(h.x, GROUND_Y - 24));
     }
     if (h.state !== "fly" && gameState === "playing" && intersects(player, rect(h.x - 26, GROUND_Y - 58, 52, 58))){
       h.state = "taken"; h.t = 0;
-      takePiece(h.lord ? "lord" : h.king ? "king" : h.outlaw ? "outlaw" : h.straw ? "straw" : h.earth ? "earth" : h.sweet ? "queen" : "itay");
+      takePiece(h.lord ? "lord" : h.king ? "king" : h.outlaw ? "outlaw" : h.straw ? "straw" : h.earth ? "earth" : null);
       SFX.play("heal");
       player.hp = player.maxHp;                                 // like the golem's and the wyrm's: a full flask
-      if (heartLook(h).field && !player.hasForceField){ player.hasForceField = true; abilityCard = { state: "pending", t: 0, kind: "field" }; }   // Itay's: ...and the force field, every third kill
+      if (heartLook(h).item) SFX.play("ability", 0.7);
+      if (heartLook(h).item === "shield" && !player.hasForceField){ player.hasForceField = true; abilityCard = { state: "pending", t: 0, kind: "field" }; }   // Itay's shield generator: the force field, every third kill
       if (h.lord && !player.canDeflect){ player.canDeflect = true; player.deflects = 0; abilityCard = { state: "pending", t: 0, kind: "deflect" }; }   // the Inferno Lord's: ...and deflection
-      if (h.sweet && !player.hasHeal){ player.hasHeal = true; player.healHits = 0; abilityCard = { state: "pending", t: 0, kind: "heal" }; }   // Agam's: ...and a heal for every 5 hits
+      if (h.sweet && !player.hasHeal){ player.hasHeal = true; player.healHits = 0; abilityCard = { state: "pending", t: 0, kind: "heal" }; }   // Agam's healing aura: a heal for every 5 hits
+      syncMapBtn();
       player.invuln = Math.max(player.invuln, 30);
       shake = Math.max(shake, 8);
       techHeartSparks(h, 40, 6);
     }
+  }
+  // Itay's and Agam's items tumble out like the hearts do, then hang in the air
+  // over where they stopped, turning a little, with sparkles.
+  function drawItemDrop(h, look, sx){
+    var it = itemOf(look.item), moving = h.state === "fly" || h.state === "roll", gone = h.state === "taken" ? h.t / 40 : 0;
+    var up = h.state === "rest" ? Math.min(1, h.t / 30) : gone ? 1 : 0, cy = moving ? h.y : GROUND_Y - 40 - 14 * up + 4 * Math.sin(h.t * 0.06) * up - gone * 26;
+    ctx.save();
+    var g = ctx.createRadialGradient(sx, cy, 4, sx, cy, 80), glow = (1 - gone) * (0.5 + 0.15 * Math.sin(h.t * 0.08));
+    g.addColorStop(0, "rgba(" + look.glow + "," + glow.toFixed(2) + ")"); g.addColorStop(1, "rgba(" + look.edge + ",0)");
+    ctx.fillStyle = g; ctx.fillRect(sx - 80, cy - 80, 160, 160);
+    if (h.state === "rest") for (var i = 0; i < 5; i++){          // sparkles drifting up round it
+      var p = (h.t * 0.011 + i * 0.2) % 1, a = Math.sin(p * Math.PI);
+      ctx.fillStyle = "rgba(" + look.sparks[i % 3] + "," + a.toFixed(2) + ")";
+      ctx.beginPath(); ctx.arc(sx + Math.sin(i * 2.4 + p * 3) * 34, cy + 34 - p * 78, 1.4 + a * 1.4, 0, Math.PI * 2); ctx.fill();
+    }
+    if (it.art.ready){
+      var hh = 76 * (1 + gone * 0.6), w = hh * it.art.naturalWidth / it.art.naturalHeight;
+      ctx.globalAlpha = Math.max(0, 1 - gone);
+      ctx.translate(sx, cy);
+      ctx.rotate(moving ? h.roll * 0.35 * (h.vx < 0 ? -1 : 1) : 0.07 * Math.sin(h.t * 0.04));
+      ctx.drawImage(it.art, -w / 2, -hh / 2, w, hh);
+    }
+    ctx.restore();
+    if (!gone) return;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 1 - gone); ctx.textAlign = "center";
+    ctx.fillStyle = look.text; ctx.shadowColor = look.halo; ctx.shadowBlur = 10;
+    ctx.font = "12px 'Press Start 2P', monospace";
+    ctx.fillText(it.name, sx, GROUND_Y - 132 - h.t * 0.8);
+    ctx.font = "8px 'Press Start 2P', monospace";
+    ctx.fillText("FULL HEALTH", sx, GROUND_Y - 114 - h.t * 0.8);
+    ctx.restore();
   }
   function drawTechHeart(h){
     var sx = h.x - camX;
     if (sx < -80 || sx > VW + 80) return;
     var img, s = 1;
     var look = heartLook(h), frames = look.frames;
+    if (look.item){ drawItemDrop(h, look, sx); return; }
     if (h.state === "fly" || h.state === "roll") img = frames.roll[Math.floor(h.roll) % frames.roll.length];
     else {
       var ph = h.state === "rest" ? h.t % 60 : 0;
@@ -10892,11 +11109,6 @@
       ctx.shadowBlur = 10;
       ctx.font = "12px 'Press Start 2P', monospace";
       ctx.fillText("FULL HEALTH", sx, GROUND_Y - 110 - h.t * 0.8);
-      if (!look.field){ ctx.restore(); return; }
-      ctx.fillStyle = "#e6c8ff"; ctx.shadowColor = "rgba(170,90,255,0.9)";
-      ctx.fillText("FORCE FIELD", sx, GROUND_Y - 88 - h.t * 0.8);
-      ctx.font = "8px 'Press Start 2P', monospace";
-      ctx.fillText("EVERY 3RD KILL", sx, GROUND_Y - 72 - h.t * 0.8);
       ctx.restore();
     }
   }
@@ -13337,6 +13549,7 @@
       if (vortexEnterT >= VORTEX_ENTER){
         loadStage(v.to, "left");
         player.x = player.entryX = 150;     // step out clear of the screen edge
+        player.vortexGone = true;                  // it opened that once: come back to the village and it's not there
         vortexExit = { stage: v.to, x: player.x + player.w/2, t: 0 };
         explosionFlash = { x: player.x + player.w/2, y: GROUND_Y - 80, t: 0, maxT: 26 };
         return true;
@@ -13345,7 +13558,7 @@
     return false;
   }
   function drawVortex(v){
-    if (vortexOpenT < 0) return;
+    if (vortexOpenT < 0 || player.vortexGone) return;
     var t = vortexOpenT, k = Math.min(1, t / VORTEX_OPEN);
     var f = k < 1 ? Math.min(3, Math.floor(k * 4)) : 4 + (Math.floor(t / 9) % 2);
     var pulse = 1 + 0.03 * Math.sin(t * 0.12) + (vortexEnterT >= 0 ? 0.12 * Math.sin(Math.PI * vortexEnterT / VORTEX_ENTER) : 0);
