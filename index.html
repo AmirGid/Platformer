@@ -6674,12 +6674,13 @@
     "10":   { x: 760, y: -250, w: 112, h: 56, name: "Shadow Cliffs",  color: "#4c2c8c", realm: true },
     "11":   { x: 890, y: -250, w: 112, h: 56, name: "Cathedral",      color: "#6a3eb4", realm: true }
   };
-  // doors between rooms: [roomA, roomB, x, y, vertical]
+  // doors between rooms: [roomA, roomB, x, y, vertical, needs]; needs = the
+  // player flag that must be set first (a barrier that has to be broken)
   var MAP_DOORS = [
     ["35", "41", -1049, -112, false], ["41", "42", -1114, -77, true], ["42", "43", -1049, 28, false], ["43", "44", -984, 63, true], ["44", "45", -919, 98, false],
     ["45", "46", -789, -42, false], ["46", "47", -594, -7, true], ["47", "48", -529, 98, false], ["48", "49", -464, -7, true], ["49", "40", -334, -7, true],
     ["40", "39", -269, 28, false], ["39", "12", -139, 28, false], ["12", "0", -9, 28, false], ["0", "1", 121, 28, false], ["1", "4", 251, 28, false], ["4", "5", 381, 28, false],
-    ["1", "boss", 186, 60, true], ["8", "boss", 121, 132, false], ["13", "8", -9, 132, false], ["5", "14", 511, 14, false], ["15", "7", 381, 132, false], ["7", "38", 511, 132, false], ["boss", "15", 251, 120, false], ["15", "16", 316, 170, true], ["16", "17", 316, 240, true], ["17", "18", 381, 272, false], ["18", "19", 511, 272, false], ["16", "20", 381, 202, false], ["0", "21", 56, -7, true], ["21", "22", 56, -77, true], ["23", "22", -9, -112, false], ["24", "23", -139, -126, false], ["25", "24", -269, -112, false], ["32", "25", -399, -112, false], ["31", "32", -529, -112, false], ["33", "31", -659, -112, false], ["34", "33", -789, -112, false], ["35", "34", -919, -112, false], ["35", "36", -984, -77, true], 
+    ["1", "boss", 186, 60, true], ["8", "boss", 121, 132, false], ["13", "8", -9, 132, false], ["5", "14", 511, 14, false], ["15", "7", 381, 132, false], ["7", "38", 511, 132, false], ["boss", "15", 251, 120, false, "crystalGone"], ["15", "16", 316, 170, true], ["16", "17", 316, 240, true], ["17", "18", 381, 272, false], ["18", "19", 511, 272, false], ["16", "20", 381, 202, false], ["0", "21", 56, -7, true], ["21", "22", 56, -77, true], ["23", "22", -9, -112, false], ["24", "23", -139, -126, false], ["25", "24", -269, -112, false], ["32", "25", -399, -112, false], ["31", "32", -529, -112, false], ["33", "31", -659, -112, false], ["34", "33", -789, -112, false], ["35", "34", -919, -112, false], ["35", "36", -984, -77, true], 
     ["17", "26", 316, 310, true], ["26", "27", 381, 342, false], ["27", "28", 511, 342, false], ["28", "29", 641, 342, false], ["26", "30", 316, 380, true],
     ["5", "6", 446, 60, true], ["6", "7", 446, 100, true],
     ["9", "10", 816, -172, true], ["10", "11", 881, -222, false]
@@ -6809,7 +6810,7 @@
     if (menu) ctx.globalAlpha = 0.38;
     // doors first, under the rooms
     MAP_DOORS.forEach(function(d){
-      if (!visited[d[0]] || !visited[d[1]]) return;
+      if (!visited[d[0]] || !visited[d[1]] || (d[5] && !player[d[5]])) return;
       ctx.fillStyle = "#e9d6a6";
       ctx.fillRect(ox + d[2] * S - 7 * S, oy + d[3] * S - 6 * S, 14 * S, 12 * S);
     });
