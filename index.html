@@ -602,7 +602,7 @@
       </div>
       <div class="endvideo" id="endVideoWrap" hidden>
         <video id="introVideo" src="assets/intro.mp4?v=2" playsinline preload="auto" hidden></video>
-        <video id="endVideo" src="assets/ending.mp4?v=2" playsinline preload="none" hidden></video>
+        <video id="endVideo" src="assets/ending.mp4?v=3" playsinline preload="none" hidden></video>
         <button class="skipbtn" id="skipVideoBtn" type="button">SKIP &#9654;&#9654;</button>
       </div>
       <div class="gamemenu" id="gameMenu" hidden>
@@ -7324,9 +7324,18 @@
     if (done) done();
     canvas.focus();
   }
+  // With every memory back she is saved at the end; with any still missing it's
+  // the ending without her.
+  var ENDINGS = { alone: "assets/ending.mp4?v=3", saved: "assets/ending_saved.mp4?v=2" };
+  function fetchEnding(){                   // called all through the fight, so the right one is ready
+    var src = ENDINGS[hasAllBut8() ? "saved" : "alone"];
+    if (endVideo.getAttribute("src") !== src){ endVideo.preload = "auto"; endVideo.src = src; endVideo.load(); }
+    else if (endVideo.preload !== "auto") endVideo.preload = "auto";
+  }
   function playEnding(){
     if (endingPlayed) return;
     endingPlayed = true;
+    fetchEnding();
     bossTrack = null;                         // the fight is over: back to the main theme afterwards
     if (curTrack === bossMusic){ bossMusic.pause(); curTrack = bgMusic; }
     playVideo(endVideo, function(){
@@ -8510,7 +8519,7 @@
       gameState = "win";
       var lifePct = Math.round((player.hp / player.maxHp) * 100);
       SFX.play("win");
-      showOverlay("YOU ESCAPED!", "You shattered the Magma Golem, slew the Frost Wyrm, banished the Wraith Knight and escaped the shadow realm with " + lifePct + "% of your flask still full. Time: " + Math.floor(timeAlive/60) + "s", "Play Again");
+      showOverlay("YOU ESCAPED!", "You shattered the Magma Golem, slew the Frost Wyrm, banished the Wraith Knight and " + (hasAllBut8() ? "brought her home" : "escaped the shadow realm") + " with " + lifePct + "% of your flask still full. Time: " + Math.floor(timeAlive/60) + "s", "Play Again");
     }
   }
 
@@ -11454,7 +11463,6 @@
   var WRAITH_DIE_T = 90;             // the portal opens this long after it dies
 
   function makeWraith(stage){
-    if (endVideo) endVideo.preload = "auto";   // start fetching the ending during the fight
     return {
       kind: "wraith", x: stage.finish - 260, y: WRAITH_Y, vx: 0, facing: -1,
       hp: WRAITH_HP, maxHp: WRAITH_HP, phase2: false, arenaX: stage.arenaX,
@@ -11516,6 +11524,7 @@
 
   function updateWraith(dt, hitbox){
     var b = boss;
+    if (!endingPlayed) fetchEnding();
     b.anim += dt;
     if (b.hitFlash > 0) b.hitFlash -= dt;
     if (b.hurtT > 0) b.hurtT -= dt;
